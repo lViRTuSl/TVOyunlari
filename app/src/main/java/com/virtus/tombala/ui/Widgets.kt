@@ -142,7 +142,7 @@ fun TvButton(
                 val r = CornerRadius(26 * density)
                 if (primary) drawRoundRect(Brush.verticalGradient(listOf(t.accent.lighter(0.18f), t.accent.darker(0.12f))), cornerRadius = r)
                 else { drawRoundRect(t.panel, cornerRadius = r); drawRoundRect(t.panelLine, cornerRadius = r, style = Stroke(2.5f * density)) }
-            }.graphicsLayer { alpha = if (enabled) 1f else 0.4f }.padding(horizontal = 30.dp),
+            }.graphicsLayer { alpha = if (enabled) 1f else 0.4f }.padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
         ) { Label(text, size, if (primary) t.onAccent else t.text) }
     }

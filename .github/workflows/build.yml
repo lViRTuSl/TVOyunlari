@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: ['app/**', '*.kts', 'gradle/**', 'gradle.properties', '.github/workflows/build.yml']
   workflow_dispatch:
+    inputs: { yayinla: { type: boolean, default: false } }
 permissions:
   contents: write
 concurrency: { group: build, cancel-in-progress: true }
@@ -31,3 +32,10 @@ jobs:
           cd /tmp/o && git init -q -b ci-out && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
+      - name: Sürüm yayınla
+        if: ${{ inputs.yayinla }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          cp app/build/outputs/apk/release/app-release.apk TombalaTV-$V.apk
+          gh release create v$V TombalaTV-$V.apk --title "Tombala TV $V" --notes "Android TV için tombala ve bingo"

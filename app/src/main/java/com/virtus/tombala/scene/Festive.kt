@@ -65,7 +65,7 @@ abstract class ActorScene : DrawScene {
 
 object SantaScene : ActorScene() {
     override val timing = Timing(spin = 1500, reveal = 1250, hold = 400, fly = 650)
-    override fun origin(w: Float, h: Float) = min(h / 440f, w * 0.52f / 560f).let { Offset(w * 0.245f, h * 0.5f + 205f * it) to it }
+    override fun origin(w: Float, h: Float) = min(h / 440f, w * 0.62f / 560f).let { Offset(w * 0.275f, h * 0.5f + 205f * it) to it }
 
     override fun DrawScope.behind(ms: Long, w: Float, h: Float) {
         val (o, k) = origin(w, h)
@@ -85,7 +85,7 @@ object SantaScene : ActorScene() {
 
 object GiftScene : ActorScene() {
     override val timing = Timing(spin = 1350, reveal = 1050, hold = 400, fly = 650)
-    override fun origin(w: Float, h: Float) = min(h / 430f, w * 0.50f / 500f).let { Offset(w * 0.33f, h * 0.5f + 200f * it) to it }
+    override fun origin(w: Float, h: Float) = min(h / 430f, w * 0.58f / 500f).let { Offset(w * 0.36f, h * 0.5f + 200f * it) to it }
 
     override fun DrawScope.behind(ms: Long, w: Float, h: Float) {
         val (o, k) = origin(w, h); val d = density

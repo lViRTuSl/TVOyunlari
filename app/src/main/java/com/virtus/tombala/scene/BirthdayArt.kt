@@ -139,7 +139,7 @@ fun DrawScope.fireworks(ms: Long, w: Float, h: Float, every: Int = 420) {
         val fx = abs(sin(k * 12.99f + 1) * 437.58f) % 1f; val fy = abs(sin(k * 78.23f + 2) * 951.13f) % 1f
         val c = Offset(w * (0.06f + 0.88f * fx), h * (0.08f + 0.42f * fy)); val col = BALL_COLORS[(k * 5) % 9]
         val reach = h * (0.16f + 0.10f * fy)
-        if (age < 0.1f) drawCircle(Color.White.copy(alpha = 1 - age * 10), reach * 0.35f, c)
+        if (age < 0.1f) drawCircle(col.lighter(0.6f).copy(alpha = 0.6f * (1 - age * 10)), reach * 0.16f, c)
         val e = 1 - (1 - age) * (1 - age) * (1 - age); val fall = h * 0.10f * age * age
         for (ring in 0..1) for (i in 0 until 20) {
             val a = i * 2 * PI.toFloat() / 20 + ring * 0.16f + k; val q = reach * (if (ring == 0) 1f else 0.6f)

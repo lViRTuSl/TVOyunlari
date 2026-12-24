@@ -100,11 +100,11 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
 private fun Controls(m: AppModel, focus: FocusRequester, active: Boolean, party: Boolean, onMenu: () -> Unit) {
     val auto = m.settings.auto
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        TvButton(if (!auto) "Sayı çek" else if (m.running) "Duraklat" else "Devam et", m::mainButton, Modifier.width(250.dp), true, active = active, requester = focus, height = 72.dp)
+        TvButton(if (!auto) "Sayı çek" else if (m.running) "Duraklat" else "Devam et", m::mainButton, Modifier.width(236.dp), true, active = active, requester = focus, height = 72.dp)
         TvButton(if (auto) "${m.settings.interval} saniye" else "Elle", {
             val l = Settings.INTERVALS; m.setInterval(l[(l.indexOf(m.settings.interval) + 1) % l.size])
-        }, Modifier.width(220.dp), active = active && !party, height = 72.dp)
-        TvButton("Menü", onMenu, active = active && !party, height = 72.dp)
+        }, Modifier.width(206.dp), active = active && !party, height = 72.dp)
+        TvButton("Menü", onMenu, Modifier.width(150.dp), active = active && !party, height = 72.dp)
     }
 }
 
@@ -150,7 +150,7 @@ fun GameView(
         val gridH = gridRows * cell
         val ctlH = 84f
         val rest = c.h - stripH - gridH - ctlH - 26
-        val stage = if (split) Area(full.x, full.y, full.w * 0.5f, full.h) else Area(c.x + 6, c.y + stripH + 6, c.w - 12, rest)
+        val stage = if (split) Area(full.x, full.y + 14, full.w * 0.5f, full.h - 20) else Area(c.x + 6, c.y + stripH + 6, c.w - 12, rest)
         val gridY = if (split) c.y + stripH + 6 + rest / 2 else stage.bottom + 6
         AwardStrip(roster, g, Modifier.place(Area(c.x + 6, c.y, c.w - 12, stripH)))
         val history = remember(g, anim) {
@@ -171,7 +171,7 @@ fun GameView(
 @Composable
 fun HotCard(look: CardLook, s: Area, heatLevel: Int, heat: HeatEffect, seed: Int) {
     val level = if (heat === NoHeat) 0 else heatLevel
-    val clock = rememberClock(level > 0, level > 0)
+    val clock = rememberClock(level > 0, level > 0, 30)
     val colors = CARD_COLORS[look.color]
     Box(Modifier.zIndex(level.toFloat()).place(s).graphicsLayer {
         if (level > 0) { val k = heat.scale(level, clock.longValue + seed * 77); scaleX = k; scaleY = k; val o = heat.shake(level, clock.longValue + seed * 77); translationX = o.x * density; translationY = o.y * density }
@@ -269,14 +269,15 @@ private fun NumberBoard(g: Game, cols: Int, modifier: Modifier) {
     val t = LocalTheme.current; val pens = LocalPens.current
     Spacer(modifier.drawBehind {
         val rows = g.mode.max / cols
-        val ch = size.height / rows; val cw = minOf(size.width / cols, ch * 1.75f); val x0 = (size.width - cw * cols) / 2
+        val ch = size.height / rows; val side = if (g.mode == Mode.BINGO) ch * 0.95f else 0f
+        val cw = minOf((size.width - side) / cols, ch * 1.75f); val x0 = (size.width - cw * cols + side) / 2
         val letters = g.mode == Mode.BINGO && cols == 15
         for (n in 1..g.mode.max) {
             val a = Area(x0 + (n - 1) % cols * cw, (n - 1) / cols * ch, cw, ch).inset(ch * 0.05f)
             val on = n in g.drawn
             val col = ballColor(n, g.mode.max)
             round(a, ch * 0.24f, if (on) col else t.panel)
-            if (letters && n % 15 == 1 && x0 > ch * 0.8f) pens.bold.draw(this, "BINGO"[n / 15].toString(), x0 - ch * 0.5f, a.cy, ch * 0.8f, col)
+            if (letters && n % 15 == 1) pens.bold.draw(this, "BINGO"[n / 15].toString(), x0 - ch * 0.5f, a.cy, ch * 0.8f, col)
             if (n == g.last) roundLine(a, ch * 0.24f, Color.White, ch * 0.10f)
             pens.narrow.draw(this, n.toString(), a.cx, a.cy, ch * 0.66f, if (on) PAPER_INK else t.textDim.copy(alpha = 0.55f))
         }
