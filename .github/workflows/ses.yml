@@ -14,7 +14,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: |
           nproc; free -g | head -2; df -h / | tail -1; grep -m1 "model name" /proc/cpuinfo; grep -om1 "avx512_bf16\|amx_bf16" /proc/cpuinfo || true
-          sudo fallocate -l 12G /mnt/takas || sudo fallocate -l 12G /takas; for f in /mnt/takas /takas; do [ -f $f ] && sudo chmod 600 $f && sudo mkswap $f && sudo swapon $f; done; true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
+          sudo fallocate -l 8G /takas && sudo chmod 600 /takas && sudo mkswap /takas && sudo swapon /takas
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -q voxcpm soundfile
           sudo apt-get install -y -qq ffmpeg >/dev/null
@@ -22,6 +23,6 @@ jobs:
           mkdir -p /tmp/o; timeout 38m python ses/uret.py ${{ matrix.ses }} /tmp/o/${{ matrix.ses }} 2>&1 | tee /tmp/kayit.txt; tail -60 /tmp/kayit.txt | cut -c1-400 > /tmp/o/log.txt
       - if: always()
         run: |
-          cd /tmp/o && git init -q -b ses-${{ matrix.ses }} && git add -A
+          mkdir -p /tmp/o && cd /tmp/o && git init -q -b ses-${{ matrix.ses }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ses-${{ matrix.ses }}
