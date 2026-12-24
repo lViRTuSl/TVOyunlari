@@ -39,7 +39,7 @@ import kotlin.math.sin
 
 @Composable
 fun App(m: AppModel) {
-    CompositionLocalProvider(LocalTheme provides Themes.NEON) {
+    CompositionLocalProvider(LocalTheme provides Themes.byId(m.settings.theme)) {
         VirtualScreen { w, h ->
             when (m.screen) {
                 Screen.HOME -> Home(m, w, h)
@@ -60,6 +60,8 @@ fun rememberFocus(vararg keys: Any?): FocusRequester {
 @Composable
 private fun Home(m: AppModel, w: Float, h: Float) {
     var settings by remember { mutableStateOf(false) }
+    var looks by remember { mutableStateOf(false) }
+    if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
     val first = rememberFocus(settings)
     val t = LocalTheme.current
@@ -75,7 +77,10 @@ private fun Home(m: AppModel, w: Float, h: Float) {
         }
         TvButton("Yeni oyun", m::openRoster, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
-        TvButton("Ayarlar", { settings = true }, b, active = !settings, height = 96.dp, size = 42f)
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
+            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
+        }
     }
     if (settings) SettingsPanel(m) { settings = false }
 }
@@ -120,7 +125,9 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
         SettingRow("Çekiliş", intervalText(m.settings.interval), first) {
             val l = Settings.INTERVALS; m.setInterval(l[(l.indexOf(m.settings.interval) + 1) % l.size])
         }
-        SettingRow("Oyun ne zaman biter?", if (m.settings.stopAtFirst) "İlk tombalada" else "1., 2. ve 3. belli olunca") { m.setStopAtFirst(!m.settings.stopAtFirst) }
+        SettingRow("Oyun ne zaman biter?", if (m.settings.stopAtFirst) "İlk tombalada" else "1., 2. ve 3. belli olunca") { m.change(m.settings.copy(stopAtFirst = !m.settings.stopAtFirst)) }
+        SettingRow("Ses efektleri", if (m.settings.effects) "Açık" else "Kapalı") { m.change(m.settings.copy(effects = !m.settings.effects)); m.preview(com.virtus.tombala.Fx.OUT) }
+        SettingRow("Sayıları sesli oku", if (m.voiceReady == false) "Bu cihazda Türkçe ses yok" else if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
         Spacer(Modifier.height(20.dp))
         TvButton("Tamam", onClose, Modifier.width(420.dp), primary = true, height = 88.dp, size = 38f)
     }

@@ -47,10 +47,12 @@ import com.virtus.tombala.engine.Goal
 import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.engine.Roster
 import com.virtus.tombala.scene.Concept
-import com.virtus.tombala.scene.GlowHeat
 import com.virtus.tombala.scene.HeatEffect
 import com.virtus.tombala.scene.StageState
 import com.virtus.tombala.scene.confetti
+import com.virtus.tombala.scene.heatById
+import com.virtus.tombala.scene.NoHeat
+import androidx.compose.ui.zIndex
 import kotlin.math.sin
 
 @Composable
@@ -82,7 +84,7 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         else if (e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause) { m.mainButton(); true }
         else false
     }) {
-        GameView(m.roster, g, anim, m.busy, clock, m.concept, GlowHeat, board, w, h) {
+        GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h) {
             Controls(m, main, !menu && !m.results, partyOn) { m.pause(); menu = true }
         }
         m.party?.let { p ->
@@ -162,11 +164,12 @@ fun GameView(
 }
 
 @Composable
-private fun HotCard(look: CardLook, s: Area, level: Int, heat: HeatEffect, seed: Int) {
+fun HotCard(look: CardLook, s: Area, heatLevel: Int, heat: HeatEffect, seed: Int) {
+    val level = if (heat === NoHeat) 0 else heatLevel
     val clock = rememberClock(level > 0, level > 0)
     val colors = CARD_COLORS[look.color]
-    Box(Modifier.place(s).graphicsLayer {
-        if (level > 0) { val o = heat.shake(level, clock.longValue + seed * 77); translationX = o.x * density; translationY = o.y * density }
+    Box(Modifier.zIndex(level.toFloat()).place(s).graphicsLayer {
+        if (level > 0) { val k = heat.scale(level, clock.longValue + seed * 77); scaleX = k; scaleY = k; val o = heat.shake(level, clock.longValue + seed * 77); translationX = o.x * density; translationY = o.y * density }
     }) {
         CardFace(look, Modifier.fillMaxSize())
         if (level > 0) Spacer(Modifier.fillMaxSize().drawBehind {

@@ -48,15 +48,15 @@ class ScreenshotTest {
         }
     }
 
-    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA) {
+    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA, theme: GameTheme = Themes.NEON, heat: HeatEffect = FlameHeat) {
         val r = roster(n, seed, mode); var g = Game.start(Rules(mode), r.players.map { it.card }, Random(seed))
         repeat(draws) { if (!g.finished) g = g.draw().first }
         val (after, res) = g.draw()
         val tm = GlobeScene.timing
         val landed = at >= tm.total
         val clock = mutableLongStateOf(at)
-        shot(name, 700) { w, h ->
-            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, STANDARD, GlowHeat, boardLayout(n, w, h, mode), w, h) {
+        shot(name, 700, theme) { w, h ->
+            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, STANDARD, heat, boardLayout(n, w, h, mode), w, h) {
                 TvButton("Duraklat", {}, primary = true)
             }
         }
@@ -65,6 +65,13 @@ class ScreenshotTest {
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
     @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")
+    @Test fun carnival() = game(12, 48, 2200, "tema_karnaval", theme = Themes.CARNIVAL, heat = BombHeat)
+    @Test fun ocean() = game(16, 48, 2200, "tema_okyanus", theme = Themes.OCEAN, heat = ElectricHeat)
+    @Test fun sunset() = game(8, 48, 1500, "tema_gunbatimi", theme = Themes.SUNSET)
+    @Test fun candy() = game(20, 48, 2200, "tema_seker", theme = Themes.CANDY)
+    @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", w, h, rememberFocus(), {}, {}, {}) }
+    @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", w, h, rememberFocus(), {}, {}, {}) }
+    @Test fun rosterCandy() = shot("kadro_seker", 0, Themes.CANDY) { w, h -> RosterView(roster(5), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")

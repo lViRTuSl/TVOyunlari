@@ -35,7 +35,43 @@ object Themes {
         accent = Color(0xFFFF2E93), onAccent = Color.White, accent2 = Color(0xFF23E5FF),
         focus = Color(0xFFFFE45C),
     )
-    val all = listOf(NEON)
+    val CARNIVAL = GameTheme(
+        "carnival", "Karnaval", true,
+        bgTop = Color(0xFF9C1140), bgBottom = Color(0xFF3B0A3A),
+        glowA = Color(0xFFFF8A00), glowB = Color(0xFFE91E63),
+        panel = Color(0xCC4A0B33), panelLine = Color(0xFFD1477A),
+        text = Color.White, textDim = Color(0xFFFFC9DA),
+        accent = Color(0xFFFFB300), onAccent = Color(0xFF3B0A3A), accent2 = Color(0xFFFFE082),
+        focus = Color(0xFF69F0FF),
+    )
+    val OCEAN = GameTheme(
+        "ocean", "Okyanus", true,
+        bgTop = Color(0xFF006D8F), bgBottom = Color(0xFF021B3A),
+        glowA = Color(0xFF1DE9B6), glowB = Color(0xFF2979FF),
+        panel = Color(0xCC052B4F), panelLine = Color(0xFF2A86A8),
+        text = Color.White, textDim = Color(0xFFB5E3EE),
+        accent = Color(0xFFFF7043), onAccent = Color.White, accent2 = Color(0xFF64FFDA),
+        focus = Color(0xFFFFEE58),
+    )
+    val SUNSET = GameTheme(
+        "sunset", "Gün Batımı", true,
+        bgTop = Color(0xFF4A2480), bgBottom = Color(0xFFD9542B),
+        glowA = Color(0xFFFF5E8A), glowB = Color(0xFFFFB74D),
+        panel = Color(0xCC3A1A55), panelLine = Color(0xFFB565A7),
+        text = Color.White, textDim = Color(0xFFFFDCC8),
+        accent = Color(0xFFE91E63), onAccent = Color.White, accent2 = Color(0xFFFFD54F),
+        focus = Color(0xFF80FFEA),
+    )
+    val CANDY = GameTheme(
+        "candy", "Şeker", false,
+        bgTop = Color(0xFFFFE3F1), bgBottom = Color(0xFFCDEBFF),
+        glowA = Color(0xFFFFA6D5), glowB = Color(0xFF8FE3FF),
+        panel = Color(0xE6FFFFFF), panelLine = Color(0xFFE5A9D0),
+        text = Color(0xFF3B1F63), textDim = Color(0xFF7A5E9C),
+        accent = Color(0xFFE0287D), onAccent = Color.White, accent2 = Color(0xFF7B2FD0),
+        focus = Color(0xFFFF7A00), gold = Color(0xFFFFB81C),
+    )
+    val all = listOf(NEON, CARNIVAL, OCEAN, SUNSET, CANDY)
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: NEON
 }
 

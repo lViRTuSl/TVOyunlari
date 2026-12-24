@@ -26,6 +26,10 @@ data class Settings(
     /** Otomatik çekiliş aralığı (sn). 0: elle, her sayı tuşla çekilir. */
     val interval: Int = 4,
     val stopAtFirst: Boolean = false,
+    val theme: String = "neon",
+    val heat: String = "flame",
+    val effects: Boolean = true,
+    val voice: Boolean = true,
 ) {
     val auto get() = interval > 0
     companion object { val INTERVALS = listOf(2, 3, 4, 5, 6, 8, 0) }
@@ -52,6 +56,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
     var slotOf: (Int) -> com.virtus.tombala.ui.Area = { com.virtus.tombala.ui.Area(860f, 480f, 200f, 100f) }
+
+    /** null: henüz belli değil; false: televizyonda Türkçe konuşma sesi yok. */
+    var voiceReady by mutableStateOf<Boolean?>(null); private set
+    private val sound: SoundBox? = runCatching { SoundBox(app) }.getOrNull()?.also { it.onVoiceKnown = { ok -> voiceReady = ok } }
+
+    init { applySound() }
+
+    private fun applySound() { sound?.effects = settings.effects; sound?.voice = settings.voice }
 
     private var loop: Job? = null
     private var skip = CompletableDeferred<Unit>()
@@ -104,7 +116,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         game = g; anim = null; party = null; results = false; busy = false; screen = Screen.GAME
         store.save(g)
         running = false
-        if (settings.auto) run(first = 1400)
+        sound?.play(Fx.START)
+        if (settings.auto) run(first = 1600)
     }
 
     private fun run(first: Long = 150) {
@@ -137,7 +150,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Uygulama arka plana geçti: işlenmemiş çekiliş geri alınır, sıra korunduğu için aynı sayı yeniden gelir. */
     fun onStop() {
-        loop?.cancel(); running = false
+        loop?.cancel(); running = false; sound?.hush()
         if (busy) { busy = false; anim = null }
         if (party != null) { party = null; if (game?.finished == true) results = true }
     }
@@ -149,7 +162,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (sec == 0) running = false
     }
 
-    fun setStopAtFirst(v: Boolean) { settings = settings.copy(stopAtFirst = v); store.save(settings) }
+    fun change(s: Settings) {
+        val voiceOn = s.voice && !settings.voice
+        settings = s; store.save(s); applySound()
+        if (voiceOn) sound?.number(41)
+    }
+
+    fun preview(fx: Fx) { sound?.play(fx) }
+
+    override fun onCleared() { sound?.release() }
 
     private suspend fun step() {
         val g = game ?: return
@@ -160,14 +181,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val timing = base.scaled(((sec * 1000f - 250) / base.total).coerceIn(0.5f, 1.2f))
         busy = true
         anim = DrawAnim(++ids, res.number, res.hits, timing)
-        delay(timing.total.toLong())
+        sound?.play(Fx.SPIN, concept.scene.timing.spin / timing.spin.toFloat())
+        delay(timing.spin.toLong())
+        sound?.play(Fx.OUT)
+        delay(timing.reveal * 6L / 10)
+        sound?.number(res.number)
+        delay(timing.total - timing.spin - timing.reveal * 6L / 10)
+        val heating = next.cards.indices.any { next.distance(it) == 1 && g.distance(it) != 1 }
         game = next
         store.save(next)
         busy = false
+        if (res.hits.isNotEmpty()) sound?.play(Fx.LAND)
+        if (heating && settings.heat != "off") sound?.play(Fx.HEAT)
         if (res.awards.isNotEmpty()) delay(500)
         for (a in res.awards) {
             skip = CompletableDeferred()
             party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) })
+            sound?.play(if (a.goal == Goal.FULL) Fx.TOMBALA else Fx.CINKO)
+            sound?.award(a.goal, next.mode, a.winners.joinToString(" ve ") { roster.label(it) })
             withTimeoutOrNull(concept.party.duration(a.goal).toLong()) { skip.await() }
             party = null
             delay(250)
@@ -196,8 +227,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 class Store(context: Context) {
     private val p = context.getSharedPreferences("tombala", Context.MODE_PRIVATE)
 
-    fun settings() = Settings(p.getInt("interval", 4), p.getBoolean("stopAtFirst", false))
-    fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).apply()
+    fun settings() = Settings(
+        p.getInt("interval", 4), p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
+        p.getString("heat", "flame")!!, p.getBoolean("effects", true), p.getBoolean("voice", true),
+    )
+    fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
+        .putString("heat", s.heat).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
 
     fun save(r: Roster) = p.edit().putString("roster", encode(r)).apply()
 

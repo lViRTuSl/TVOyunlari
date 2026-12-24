@@ -61,4 +61,5 @@ interface HeatEffect {
     /** Kart alanının içinde ve az dışında çizer; [w], [h] kartın ölçüsüdür. */
     fun DrawScope.paint(level: Int, w: Float, h: Float, ms: Long, colors: CardColors, seed: Int)
     fun shake(level: Int, ms: Long): Offset = Offset.Zero
+    fun scale(level: Int, ms: Long): Float = 1f
 }
