@@ -11,7 +11,7 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 23
         targetSdk = 35
-        versionCode = 18
+        versionCode = 19
         versionName = "1.7.0"
         // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/lViRTuSl/TombalaTV/releases/latest\"")

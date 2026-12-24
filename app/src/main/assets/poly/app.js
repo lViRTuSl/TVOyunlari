@@ -66,7 +66,11 @@ function on(m) {
 }
 function enter(s) { ses = s; V = null; seen = 0; scr = 'wait'; setUrl(); connect(); draw() }
 function leave(msg) { ses = null; V = null; sheet = null; pin = ''; if (msg) store.set('msg', msg); location.href = N ? N.home() : '/' }
-function act(a, o) { sent = V.g.step; send({ t: 'act', a, step: V.g.step, ...o }); if (['roll', 'buy', 'decline', 'ok', 'end', 'payjail', 'cardjail'].includes(a)) drawBar() }
+/** Yalnız sıradaki hamle basıldığında düğme cevap gelene kadar gizlenir; artırma, ev, ipotek ve teklif düğmeleri sırayı bekletmez. */
+function act(a, o) {
+  send({ t: 'act', a, step: V.g.step, ...o })
+  if (['roll', 'buy', 'decline', 'ok', 'end', 'payjail', 'cardjail'].includes(a)) { const s = sent = V.g.step; drawBar(); setTimeout(() => { if (sent == s) { sent = -1; drawBar() } }, 2500) }
+}
 
 // Olaylar ve animasyon
 
@@ -86,9 +90,9 @@ async function pump() {
     const v = latest; latest = null
     if (v.g && V && !V.g) { seen = 0; resetPos({ ...v, seats: v.seats.map(s => ({ ...s, pos: 0 })) }); sheet = null; V = v; draw(); gotoPage('bd', true) }
     const evs = v.g ? v.g.log.filter(e => e.n > seen) : []
-    if (evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16) for (const e of evs) { seen = e.n; await play(e, v) }
+    if (evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16) for (const e of evs) { seen = e.n; try { await play(e, v) } catch (x) { rolling = false } }
     if (v.g) { seen = Math.max(seen, ...v.g.log.map(e => e.n)); resetPos(v) } else seen = 0
-    const old = V; V = v; if (!v.g || !old || !old.g || v.g.step != old.g.step || v.g.phase != old.g.phase) sent = -1
+    const old = V; V = v; sent = -1; rolling = false
     draw(); if (old && old.g && v.g) { groups(old, v); alerts(old, v) }
   }
   pumping = false

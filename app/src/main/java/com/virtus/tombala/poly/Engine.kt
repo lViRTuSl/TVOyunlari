@@ -262,7 +262,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
 
     private fun closeIfDone(au: Auction, now: Boolean = false): Boolean {
         if (!now && alive.any { it.id != au.by && it.id !in au.passed && it.cash > au.high }) return false
-        auction = null
+        auction = null; step++
         if (au.by < 0) ev("unsold", "Kimse almadı: ${sq(au.prop).name}", "sq" to au.prop)
         else { p(au.by).cash -= au.high; owner[au.prop] = au.by; ev("sold", "Satıldı! ${sq(au.prop).name}: ${name(au.by)}, ${money(au.high)}", "p" to au.by, "sq" to au.prop, "amt" to au.high) }
         return true
