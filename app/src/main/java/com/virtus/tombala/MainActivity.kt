@@ -21,7 +21,8 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
-        setContent { App(model) }
+        val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo") else null
+        setContent { if (demo != null) com.virtus.tombala.ui.Demo(demo) else App(model) }
     }
 
     override fun onStop() { super.onStop(); model.onStop() }

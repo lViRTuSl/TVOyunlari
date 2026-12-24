@@ -108,3 +108,15 @@ private fun ConceptSample(c: Concept, alive: Boolean) {
         c.scene.Stage(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false, alive), Modifier.place(Area(70f, 16f, 430f, 182f)))
     }
 }
+
+/** Yalnız deneme derlemesinde: tek bir görsel parçayı büyük gösterir. */
+@Composable
+fun Demo(name: String) = androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides Themes.NEON) {
+    VirtualScreen { w, _ ->
+        Backdrop()
+        CONCEPTS.firstOrNull { it.id == name }?.let { c ->
+            c.scene.Stage(StageState(Mode.TOMBALA, 41, listOf(5, 17, 90), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(300f, 200f, 1200f, 420f)))
+        }
+        HEATS.indexOfFirst { it.id == name }.takeIf { it >= 0 }?.let { i -> Box(Modifier.place(Area(500f, 300f, 700f, 400f))) { HeatSample(HEATS[i], 700f, 400f, i) } }
+    }
+}

@@ -1,5 +1,7 @@
 name: tv
-on: { workflow_dispatch: }
+on:
+  workflow_dispatch:
+    inputs: { parcalar: { default: '' } }
 permissions: { contents: write }
 jobs:
   tv:
@@ -23,7 +25,7 @@ jobs:
           ram-size: 2560M
           emulator-boot-timeout: 300
           disable-animations: false
-          script: bash .github/scripts/tv.sh /tmp/apk/app-release.apk
+          script: bash .github/scripts/${{ inputs.parcalar && 'parca.sh' || 'tv.sh' }} /tmp/apk/app-release.apk ${{ inputs.parcalar }}
       - if: always()
         run: |
           mkdir -p /tmp/o && cd /tmp/o && date > zaman.txt && git init -q -b tv-out && git add -A
