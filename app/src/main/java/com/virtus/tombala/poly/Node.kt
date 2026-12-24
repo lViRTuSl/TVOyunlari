@@ -238,7 +238,7 @@ class Node(
     fun follow(id: String, url: String, json: String? = null, pin: String = "") {
         if (rooms.containsKey(id) || dead.containsKey(id)) return
         if (json != null) keep(id, json, url)
-        follows.compute(id) { _, f -> if (f != null && !f.done) { f.url = url; f } else Follow(id, url, pin.ifEmpty { copies[id]?.room?.s("pin").orEmpty() }) }
+        synchronized(follows) { val f = follows[id]; if (f != null && !f.done) f.url = url else follows[id] = Follow(id, url, pin.ifEmpty { copies[id]?.room?.s("pin").orEmpty() }) }
     }
     fun unfollow(id: String) { follows.remove(id)?.stop() }
     private fun keep(id: String, json: String, url: String) { val k = copies[id]; if (k != null) { k.json = json; k.url = url } else copies[id] = Copy(json, url); put("kopya-$id.json", "$url\n$json") }

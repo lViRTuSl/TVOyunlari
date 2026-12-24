@@ -37,6 +37,7 @@
   // Kart renkleri iki desteye göre değişir
   var K = { ki: pairs(/\.kart3\s*\{([^}]*)\}/.exec(text)[1]), mu: pairs(/\.kart3\.mu\s*\{([^}]*)\}/.exec(text)[1]) }
   text += '\n' + (text.match(/[^{}]+\{[^{}]*var\(--k[12]\)[^{}]*\}/g) || []).map(function (r) { return ['ki', 'mu'].map(function (d) { return '.kart3.' + d + ' ' + r.trim().replace(/var\(--(k[12])\)/g, function (_, k) { return K[d][k] }) }).join('\n') }).join('\n'); render()
+  var L = document.querySelector('link[href="eski.css"]'); if (L) L.parentNode.removeChild(L)
   var set = CSSStyleDeclaration.prototype.setProperty
   CSSStyleDeclaration.prototype.setProperty = function (n, v, p) { if (n.slice(0, 2) != '--') return set.call(this, n, v, p || ''); n = n.slice(2); v = String(v); if (n == 'mv') { this.transitionDuration = v; return } if (dyn[n] !== v) { dyn[n] = v; later() } }
   function one(e) { var a = e.getAttribute('style'); if (!a || a.indexOf('--') < 0) return; var m = pairs(a), i, l

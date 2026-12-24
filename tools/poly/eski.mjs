@@ -21,6 +21,6 @@ css = css.replace(/([^{};]+)\{([^{}]*)\}/g, (all, sel, body) => {
     if (/flex-wrap/.test(body)) mar.push(S.map(s => s + ' > *').join(', ') + ` { margin: ${parseFloat(v) / 2}em }`)
     else mar.push(S.map(s => s + ' > * + *').join(', ') + ` { ${m}: ${v} }`, S.map(s => s + ' > svg:first-child').join(', ') + ` { ${e}: ${v} }`, S.map(s => s + ' > svg:first-child + *').join(', ') + ` { ${m}: 0 }`)
   }
-  return sel + '{' + body + '}'
+  return sel + '{' + body.replace(/(^|[;\s])gap:\s*[^;]+;?/, '$1') + '}'
 })
 fs.writeFileSync(new URL('eski.css', D), '/* Üretilmiş dosya, elle değiştirme: tools/poly/eski.mjs */\n' + css + '\n/* Kutu boşlukları */\n' + mar.join('\n') + '\n' + fs.readFileSync(new URL('eski-ek.css', import.meta.url), 'utf8'))
