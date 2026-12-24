@@ -75,11 +75,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // Kadro
 
-    fun go(s: Screen) { pause(); screen = s }
+    fun go(s: Screen) { onStop(); screen = s }
 
     fun openRoster() {
         // Her el yeni kartlarla. Süren oyun, yeni oyun başlatılana kadar kayıtta kalır.
-        pause(); roster = roster.redeal(random)
+        onStop(); roster = roster.redeal(random)
         screen = Screen.ROSTER
     }
 
