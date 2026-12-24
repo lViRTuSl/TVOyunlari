@@ -1,27 +1,26 @@
 name: ses
 on:
   workflow_dispatch:
-    inputs: { sesler: { default: '["kadin"]' }, satir: { default: '' }, makine: { default: 'ubuntu-24.04-arm' } }
+    inputs: { isler: { default: '["aday 0 1"]' }, adlar: { default: '' }, tohum: { default: '7' } }
 permissions: { contents: write }
 jobs:
   uret:
-    runs-on: ${{ inputs.makine }}
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { ses: "${{ fromJSON(inputs.sesler) }}" } }
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 100
+    strategy: { fail-fast: false, matrix: { is: "${{ fromJSON(inputs.isler) }}" } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip, cache-dependency-path: ses/requirements.txt }
       - run: |
-          nproc; free -g | head -2; df -h / | tail -1;  lscpu | grep -i "model name\|bf16" | cut -c1-80; grep -om1 "avx512_bf16\|bf16 " /proc/cpuinfo || true
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
           sudo fallocate -l 8G /takas && sudo chmod 600 /takas && sudo mkswap /takas && sudo swapon /takas
           pip install -q -r ses/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: |
-          mkdir -p /tmp/o; ${{ matrix.ses == 'dene' && 'timeout 14m python ses/dene.py; exit 0' || '' }}
-          timeout 38m python ses/uret.py ${{ matrix.ses }} /tmp/o/${{ matrix.ses }} ${{ inputs.satir }} 2>&1 | tee /tmp/kayit.txt; grep -v 'it/s\|%|' /tmp/kayit.txt | tail -250 | cut -c1-400 > /tmp/o/log.txt
+      - env: { TOHUM: "${{ inputs.tohum }}" }
+        run: |
+          set -- ${{ matrix.is }}; mkdir -p /tmp/o
+          python ses/uret.py $1 /tmp/o/ses $2 $3 "${{ inputs.adlar }}" 2>&1 | tee /tmp/kayit.txt || true; grep -E '^\[|Error|error' /tmp/kayit.txt > /tmp/o/log.txt || true
       - if: always()
         run: |
-          mkdir -p /tmp/o && cd /tmp/o && git init -q -b ses-${{ matrix.ses }} && git add -A
+          set -- ${{ matrix.is }}; D=ses-$1-$2-t${{ inputs.tohum }}; mkdir -p /tmp/o && cd /tmp/o && git init -q -b $D && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ses-${{ matrix.ses }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $D

@@ -1,82 +1,60 @@
-"""Sesleri VoxCPM2 ile üretir. Ses önce tarifle bir kez kurulur, öbür cümleler o sesi örnek alır; böylece hepsi aynı kişi gibi çıkar.
-kullanım: uret.py <ses> <çıktı klasörü> [satır dosyası: ad<TAB>cümle]"""
-import inspect, os, sys, time
-import numpy as np, soundfile as sf, torch
-from voxcpm import VoxCPM
-
-SESLER = {
-    "kadin": ("A cheerful Turkish woman in her thirties, lively family game show host, warm, natural and expressive, clear pronunciation, smiling",
-              "Herkes yerini aldıysa, çaylar da hazırsa, tombalaya başlıyoruz. Kartlar dağıtıldı, dostluklar kısa süreliğine askıya alındı."),
-    "erkek": ("A cheerful Turkish man in his forties, lively family game show host, warm baritone, natural and expressive, clear pronunciation, smiling",
-              "Herkes yerini aldıysa, çaylar da hazırsa, tombalaya başlıyoruz. Kartlar dağıtıldı, dostluklar kısa süreliğine askıya alındı."),
-    "noel1": ("An old man, Santa Claus, very deep, warm and hearty bass voice, slow, jolly, chuckling",
-              "Ho ho ho! Merhaba çocuklar, merhaba büyükler. Geyikler park etti, çuval doldu taştı. Haydi, başlayalım!"),
-    "noel2": ("A jolly seventy year old grandfather, deep raspy voice, cozy storyteller, laughing with his belly, warm and playful",
-              "Ho ho ho! Merhaba çocuklar, merhaba büyükler. Geyikler park etti, çuval doldu taştı. Haydi, başlayalım!"),
+"""Sesleri VoxCPM2 ile üretir, sonra konuşmayı yazıya çevirip aslıyla karşılaştırır.
+uret.py aday <klasör>                      ses adayları (tariften)
+uret.py <ses> <klasör> <parça> <kaç> [ad,ad…]  ses/<ses>.wav + .txt örnek alınarak satırlar"""
+import gc, json, os, re, subprocess, sys, time
+import librosa, numpy as np, soundfile as sf, torch
+sys.path.insert(0, "ses"); from model import yukle
+SR = 48000; t0 = time.time(); say = lambda *a: print(f"[{time.time()-t0:6.0f}s]", *a, flush=True)
+N = "Kartlar dağıtıldı, çaylar da hazır. Herkes yerini aldıysa, tombalaya başlıyoruz! Bakalım bugün şans kimin yanında."
+B = "Merhaba çocuklar, merhaba büyükler! Geyikler park etti, çuval doldu taştı. Ho, ho, ho! Haydi bakalım, başlayalım."
+ADAY = {
+    "kadin1": ("A warm Turkish woman in her forties, medium-low friendly voice, relaxed and natural, smiling storyteller", N, 11),
+    "kadin2": ("A Turkish woman in her thirties, natural conversational voice, warm, playful, medium pitch, clear", N, 12),
+    "erkek1": ("A warm Turkish man in his forties, friendly baritone voice, relaxed natural game night host, smiling", N, 13),
+    "erkek2": ("A middle-aged Turkish radio host, man, rich warm low voice, playful, expressive and natural", N, 14),
+    "noel1": ("An old man with a very deep, low bass voice, slow, warm, hearty and jolly like Santa Claus", B, 15),
+    "noel2": ("Santa Claus, elderly man, deep booming low-pitched voice, calm, slow, warm, gentle laugh", B, 16),
+    "noel3": ("A big old grandfather, very low rumbling voice, slow, kind, cheerful", B, 17),
 }
-ORNEK = {
-    "normal": ["Kırk yedi.", "Seksen iki.", "Birinci çinko! Kurdele kesildi, bahaneler de birazdan çıkar.",
-               "Bu top kimseye uğramadı, yanlış adrese gelmiş.", "Tombala! Komşular duydu, birazdan kapı çalar."],
-    "noel": ["Kırk yedi.", "Seksen iki.", "Ho ho ho! Birinci çinko bacadan girdi.",
-             "Çuvalda daha çok top var, sırtım şahit.", "Tombala! Kurabiyeler benden, ho ho ho!"],
-}
-ses, out = sys.argv[1], sys.argv[2]
-tarif, ilk = SESLER[ses]
-os.makedirs(out, exist_ok=True); torch.manual_seed(int(os.environ.get("TOHUM", "7"))); torch.set_num_threads(os.cpu_count())
-t0 = time.time(); say = lambda *a: print(f"[{time.time()-t0:6.0f}s]", *a, flush=True)
-print(inspect.signature(VoxCPM.from_pretrained)); print(inspect.signature(VoxCPM.generate))
-kw = {k: v for k, v in {"load_denoiser": False, "optimize": False, "device": "cpu"}.items() if k in str(inspect.signature(VoxCPM.from_pretrained))}
-m = VoxCPM.from_pretrained("openbmb/VoxCPM2", **kw); sr = m.tts_model.sample_rate
-say("model hazır", sr, next(m.tts_model.parameters()).dtype)
-
-import re, librosa
-from faster_whisper import WhisperModel
-kulak = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8"); say("kulak hazır")
-BIR = " bir iki üç dört beş altı yedi sekiz dokuz".split(" "); ON = " on yirmi otuz kırk elli altmış yetmiş seksen doksan".split(" ")
-def sade(t):
-    t = t.replace("I", "ı").replace("İ", "i").lower()
-    t = re.sub(r"(\d+)\.", lambda m: {"1": "birinci", "2": "ikinci", "3": "üçüncü"}.get(m[1], m[1]), t) if re.match(r"\s*\d+\. \w", t) else t
-    t = re.sub(r"\d+", lambda m: f" {ON[int(m[0])//10 % 10]} {BIR[int(m[0]) % 10]} ", t)
-    return re.sub(r"[^a-zçğıöşü]", "", t)
-def fark(a, b):
-    p = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        o = p; p = [i]
-        for j, y in enumerate(b, 1): p.append(min(o[j] + 1, p[j-1] + 1, o[j-1] + (x != y)))
-    return p[-1] / max(1, len(a))
+ses, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+adim = int(os.environ.get("ADIM", "7")); tohum = int(os.environ.get("TOHUM", "7"))
+m = yukle(tur="bf16" if os.uname().machine == "aarch64" else "8bit"); say("model hazır")
 
 def kirp(w):
-    """Baştaki ve sondaki sessizliği kısaltır."""
-    a, (b, e) = librosa.effects.trim(w, top_db=38, frame_length=1024, hop_length=256)
-    return w[max(0, b - int(.04*sr)):min(len(w), e + int(.12*sr))]
-def olc(w, metin):
-    s16 = librosa.resample(w, orig_sr=sr, target_sr=16000)
-    yazi = " ".join(x.text for x in kulak.transcribe(np.pad(s16, 4000), language="tr", beam_size=3, condition_on_previous_text=False)[0]).strip()
-    f0 = librosa.yin(s16, fmin=55, fmax=420, sr=16000); g = librosa.feature.rms(y=s16)[0]; n = min(len(f0), len(g)); f0 = f0[:n][g[:n] > .15 * g.max()]
-    bos, uzun = 0, 0
-    for x in g < .02 * g.max(): bos = bos + 1 if x else 0; uzun = max(uzun, bos)
-    d = len(w) / sr
-    return dict(hata=fark(sade(metin), sade(yazi)), hiz=len(sade(metin)) / d, ses=float(np.median(f0)), oynak=float(np.std(12*np.log2(f0/np.median(f0)))), bosluk=uzun*512/16000, sure=d, yazi=yazi)
+    _, (b, e) = librosa.effects.trim(w, top_db=36, frame_length=1024, hop_length=256)
+    return w[max(0, b - int(.05*SR)):min(len(w), e + int(.15*SR))]
+def yap(ad, metin, tohum, **k):
+    torch.manual_seed(tohum); a = time.time()
+    w = kirp(np.asarray(m.generate(text=metin, cfg_value=2.0, retry_badcase=False, max_len=min(400, 12 + len(metin)), **k)).squeeze().astype(np.float32))
+    sf.write(f"{out}/{ad}.wav", w, SR); say(f"{ad} {len(w)/SR:.1f} sn, {time.time()-a:.0f} sn sürdü")
 
-ozet = {}
-def yap(ad, metin, tarifli="", dene=3, **k):
-    en = None
-    for t in range(dene):
-        torch.manual_seed(int(os.environ.get("TOHUM", "7")) + 1000*t + sum(map(ord, ad))); a = time.time()
-        w = kirp(np.asarray(m.generate(text=tarifli + metin, cfg_value=2.0, inference_timesteps=10, **k)).squeeze().astype(np.float32))
-        o = olc(w, metin); o["kat"] = (time.time() - a) / o["sure"]
-        puan = o["hata"] + (.3 if not 5 < o["hiz"] < 22 else 0) + (.3 if o["bosluk"] > .9 else 0) + (.3 if REF and abs(12*np.log2(o["ses"]/REF)) > 5 else 0)
-        if en is None or puan < en[0]: en = (puan, w, o)
-        if puan < .08: break
-    puan, w, o = en; sf.write(f"{out}/{ad}.wav", w, sr); ozet[ad] = o
-    say(f"{ad} deneme={t+1} puan={puan:.2f} " + " ".join(f"{x}={o[x]:.2f}" for x in ("hata", "hiz", "ses", "oynak", "bosluk", "sure", "kat")) + f" | {metin} | {o['yazi']}")
-    return o
-
-REF = None; ref = f"ses/{ses}.wav"
-if os.path.exists(ref):
-    r = {"prompt_wav_path": ref, "prompt_text": ilk, "reference_wav_path": ref}; REF = olc(librosa.load(ref, sr=sr)[0], ilk)["ses"]
+if ses == "aday": satir = [(ad, v[1]) for ad, v in ADAY.items()]; [yap(ad, f"({t}){x}", s, inference_timesteps=10) for ad, (t, x, s) in ADAY.items()]
 else:
-    REF = yap("00", ilk, f"({tarif})")["ses"]; p = f"{out}/00.wav"; r = {"prompt_wav_path": p, "prompt_text": ilk, "reference_wav_path": p}
-satir = [l.rstrip("\n").split("\t") for l in open(sys.argv[3])] if len(sys.argv) > 3 else [(f"{i+1:02d}", s) for i, s in enumerate(ORNEK["noel" if ses.startswith("noel") else "normal"])]
-for ad, s in satir: yap(ad, s, **r)
-say("ORTALAMA " + " ".join(f"{x}={np.mean([o[x] for o in ozet.values()]):.2f}" for x in ("hata", "hiz", "ses", "oynak", "sure", "kat")))
+    p, n = int(sys.argv[3]), int(sys.argv[4]); sec = sys.argv[5].split(",") if len(sys.argv) > 5 and sys.argv[5] else None
+    satir = [tuple(l.split("\t")) for l in subprocess.run([sys.executable, "ses/satirlar.py", "noel" if ses.startswith("noel") else "normal", "0", "1"], capture_output=True, text=True).stdout.splitlines()]
+    satir = [x for x in satir if not sec or x[0] in sec][p::n]
+    ref = f"ses/{ses}.wav"; r = dict(prompt_wav_path=ref, prompt_text=open(f"ses/{ses}.txt", encoding="utf-8").read().strip(), reference_wav_path=ref)
+    for ad, s in satir:
+        try: yap(ad, s, tohum + sum(map(ord, ad)), inference_timesteps=adim, **r)
+        except Exception as e: say(ad, "HATA", repr(e)[:200])
+del m; gc.collect()
+
+# Kontrol: kısa kayıtlar yarım dakikalık bantlara dizilir, kelimeler zamanına göre kaydına dağıtılır
+from faster_whisper import WhisperModel
+kulak = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8"); say("kulak hazır")
+bant, yer, sonuc = np.zeros(0, np.float32), [], {}
+def dinle():
+    global bant, yer
+    if not yer: return
+    yazi = {ad: "" for ad, _, _ in yer}
+    for s in kulak.transcribe(bant, language="tr", beam_size=2, word_timestamps=True, condition_on_previous_text=False)[0]:
+        for k in s.words:
+            o = (k.start + k.end) / 2; ad = min(yer, key=lambda y: 0 if y[1] - .3 <= o <= y[2] + .3 else min(abs(o - y[1]), abs(o - y[2])))[0]; yazi[ad] += k.word
+    for ad, t in yazi.items(): sonuc[ad] = t.strip()
+    bant, yer = np.zeros(0, np.float32), []
+for ad, s in satir:
+    if not os.path.exists(f"{out}/{ad}.wav"): continue
+    w = librosa.load(f"{out}/{ad}.wav", sr=16000)[0]
+    if len(bant) + len(w) > 28 * 16000: dinle()
+    a = len(bant) / 16000 + .5; bant = np.concatenate([bant, np.zeros(8000, np.float32), w, np.zeros(8000, np.float32)]); yer.append((ad, a, a + len(w) / 16000))
+dinle(); json.dump({ad: [s, sonuc.get(ad, "")] for ad, s in satir}, open(f"{out}/yazi.json", "w"), ensure_ascii=False, indent=0); say("bitti")
