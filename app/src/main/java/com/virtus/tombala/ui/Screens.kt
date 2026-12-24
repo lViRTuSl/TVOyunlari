@@ -1,0 +1,229 @@
+package com.virtus.tombala.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import com.virtus.tombala.AppModel
+import com.virtus.tombala.Screen
+import com.virtus.tombala.Settings
+import com.virtus.tombala.engine.MAX_PLAYERS
+import com.virtus.tombala.engine.Roster
+import kotlin.math.sin
+
+@Composable
+fun App(m: AppModel) {
+    CompositionLocalProvider(LocalTheme provides Themes.NEON) {
+        VirtualScreen { w, h ->
+            when (m.screen) {
+                Screen.HOME -> Home(m, w, h)
+                Screen.ROSTER -> RosterScreen(m, w, h)
+                Screen.GAME -> GameScreen(m, w, h)
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberFocus(vararg keys: Any?): FocusRequester {
+    val f = remember { FocusRequester() }
+    LaunchedEffect(*keys) { runCatching { f.requestFocus() } }
+    return f
+}
+
+@Composable
+private fun Home(m: AppModel, w: Float, h: Float) {
+    var settings by remember { mutableStateOf(false) }
+    val clock = rememberClock(Unit)
+    val first = rememberFocus(settings)
+    val t = LocalTheme.current
+    Backdrop(clock)
+    Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+        Logo("TOMBALA", clock, Modifier.size(1500.dp, 330.dp))
+        Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)
+        Spacer(Modifier.height(60.dp))
+        val b = Modifier.width(620.dp)
+        if (m.canResume) {
+            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings, height = 96.dp, size = 42f, requester = first)
+            Spacer(Modifier.height(24.dp))
+        }
+        TvButton("Yeni oyun", m::openRoster, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        Spacer(Modifier.height(24.dp))
+        TvButton("Ayarlar", { settings = true }, b, active = !settings, height = 96.dp, size = 42f)
+    }
+    if (settings) SettingsPanel(m) { settings = false }
+}
+
+@Composable
+fun Logo(text: String, clock: LongState?, modifier: Modifier) {
+    val pens = LocalPens.current
+    Spacer(modifier.drawBehind {
+        val n = text.length; val step = size.width / (n + 0.2f); val r = step * 0.47f
+        val ms = clock?.longValue ?: 0L
+        text.forEachIndexed { i, ch ->
+            val drop = if (clock == null) 1f else outBack((ms - i * 90) / 600f)
+            val y = mix(-size.height, size.height / 2, drop) + sin(ms / 420f + i * 0.8f) * r * 0.09f
+            val c = Offset(step * (i + 0.6f), y); val col = BALL_COLORS[(i * 2) % 9]
+            bigBall(pens.bold, null, c, r, col)
+            drawCircle(Color.White, r * 0.64f, c)
+            drawCircle(col.darker(0.2f), r * 0.64f, c, style = Stroke(r * 0.05f))
+            pens.bold.draw(this, ch.toString(), c.x, c.y, r * 1.02f, PAPER_INK)
+        }
+    })
+}
+
+@Composable
+fun Dialog(title: String, width: Float = 900f, content: @Composable () -> Unit) {
+    val t = LocalTheme.current
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.62f)) }, Alignment.Center) {
+        Column(Modifier.width(width.dp).panel(t.bgTop, t.panelLine, 40f, 3f).padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(title, 54f, t.text)
+            Spacer(Modifier.height(32.dp))
+            content()
+        }
+    }
+}
+
+fun intervalText(s: Int) = if (s == 0) "Elle, tuşa basınca" else "Otomatik, $s saniyede bir"
+
+@Composable
+fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    val first = rememberFocus(Unit)
+    Dialog("Ayarlar", 1250f) {
+        SettingRow("Çekiliş", intervalText(m.settings.interval), first) {
+            val l = Settings.INTERVALS; m.setInterval(l[(l.indexOf(m.settings.interval) + 1) % l.size])
+        }
+        SettingRow("Oyun ne zaman biter?", if (m.settings.stopAtFirst) "İlk tombalada" else "1., 2. ve 3. belli olunca") { m.setStopAtFirst(!m.settings.stopAtFirst) }
+        Spacer(Modifier.height(20.dp))
+        TvButton("Tamam", onClose, Modifier.width(420.dp), primary = true, height = 88.dp, size = 38f)
+    }
+}
+
+@Composable
+fun SettingRow(title: String, value: String, requester: FocusRequester? = null, onClick: () -> Unit) {
+    val t = LocalTheme.current
+    Focusable(onClick, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(100.dp), radius = 26f, grow = 1.03f, requester = requester) {
+        Row(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 26f).padding(horizontal = 36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Label(title, 36f, t.textDim, bold = false)
+            Label(value, 38f, t.accent2)
+        }
+    }
+}
+
+@Composable
+private fun RosterScreen(m: AppModel, w: Float, h: Float) {
+    var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var menu by remember { mutableStateOf<Int?>(null) }
+    val addFocus = rememberFocus(editing == null && menu == null)
+    BackHandler(editing == null && menu == null) { m.go(Screen.HOME) }
+    val roster = m.roster
+    RosterView(roster, w, h, active = editing == null && menu == null, addFocus = addFocus,
+        onAdd = { m.addPlayer()?.let { editing = it to true } },
+        onTile = { menu = it }, onStart = m::startGame, onClear = m::clearRoster)
+    menu?.let { id ->
+        val i = roster.players.indexOfFirst { it.id == id }
+        if (i < 0) menu = null else {
+            BackHandler { menu = null }
+            val f = rememberFocus(id)
+            Dialog(roster.label(i)) {
+                val b = Modifier.width(640.dp)
+                TvButton("İsmini değiştir", { menu = null; editing = id to false }, b, true, height = 92.dp, size = 40f, requester = f)
+                Spacer(Modifier.height(22.dp))
+                TvButton("Oyundan çıkar", { menu = null; m.removePlayer(id) }, b, height = 92.dp, size = 40f)
+                Spacer(Modifier.height(22.dp))
+                TvButton("Vazgeç", { menu = null }, b, height = 92.dp, size = 40f)
+            }
+        }
+    }
+    editing?.let { (id, adding) ->
+        val i = roster.players.indexOfFirst { it.id == id }
+        if (i < 0) editing = null else {
+            BackHandler { editing = null }
+            NameKeyboard("Oyuncu ${i + 1} ismini yaz", "Oyuncu ${i + 1}", roster.players[i].name, PLAYER_COLORS[roster.players[i].color], adding && roster.players.size < MAX_PLAYERS) { name, next ->
+                m.rename(id, name)
+                editing = if (next) m.addPlayer()?.let { it to true } else null
+            }
+        }
+    }
+}
+
+@Composable
+fun RosterView(
+    roster: Roster, w: Float, h: Float, active: Boolean, addFocus: FocusRequester?,
+    onAdd: () -> Unit, onTile: (Int) -> Unit, onStart: () -> Unit, onClear: () -> Unit,
+) {
+    val t = LocalTheme.current
+    Backdrop()
+    val n = roster.players.size
+    val tiles = n + if (n < MAX_PLAYERS) 1 else 0
+    val cols = if (tiles <= 6) 3 else if (tiles <= 12) 4 else 5
+    val rows = maxOf(if (cols == 3) 2 else if (cols == 4) 3 else 4, (tiles + cols - 1) / cols)
+    val top = 130f; val bottom = 136f; val side = 50f; val gap = 24f
+    val cw = minOf((w - 2 * side - (cols - 1) * gap) / cols, ((h - top - bottom - (rows - 1) * gap) / rows) * 2.1f)
+    val ch = (h - top - bottom - (rows - 1) * gap) / rows
+    val x0 = (w - cols * cw - (cols - 1) * gap) / 2
+    fun slot(i: Int) = Area(x0 + (i % cols) * (cw + gap), top + (i / cols) * (ch + gap), cw, ch)
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(top.dp).padding(horizontal = side.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Label("Oyuncular", 60f, t.text)
+            Label("$n / $MAX_PLAYERS", 52f, t.accent2)
+        }
+        roster.players.forEachIndexed { i, p ->
+            androidx.compose.runtime.key(p.id) {
+                Focusable({ onTile(p.id) }, Modifier.place(slot(i)), active, radius = minOf(cw, ch) * 0.09f, grow = 1.05f) {
+                    CardFace(AppModel.lookOf(roster, null, i), Modifier.fillMaxSize())
+                }
+            }
+        }
+        if (n < MAX_PLAYERS) Focusable(onAdd, Modifier.place(slot(n)), active, radius = 26f, grow = 1.05f, requester = addFocus) { focused ->
+            Column(Modifier.fillMaxSize().drawBehind {
+                val d = density
+                drawRoundRect(t.accent.copy(alpha = if (focused) 0.85f else 0.28f), cornerRadius = CornerRadius(26 * d))
+                drawRoundRect(t.accent, cornerRadius = CornerRadius(26 * d), style = Stroke(4 * d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(18 * d, 14 * d))))
+            }, Arrangement.Center, Alignment.CenterHorizontally) {
+                Label("+", minOf(110f, ch * 0.42f), Color.White)
+                Label("Oyuncu ekle", minOf(46f, ch * 0.2f), Color.White)
+            }
+        }
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottom.dp).padding(horizontal = side.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Label(
+                when {
+                    n == 0 -> "Başlamak için en az 2 oyuncu ekle"
+                    n == 1 -> "Başlamak için 1 oyuncu daha ekle"
+                    else -> "İsim değiştirmek ya da çıkarmak için kartı seç"
+                }, 32f, t.textDim, bold = false,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                if (n > 0) TvButton("Hepsini çıkar", onClear, active = active, height = 88.dp, size = 34f)
+                TvButton("Oyuna başla", onStart, Modifier.width(420.dp), true, enabled = roster.canStart, active = active, height = 88.dp, size = 42f, requester = if (n == MAX_PLAYERS) addFocus else null)
+            }
+        }
+    }
+}

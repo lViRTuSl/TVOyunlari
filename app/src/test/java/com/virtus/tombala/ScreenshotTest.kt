@@ -1,0 +1,92 @@
+package com.virtus.tombala
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.focus.FocusRequester
+import android.view.View
+import com.virtus.tombala.engine.*
+import com.virtus.tombala.scene.*
+import com.virtus.tombala.ui.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.random.Random
+
+/** Ekranları 1920x1080 olarak çizip build/shots içine kaydeder; göz denetimi içindir. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
+class ScreenshotTest {
+    @get:Rule val rule = createComposeRule()
+    private val names = listOf("Ayşe", "Mehmet", "Zeynep", "Can", "Elif", "", "Babaanne", "Çağrı", "Gülşah", "İrem", "Oğuzhan", "Dede", "", "Şule", "Burak", "Ece Nur", "Kerem", "Defne", "Ümit", "Işıl")
+
+    private fun roster(n: Int, seed: Int = 5, mode: Mode = Mode.TOMBALA): Roster {
+        val r = Random(seed); var o = Roster(mode)
+        repeat(n) { o = o.add(r); o = o.rename(o.players.last().id, names[it]) }
+        return o
+    }
+
+    private fun shot(name: String, ms: Long = 0, theme: GameTheme = Themes.NEON, content: @Composable (Float, Float) -> Unit) {
+        lateinit var view: View
+        rule.mainClock.autoAdvance = false
+        rule.setContent { view = LocalView.current; CompositionLocalProvider(LocalTheme provides theme) { VirtualScreen(content) } }
+        rule.mainClock.advanceTimeBy(ms + 32)
+        rule.runOnIdle {
+            val b = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(b))
+            File("build/shots").mkdirs()
+            File("build/shots/$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA) {
+        val r = roster(n, seed, mode); var g = Game.start(Rules(mode), r.players.map { it.card }, Random(seed))
+        repeat(draws) { if (!g.finished) g = g.draw().first }
+        val (after, res) = g.draw()
+        val tm = GlobeScene.timing
+        val landed = at >= tm.total
+        val clock = mutableLongStateOf(at)
+        shot(name, 700) { w, h ->
+            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, STANDARD, GlowHeat, boardLayout(n, w, h, mode), w, h) {
+                TvButton("Duraklat", {}, primary = true)
+            }
+        }
+    }
+
+    @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
+    @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
+    @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")
+    @Test fun game14() = game(14, 40, 2200, "oyun14")
+    @Test fun game10() = game(10, 45, 3300, "oyun10")
+    @Test fun game6() = game(6, 30, 2800, "oyun6")
+    @Test fun game2() = game(2, 50, 2200, "oyun2")
+
+    @Test fun rosterEmpty() = shot("kadro0") { w, h -> RosterView(Roster(Mode.TOMBALA), w, h, true, FocusRequester(), {}, {}, {}, {}) }
+    @Test fun roster7() = shot("kadro7") { w, h -> RosterView(roster(7), w, h, true, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun roster20() = shot("kadro20") { w, h -> RosterView(roster(20), w, h, true, FocusRequester(), {}, {}, {}, {}) }
+    @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2], true) { _, _ -> } }
+
+    private fun party(name: String, goal: Goal, winners: List<Int>) = shot(name, 1700) { w, h ->
+        val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA)
+        var g = Game.start(Rules(), r.players.map { it.card }, Random(5)); repeat(80) { if (!g.finished) g = g.draw().first }
+        Backdrop()
+        val c = rememberClock(Unit)
+        StandardParty.Show(PartyEvent(1, goal, 1, winners.map { AppModel.lookOf(r, g, it) }, winners.map { b.slots[it] }), { c.longValue }, w, h)
+    }
+    @Test fun partyOne() = party("kutlama_tombala", Goal.FULL, listOf(4))
+    @Test fun partyTwo() = party("kutlama_ikili", Goal.CINKO1, listOf(1, 7))
+
+    @Test fun results() = shot("sonuc", 1600) { w, h ->
+        val r = roster(10); var g = Game.start(Rules(), r.players.map { it.card }, Random(9)); while (!g.finished) g = g.draw().first
+        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, {})
+    }
+}

@@ -1,0 +1,234 @@
+package com.virtus.tombala
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.virtus.tombala.engine.*
+import com.virtus.tombala.scene.*
+import com.virtus.tombala.ui.CardLook
+import com.virtus.tombala.ui.Medal
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.random.Random
+
+enum class Screen { HOME, ROSTER, GAME }
+
+data class Settings(
+    /** Otomatik çekiliş aralığı (sn). 0: elle, her sayı tuşla çekilir. */
+    val interval: Int = 4,
+    val stopAtFirst: Boolean = false,
+) {
+    val auto get() = interval > 0
+    companion object { val INTERVALS = listOf(2, 3, 4, 5, 6, 8, 0) }
+}
+
+/** Ekranda oynayan çekiliş. */
+data class DrawAnim(val id: Int, val number: Int, val hits: List<Int>, val timing: Timing)
+
+class AppModel(app: Application) : AndroidViewModel(app) {
+    private val random = Random(System.nanoTime())
+    private val store = Store(app)
+
+    var screen by mutableStateOf(Screen.HOME); private set
+    var settings by mutableStateOf(store.settings()); private set
+    var roster by mutableStateOf(store.roster() ?: Roster(Mode.TOMBALA)); private set
+    /** Kartlara işlenmiş durum. Çekilen sayı, topu karta konunca buraya geçer. */
+    var game by mutableStateOf(store.game(roster)); private set
+    var anim by mutableStateOf<DrawAnim?>(null); private set
+    var busy by mutableStateOf(false); private set
+    var running by mutableStateOf(false); private set
+    var party by mutableStateOf<PartyEvent?>(null); private set
+    var results by mutableStateOf(false); private set
+    var concept by mutableStateOf(STANDARD); private set
+
+    /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
+    var slotOf: (Int) -> com.virtus.tombala.ui.Area = { com.virtus.tombala.ui.Area(860f, 480f, 200f, 100f) }
+
+    private var loop: Job? = null
+    private var skip = CompletableDeferred<Unit>()
+    private var ids = 0
+
+    val canResume get() = game?.let { !it.finished } == true
+
+    // Kadro
+
+    fun go(s: Screen) { pause(); screen = s }
+
+    fun openRoster() {
+        // Her el yeni kartlarla. Süren oyun, yeni oyun başlatılana kadar kayıtta kalır.
+        pause(); roster = roster.redeal(random)
+        screen = Screen.ROSTER
+    }
+
+    /** Sıradaki oyuncuyu ekler ve kimliğini verir. */
+    fun addPlayer(): Int? {
+        if (!roster.canAdd) return null
+        editRoster(roster.add(random)); return roster.players.last().id
+    }
+
+    fun rename(id: Int, name: String) = editRoster(roster.rename(id, name))
+    fun removePlayer(id: Int) = editRoster(roster.remove(id))
+    fun clearRoster() = editRoster(roster.clear())
+
+    private fun editRoster(r: Roster) { roster = r; store.save(r) }
+
+    // Oyun
+
+    fun startGame() {
+        if (!roster.canStart) return
+        roster = roster.lock()
+        store.save(roster)
+        begin(Game.start(Rules(roster.mode, settings.stopAtFirst), roster.players.map { it.card }, random))
+    }
+
+    /** Tek tuşla yeniden: aynı kadro, yeni kartlar, yeni çekiliş. */
+    fun replay() { roster = roster.redeal(random); startGame() }
+
+    fun resume() {
+        val g = game ?: return
+        store.restoreRoster()?.let { roster = it.lock() }
+        begin(g)
+    }
+
+    private fun begin(g: Game) {
+        loop?.cancel()
+        game = g; anim = null; party = null; results = false; busy = false; screen = Screen.GAME
+        store.save(g)
+        running = false
+        if (settings.auto) run(first = 1400)
+    }
+
+    private fun run(first: Long = 150) {
+        if (game?.finished != false) return
+        running = true
+        loop?.cancel()
+        loop = viewModelScope.launch {
+            delay(first)
+            while (running && game?.finished == false) {
+                val t0 = System.currentTimeMillis()
+                step()
+                delay((settings.interval * 1000L - (System.currentTimeMillis() - t0)).coerceAtLeast(120))
+            }
+            running = false
+        }
+    }
+
+    /** Ana tuş: otomatikte başlat/duraklat, elle çekilişte sıradaki sayı. */
+    fun mainButton() {
+        if (results || party != null) return
+        if (settings.auto) { if (running) running = false else if (busy) running = true else run() }
+        else if (!busy) loop = viewModelScope.launch { step() }
+    }
+
+    /** Süren top yarıda kalmaz; bir sonraki çekiliş başlamaz. */
+    fun pause() {
+        running = false
+        if (!busy) loop?.cancel()
+    }
+
+    /** Uygulama arka plana geçti: işlenmemiş çekiliş geri alınır, sıra korunduğu için aynı sayı yeniden gelir. */
+    fun onStop() {
+        loop?.cancel(); running = false
+        if (busy) { busy = false; anim = null }
+        if (party != null) { party = null; if (game?.finished == true) results = true }
+    }
+
+    fun skipParty() { skip.complete(Unit) }
+
+    fun setInterval(sec: Int) {
+        settings = settings.copy(interval = sec); store.save(settings)
+        if (sec == 0) running = false
+    }
+
+    fun setStopAtFirst(v: Boolean) { settings = settings.copy(stopAtFirst = v); store.save(settings) }
+
+    private suspend fun step() {
+        val g = game ?: return
+        if (g.finished) return
+        val (next, res) = g.draw()
+        val sec = if (settings.auto) settings.interval else 4
+        val base = concept.scene.timing
+        val timing = base.scaled(((sec * 1000f - 250) / base.total).coerceIn(0.5f, 1.2f))
+        busy = true
+        anim = DrawAnim(++ids, res.number, res.hits, timing)
+        delay(timing.total.toLong())
+        game = next
+        store.save(next)
+        busy = false
+        if (res.awards.isNotEmpty()) delay(500)
+        for (a in res.awards) {
+            skip = CompletableDeferred()
+            party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) })
+            withTimeoutOrNull(concept.party.duration(a.goal).toLong()) { skip.await() }
+            party = null
+            delay(250)
+        }
+        if (next.finished) { running = false; results = true }
+    }
+
+    fun look(i: Int, g: Game? = game): CardLook = lookOf(roster, g, i)
+
+    companion object {
+        fun lookOf(roster: Roster, g: Game?, i: Int): CardLook {
+            val p = roster.players[i]
+            val medals = g?.awards.orEmpty().filter { i in it.winners }.map {
+                when (it.goal) {
+                    Goal.CINKO1 -> Medal("1.Ç", false)
+                    Goal.CINKO2 -> Medal("2.Ç", false)
+                    Goal.FULL -> Medal("${it.place}.", true)
+                }
+            }
+            return CardLook(i + 1, roster.label(i), p.color, p.card, g?.drawn.orEmpty(), medals, g?.let { p.card.missingTotal(it.drawn) })
+        }
+    }
+}
+
+/** Kalıcı kayıt. Oyun; kadro, torba sırası ve çekilen sayı adedinden aynen geri kurulur. */
+class Store(context: Context) {
+    private val p = context.getSharedPreferences("tombala", Context.MODE_PRIVATE)
+
+    fun settings() = Settings(p.getInt("interval", 4), p.getBoolean("stopAtFirst", false))
+    fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).apply()
+
+    fun save(r: Roster) = p.edit().putString("roster", encode(r)).apply()
+
+    private fun encode(r: Roster) = JSONObject().put("mode", r.mode.name).put("players", JSONArray(r.players.map {
+        JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("cells", JSONArray(it.card.cells))
+    })).toString()
+
+    private fun decode(s: String?): Roster? = runCatching {
+        val o = JSONObject(s!!); val mode = Mode.valueOf(o.getString("mode")); val a = o.getJSONArray("players")
+        Roster(mode, List(a.length()) { i ->
+            val q = a.getJSONObject(i); val c = q.getJSONArray("cells")
+            Player(q.getInt("id"), q.getString("name"), q.getInt("color"), Card(mode, List(c.length()) { c.getInt(it) }))
+        })
+    }.getOrNull()
+
+    fun roster(): Roster? = decode(p.getString("roster", null))
+    fun restoreRoster(): Roster? = decode(p.getString("gameRoster", null))
+
+    fun save(g: Game?) {
+        val e = p.edit()
+        if (g == null || g.finished) e.remove("game").remove("gameRoster")
+        else {
+            e.putString("game", JSONObject().put("order", JSONArray(g.order)).put("drawn", g.drawnCount).put("first", g.rules.stopAtFirst).toString())
+            if (g.drawnCount == 0) e.putString("gameRoster", p.getString("roster", null))
+        }
+        e.apply()
+    }
+
+    fun game(roster: Roster): Game? = runCatching {
+        val o = JSONObject(p.getString("game", null)!!); val a = o.getJSONArray("order")
+        val r = restoreRoster() ?: roster
+        Game.restore(Rules(r.mode, o.getBoolean("first")), r.players.map { it.card }, List(a.length()) { a.getInt(it) }, o.getInt("drawn"))
+    }.getOrNull()
+}
