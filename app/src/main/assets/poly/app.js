@@ -270,7 +270,7 @@ function geo() {
   if (ratio > 1.3) { if (!bd) W = Math.min(W, H * 1.45); cw = W * .105; ch = H * .142 } else if (ratio < .85) { H = Math.min(H, W * 1.72); cw = W * .168; ch = W * .205 } else { cw = W * .135; ch = H * .135 }
   const tw = (W - 2 * cw) / 9, th = (H - 2 * ch) / 9, u = Math.min(tw, th * 1.25, cw), fs = clamp(Math.min(cw / 6.3, th / 2.5), 6.5, 30), gap = clamp(u * .035, 1, 4)
   const at = i => { const k = i % 10, s = Math.floor(i / 10); if (s == 0) return k == 0 ? [W - cw, H - ch, cw, ch] : [W - cw - k * tw, H - ch, tw, ch]; if (s == 1) return k == 0 ? [0, H - ch, cw, ch] : [0, H - ch - k * th, cw, th]; if (s == 2) return k == 0 ? [0, 0, cw, ch] : [cw + (k - 1) * tw, 0, tw, ch]; return k == 0 ? [W - cw, 0, cw, ch] : [W - cw, ch + (k - 1) * th, cw, th] }
-  return { W, H, cw, ch, tw, th, u, fs, gap, at, vert: tw < fs * 5.4 }
+  return { W, H, cw, ch, tw, th, u, fs, gap, at, vert: tw < fs * 4.3 }
 }
 const KIC = { START: 'start', STATION: 'train', UTILITY: 'bolt', TAX: 'tax', LUCK: 'luck', LOCAL: 'local', JAIL: 'jail', PARK: 'tea', GOJAIL: 'jail' }
 const sicon = i => i == 28 ? 'drop' : i == 25 || i == 35 ? 'ferry' : i == 30 ? 'go' : KIC[SQ[i].kind]
@@ -286,9 +286,9 @@ function drawBoard() {
     const pad = { top: 0, right: 0, bottom: 0, left: 0 }; if (land) pad[inner[0]] = bh; if (own) pad[outer] = sh
     const L = s.name.length, len = Math.max(...s.name.split(' ').map(z => z.length)), room = (vert ? h - bh - sh : w - (sd % 2 ? bh : 0)) * .93, fz = Math.min(1, room / (len * .6 * g.fs))
     const name = vert && s.name.includes(' ') ? s.name : s.name.replace(' ', '<br>')
-    const small = g.tw < 46 && !cor && sd % 2 == 0, lines = vert ? 1 : s.name.split(' ').length, em = fz * g.fs, room2 = (sd % 2 ? h : h - bh) - 2 * gp - (sd % 2 ? 0 : sh), pr = s.price && !cor && !(vert && g.tw < g.fs * 2.5), need = lines * 1.02 + (pr ? 1.02 : 0)
+    const small = g.tw < 46 && !cor && sd % 2 == 0, lines = vert ? 1 : s.name.split(' ').length, room2 = (sd % 2 ? h : h - bh) - 2 * gp - (sd % 2 ? 0 : sh), pr = s.price && !cor && !(vert && g.tw < g.fs * 2.5), need = lines * 1.02 + (pr ? 1.02 : 0), em = Math.min(fz * g.fs, vert || cor ? 99 : room2 / (need + .15))
     const ic = cor || (!land && (vert ? small && (L > 12 || !s.price) : room2 > (need + 2) * em)) ? A.icon(sicon(i)) : ''
-    return `<div class="sq ${cor ? 'corner' : ''} ${vert ? 'v' : ''} ${st && st.mort[i] ? 'mort' : ''}" data-a="sq" data-id="${i}" id="q${i}" style="left:${x + gp}px;top:${y + gp}px;width:${w - 2 * gp}px;height:${h - 2 * gp}px">${bi}${own ? `<div class="own" style="${outer}:0;${inner[1]}:0;${inner[2]}:0;${dim}:${sh}px;--o:${A.COLORS[own.color]}"></div>` : ''}<div class="nm" style="top:${pad.top}px;right:${pad.right}px;bottom:${pad.bottom}px;left:${pad.left}px;font-size:${fz.toFixed(2)}em">${ic}${(small && ic) || (cor && g.cw < 60) ? '' : `<span>${name}</span>`}${pr ? `<span class="pr">${st && st.mort[i] ? 'ipotekli' : s.price}</span>` : ''}${i == 20 && st && st.pot ? `<span class="pr b">${tl(st.pot)}</span>` : ''}</div></div>`
+    return `<div class="sq ${cor ? 'corner' : ''} ${vert ? 'v' : ''} ${st && st.mort[i] ? 'mort' : ''}" data-a="sq" data-id="${i}" id="q${i}" style="left:${x + gp}px;top:${y + gp}px;width:${w - 2 * gp}px;height:${h - 2 * gp}px">${bi}${own ? `<div class="own" style="${outer}:0;${inner[1]}:0;${inner[2]}:0;${dim}:${sh}px;--o:${A.COLORS[own.color]}"></div>` : ''}<div class="nm" style="top:${pad.top}px;right:${pad.right}px;bottom:${pad.bottom}px;left:${pad.left}px;font-size:${em.toFixed(1)}px">${ic}${(small && ic) || (cor && g.cw < 60) ? '' : `<span>${name}</span>`}${pr ? `<span class="pr">${st && st.mort[i] ? 'ipotekli' : s.price}</span>` : ''}${i == 20 && st && st.pot ? `<span class="pr b">${tl(st.pot)}</span>` : ''}</div></div>`
   }).join(''))
   markHot(); drawTok(); drawCtr(); drawMoney()
 }
@@ -447,7 +447,7 @@ addEventListener('resize', () => { geoKey = ''; draw(); if (scr == 'game' && $('
 
 const layer = () => $('net').className ? $('net') : sheet ? $('sheet') : $('app')
 const focusables = () => Array.from(layer().querySelectorAll('button.f:not([disabled]),input.f,.keys button:not([disabled])')).filter(e => e.offsetParent)
-function focusFirst(force) { setTimeout(() => { const l = focusables(); if (l.length && (force || !l.includes(document.activeElement))) (l.find(e => e.classList.contains('p')) || l.find(e => e.dataset.a != 'shut') || l[0]).focus() }, 30) }
+function focusFirst(force) { setTimeout(() => { const l = focusables(); if (l.length && (force || !l.includes(document.activeElement))) ((scr == 'home' && !sheet && l.find(e => e.dataset.a == 'open')) || l.find(e => e.classList.contains('p')) || l.find(e => e.dataset.a != 'shut') || l[0]).focus() }, 30) }
 document.addEventListener('keydown', e => {
   const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
   if (!D) { if (e.key == 'Enter' && e.target.tagName == 'INPUT') { e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }

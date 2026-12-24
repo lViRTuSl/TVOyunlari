@@ -17,10 +17,10 @@ try {
   const step = p => p.evaluate(() => V && V.g ? V.g.step : -1), play = async ms => { const t = Date.now(); while (Date.now() - t < ms) { for (const p of ps) { const b = p.locator('#bar .btns .btn.p:not([disabled])').first(); if (await b.count()) await b.click({ timeout: 600 }).catch(() => { }) } await sleep(150) } }
   await play(25000); shot('t6-oyun'); const s1 = await step(ps[0]); ok(s1 > 8, `televizyonda ${s1} hamle oynandı`)
   await key('MENU'); await key('DPAD_CENTER'); await sleep(1200); shot('t7-menu'); await key('BACK'); await sleep(800)
-  await key('HOME'); await sleep(1500); await play(14000); const s2 = await step(ps[0]); ok(s2 > s1, `televizyonda Ana ekrana çıkılınca oyun sürüyor (${s1} → ${s2})`); shot('t8-ana-ekran')
+  await key('HOME'); await sleep(1500); await play(14000); await sleep(3000); const s2 = await step(ps[0]); ok(s2 > s1, `televizyonda Ana ekrana çıkılınca oyun sürüyor (${s1} → ${s2})`); shot('t8-ana-ekran')
   adb('shell', 'am', 'force-stop', P); await sleep(3500); ok(await ps[0].evaluate(() => document.getElementById('net').className == 'on'), 'uygulama kapanınca telefon bağlantıyı arıyor')
   adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(6000); await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(9000); shot('t9-yarim-oyun'); const bagli = await until(async () => await ps[0].evaluate(() => document.getElementById('net').className == '' && !!V).catch(() => false), 15000); ok(bagli && await step(ps[0]) == s2, 'uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde')
-  await key('DPAD_DOWN', 'DPAD_CENTER'); await sleep(4000); shot('t10-devam'); await play(8000); ok(await step(ps[0]) > s2, 'oyun devam ediyor'); shot('t11-devam')
+  await key('DPAD_CENTER'); await sleep(4000); shot('t10-devam'); await play(8000); ok(await step(ps[0]) > s2, 'oyun devam ediyor'); shot('t11-devam')
   await key('BACK'); await sleep(1000); shot('t12-geri-sorusu')
 } catch (e) { fail++; note('HATA  ' + e.stack.slice(0, 600)); shot('t99') }
 note(adb('shell', 'logcat', '-d').toString().split('\n').filter(l => /FATAL|AndroidRuntime|ANR in|chromium.*(Uncaught|Error)/.test(l)).slice(0, 25).join('\n')); process.exit(0)

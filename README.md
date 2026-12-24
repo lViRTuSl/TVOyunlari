@@ -8,3 +8,11 @@ Android TV ve büyük ekranlar için tombala (90 sayı) ve bingo (75 sayı). 2-2
 - `build` işi testleri çalıştırır, APK ve ekran görüntülerini `ci-out` dalına koyar. `tv` işi APK'yı Android TV öykünücüsünde kumanda tuşlarıyla oynatır.
 
 Yazı tipi: Fredoka (SIL OFL, `licenses/`). Ezgiler: "Jingle Bells" (1857) ve "Good Morning to All" (1893), kamu malı, kendi düzenlememiz.
+
+## MultiPoly
+
+İstanbul temalı emlak oyunu. Tahta televizyonda durur, herkes aynı ağdaki telefonundan (tarayıcı ya da uygulama) oynar.
+
+- `poly/Engine, Rules, Board`: kurallar ve kartlar. `poly/Room`: oturum, kopma ve geri dönüş. `poly/Node, Http`: yerel sunucu, ağda bulma, yedek ve devralma (hepsi Android'siz Kotlin).
+- `assets/poly/`: bütün cihazların kullandığı tek sayfa. Uygulama bu sayfayı `PolyActivity` içinde açar; `PolyService` oyunu arka planda yaşatır.
+- `tools/poly/`: Android'siz çalıştırma (`Masa.kt`), ağ, tarayıcı ve sanal televizyon denemeleri. `multipoly` dalına her gönderimde `poly.yml` çalışır.
