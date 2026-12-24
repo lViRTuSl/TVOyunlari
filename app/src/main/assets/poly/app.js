@@ -103,7 +103,7 @@ function fly(a, b) { const f = $('fl'); if (!f || !G || !prefs.fancy || pos[a] =
 /** Satılan kareye yeni sahibinin mührü basılır. */
 function stamp(i, id) { const f = $('fl'), s = seat(id); if (!f || !G || !s || !prefs.fancy) return; const [x, y, w, h] = G.at(i), d = document.createElement('div'); d.className = 'stm'; d.style.left = x + w / 2 + 'px'; d.style.top = y + h / 2 + 'px'; d.innerHTML = A.piece(s.piece, s.color); f.append(d); setTimeout(() => d.remove(), 1300) }
 const GN = ['Kahverengi', 'Mavi', 'Pembe', 'Turuncu', 'Kırmızı', 'Sarı', 'Yeşil', 'Lacivert']
-function groups(o, v) { for (let g = 0; g < 8; g++) { const l = SQ.map((_, i) => i).filter(i => SQ[i].group == g), w = v.g.owner[l[0]]; if (w >= 0 && l.every(i => v.g.owner[i] == w) && !l.every(i => o.g.owner[i] == w)) { toast(`${GN[g]} grubun tamamı artık ${seat(w).name} için. Kira iki kat!`, 'win', '', 4500); SND.play('win'); burst(l) } } }
+function groups(o, v) { for (let g = 0; g < 8; g++) { const l = SQ.map((_, i) => i).filter(i => SQ[i].group == g), w = v.g.owner[l[0]]; if (w >= 0 && l.every(i => v.g.owner[i] == w) && !l.every(i => o.g.owner[i] == w)) { toast(`${seat(w).name}, ${GN[g].toLocaleLowerCase('tr')} grubu tamamladı. Kira iki kat!`, 'win', '', 4500); SND.play('win'); burst(l) } } }
 function burst(l) { const f = $('fl'); if (!f || !G || !prefs.fancy) return; for (const i of l) for (let k = 0; k < 9; k++) { const [x, y, w, h] = G.at(i), d = document.createElement('i'); d.className = 'spk'; d.style.cssText = `left:${x + w / 2}px;top:${y + h / 2}px;background:${A.COLORS[k % 8]};--dx:${Math.cos(k * .7) * G.u * .9}px;--dy:${Math.sin(k * .7) * G.u * .9}px`; f.append(d); setTimeout(() => d.remove(), 1200) } }
 async function play(e, v) {
   if (prefs.jokes) say(e, v)
