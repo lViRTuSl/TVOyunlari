@@ -11,8 +11,8 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 23
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.6.0"
+        versionCode = 18
+        versionName = "1.6.1"
         // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/lViRTuSl/TombalaTV/releases/latest\"")
         // Güncelleme denemesi: sanal TV'de yayındaki sürüme yenilenecek eski sürüm
