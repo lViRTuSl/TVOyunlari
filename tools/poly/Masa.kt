@@ -36,6 +36,6 @@ object Demo {
         val r = Room("DEMO23", "Salon oyunu", "4821", "tv".repeat(16), { 0L }, {}); val names = listOf("Ayşe", "Mehmet", "Zeynep", "Can", "Çağrı", "Gülşah", "Dede", "İrem")
         g.players.forEachIndexed { i, q -> q.name = names[i]; q.color = i; q.piece = i; r.seats += Seat(q.id, q.name, i, i, "abcdefgh"[i].toString().repeat(32)) }
         r.game = g; r.rules = g.rules; r.created = System.currentTimeMillis(); r.updated = r.created; r.epoch = 1
-        File(a[0]).mkdirs(); File(a[0], "oturum-DEMO23.json").writeText(Json.write(r.save())); println("bitti ${g.over} yapi ${g.level.sum()} ${g.phase} borc ${g.debts.size} artirma ${g.auction != null} cikan ${g.players.count { it.out }}")
+        File(a[0]).mkdirs(); File(a[0], "oturum-DEMO23.json").writeText(Regex("\\bO([1-8])\\b").replace(Json.write(r.save())) { names[it.groupValues[1].toInt() - 1] }); println("bitti ${g.over} yapi ${g.level.sum()} ${g.phase} borc ${g.debts.size} artirma ${g.auction != null} cikan ${g.players.count { it.out }}")
     }
 }
