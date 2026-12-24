@@ -33,13 +33,14 @@ if [ "$2" = 3 ]; then
   adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in|MediaPlayer.*rror" | head -20 >> $O/log.txt; exit 0
 fi
 if [ "$2" = 4 ]; then
-  ses(){ echo "   ses: $(adb shell dumpsys audio | grep -E 'CONTENT_TYPE_SPEECH' | grep -c 'state:started') $1" >> $O/log.txt; }
+  # Yılbaşı konsepti: çekiliş boyunca konuşma kanalı açılıyor mu
+  dinle(){ m=0; for q in $(seq 1 14); do c=$(adb shell dumpsys audio | grep -E 'CONTENT_TYPE_SPEECH' | grep -c 'state:started'); [ "$c" -gt 0 ] && m=$((m+1)); sleep 0.15; done; echo "   ses: $m/14 $1" >> $O/log.txt; }
   adb install /tmp/apk/app-release.apk; adb logcat -c; ac
-  k DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_CENTER; sleep 3; k DPAD_RIGHT DPAD_CENTER; sleep 2; s temalar; k BACK; sleep 2
-  k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 1; s ayarlar; k BACK; sleep 1; k DPAD_UP DPAD_UP DPAD_UP
-  k DPAD_CENTER; sleep 3; for i in 1 2 3; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done
-  k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 1.2; ses baslangic; s baslangic; sleep 6
-  for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent DPAD_CENTER; sleep 2.7; ses "noel $i"; sleep 2.5; s noel$i; done
+  k DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 3; k DPAD_RIGHT DPAD_CENTER; sleep 2; s temalar; k BACK; sleep 2; s ana
+  k DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 1; s ayarlar; k BACK; sleep 1; k DPAD_UP DPAD_UP DPAD_UP
+  k DPAD_CENTER; sleep 3; for i in 1 2 3; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done; s kadro
+  k DPAD_RIGHT DPAD_CENTER; sleep 1; adb shell input keyevent DPAD_CENTER; dinle baslangic; s baslangic; sleep 4
+  for i in 1 2 3 4 5 6; do adb shell input keyevent DPAD_CENTER; dinle "noel $i"; s noel$i; sleep 3; done
   adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in|MediaPlayer.*rror" | head -20 >> $O/log.txt; exit 0
 fi
 adb install /tmp/apk/eski.apk; adb logcat -c; ac
