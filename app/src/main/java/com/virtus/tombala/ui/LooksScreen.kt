@@ -108,14 +108,14 @@ private fun ConceptSample(c: Concept) {
         val d = density; val p = 12 * d; val r = CornerRadius(18 * d)
         val sky = Brush.verticalGradient(listOf(th.bgTop, th.bgBottom))
         // Sahne bir kez resme çizilir; ekran odak gezerken yalnız resmi basar
-        val w = 430f * d; val h = minOf(182f * d, size.height - p)
+        val w = size.width - 2 * p; val h = size.height - p - 4 * d
         val img = ImageBitmap(w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1))
         CanvasDrawScope().draw(this, layoutDirection, Canvas(img), androidx.compose.ui.geometry.Size(w, h)) {
             with(c.scene) { still(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false), pens, th) }
         }
         onDrawBehind {
             drawRoundRect(sky, Offset(p, p), androidx.compose.ui.geometry.Size(size.width - 2 * p, size.height - p), r)
-            drawImage(img, Offset((size.width - w) / 2, 16 * d))
+            drawImage(img, Offset(p, p))
         }
     })
 }
