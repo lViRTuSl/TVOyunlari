@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.Screen
 import com.virtus.tombala.Settings
+import com.virtus.tombala.UpdateState
 import com.virtus.tombala.engine.MAX_PLAYERS
 import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.engine.Roster
@@ -83,7 +84,8 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
     var exit by remember { mutableStateOf(false) }
-    val first = rememberFocus(settings, exit)
+    val update = if (settings || exit) null else m.updater.state
+    val first = rememberFocus(settings, exit, update == null)
     val activity = LocalContext.current as? android.app.Activity
     BackHandler { exit = !exit }
     val t = LocalTheme.current
@@ -94,20 +96,21 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
         Spacer(Modifier.height(40.dp))
         val b = Modifier.width(942.dp)
         if (m.canResume) {
-            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings && !exit, height = 96.dp, size = 42f, requester = first)
+            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings && !exit && update == null, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
         }
-        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit && update == null, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
-        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings && !exit, height = 96.dp, size = 42f)
+        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings && !exit && update == null, height = 96.dp, size = 42f)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
-            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
-            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
+            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
+            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
+            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
         }
     }
     if (settings) SettingsPanel(m) { settings = false }
+    if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
     if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity?.finish() }
 }
 
@@ -141,6 +144,33 @@ fun Dialog(title: String, width: Float = 900f, content: @Composable () -> Unit) 
     }
 }
 
+/** Yeni sürüm sorusu; yalnız ana ekranda çıkar, oyunu bölmez. */
+@Composable
+fun UpdateDialog(s: UpdateState, onStart: () -> Unit, onLater: () -> Unit) {
+    val t = LocalTheme.current; val loading = s is UpdateState.Loading
+    BackHandler(onBack = onLater)
+    val f = rememberFocus(loading, s is UpdateState.Failed)
+    Dialog("Yeni sürüm var: ${s.release.version}", 1150f) {
+        Label(
+            when (s) {
+                is UpdateState.Found -> "İndirip kurmak ister misin? Oyunun ve istatistiklerin silinmez."
+                is UpdateState.Loading -> "İndiriliyor… %${s.percent}"
+                is UpdateState.Ready -> "İndirildi. Açılan ekranda kurulumu onayla."
+                is UpdateState.Failed -> "İndirilemedi. İnternet bağlantısını kontrol edip yeniden dene."
+            }, 36f, t.text, Modifier.padding(bottom = 30.dp), bold = false,
+        )
+        if (s is UpdateState.Loading) Spacer(Modifier.fillMaxWidth().padding(bottom = 36.dp).height(26.dp).drawBehind {
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(t.panel, cornerRadius = r)
+            drawRoundRect(t.accent, size = size.copy(width = maxOf(size.height, size.width * s.percent / 100f)), cornerRadius = r)
+        })
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            if (!loading) TvButton(if (s is UpdateState.Ready) "Kurulumu aç" else if (s is UpdateState.Failed) "Yeniden dene" else "Güncelle", onStart, Modifier.width(460.dp), true, height = 96.dp, size = 42f, requester = f)
+            TvButton(if (loading) "Vazgeç" else "Sonra", onLater, Modifier.width(360.dp), height = 96.dp, size = 40f, requester = if (loading) f else null)
+        }
+    }
+}
+
 fun intervalText(s: Int) = if (s == 0) "Elle, her basışta bir sayı" else "Otomatik, $s saniyede bir"
 
 /** Geri tuşunun sorusu. Güvenli cevap seçili gelir; ikinci bir Geri de kalmak demektir. */
@@ -166,7 +196,10 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
         SettingRow("Ses efektleri", if (m.settings.effects) "Açık" else "Kapalı") { m.change(m.settings.copy(effects = !m.settings.effects)); m.preview(com.virtus.tombala.Fx.OUT) }
         SettingRow("Seslendirme", if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
         SettingRow("Şakacı mod", if (m.settings.jokes) "Açık" else "Kapalı") { m.change(m.settings.copy(jokes = !m.settings.jokes)) }
-        Spacer(Modifier.height(20.dp))
+        SettingRow("Güncelleme", m.updater.note) { m.updater.check(byHand = true) }
+        // Yeni sürüm bulununca soru ana ekranda çıkar
+        val found = m.updater.state != null; LaunchedEffect(found) { if (found) onClose() }
+        Spacer(Modifier.height(14.dp))
         TvButton("Tamam", onClose, Modifier.width(420.dp), primary = true, height = 88.dp, size = 38f)
     }
 }
@@ -174,7 +207,7 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
 @Composable
 fun SettingRow(title: String, value: String, requester: FocusRequester? = null, onClick: () -> Unit) {
     val t = LocalTheme.current
-    Focusable(onClick, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(100.dp), radius = 26f, grow = 1.03f, requester = requester) {
+    Focusable(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(92.dp), radius = 26f, grow = 1.03f, requester = requester) {
         Row(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 26f).padding(horizontal = 36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Label(title, 36f, t.textDim, bold = false)
             Label(value, 38f, t.accent2)

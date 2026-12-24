@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo") else null
+        if (savedInstanceState == null && demo == null) model.updater.check()
         setContent { if (demo != null) com.virtus.tombala.ui.Demo(demo) else App(model) }
     }
 

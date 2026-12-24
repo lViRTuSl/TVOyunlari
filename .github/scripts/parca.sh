@@ -19,6 +19,23 @@ if [ "$2" = 2 ]; then
   k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 3; s cikti
   adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -20 >> $O/log.txt; exit 0
 fi
+if [ "$2" = 5 ]; then
+  # Uygulamanın kendini güncellemesi: yerel sunucu GitHub'ın yanıtını taklit eder
+  ver(){ echo "   surum: $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r') $1" >> $O/log.txt; }
+  ui(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "   [$1] $(adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"' | tr '\n' ' ' | cut -c1-400)" >> $O/log.txt; }
+  mkdir -p /tmp/www && cp /tmp/apk/app-release.apk /tmp/www/T.apk; cd /tmp/www
+  echo "{\"tag_name\":\"v9.0.0\",\"assets\":[{\"name\":\"T.apk\",\"size\":$(stat -c %s T.apk),\"digest\":\"sha256:$(sha256sum T.apk | cut -d' ' -f1)\",\"browser_download_url\":\"http://10.0.2.2:8000/T.apk\"}]}" > latest.json
+  python3 -m http.server 8000 >/dev/null 2>&1 & 
+  adb install /tmp/apk/app-eski.apk; adb logcat -c; ver once; ac; sleep 3; s soru
+  k BACK; sleep 1; s sonra; k DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 4; s elle_bakti
+  k DPAD_CENTER; sleep 1; s iniyor; sleep 8; s izin; ui izin
+  k BACK; sleep 2; s izinsiz_donus
+  adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; ac; sleep 2; s yeniden; k DPAD_CENTER; sleep 9; s kurulum; ui kurulum
+  k DPAD_CENTER; sleep 10; s kurulum2; ui kurulum2; ver "ilk onay"
+  k DPAD_RIGHT DPAD_CENTER; sleep 10; s kurulum3; ui kurulum3; ver son
+  ac; s yeni_surum
+  adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -20 >> $O/log.txt; exit 0
+fi
 if [ "$2" = 3 ]; then
   # Şakacı mod ve gömülü ses: önce normal, sonra Noel Baba
   ses(){ echo "   ses: $(adb shell dumpsys audio | grep -E 'CONTENT_TYPE_SPEECH' | grep -c 'state:started') $1" >> $O/log.txt; }

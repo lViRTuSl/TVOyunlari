@@ -173,5 +173,8 @@ class ScreenshotTest {
         StandardParty.Show(PartyEvent(1, Goal.FULL, 1, listOf(AppModel.lookOf(r, g, 4)), listOf(b.slots[4]), "Elif kazandı! \"Ben demiştim\" deme hakkı bir saat geçerlidir."), { c.longValue }, w, h)
     }
     @Test fun settings() = shot("ayarlar") { _, _ -> Backdrop(); SettingsPanel(remember { AppModel(androidx.test.core.app.ApplicationProvider.getApplicationContext()) }) {} }
+    private val rel = Release("1.6.0", "", 0, null)
+    @Test fun updateFound() = shot("guncelleme") { _, _ -> Backdrop(); UpdateDialog(UpdateState.Found(rel), {}, {}) }
+    @Test fun updateLoading() = shot("guncelleme_iniyor") { _, _ -> Backdrop(); UpdateDialog(UpdateState.Loading(rel, 40), {}, {}) }
     @Test fun exitQuestion() = shot("cikis") { _, _ -> Backdrop(); ExitQuestion("Oyun saklanır, ana ekrandan kaldığın yerden sürer.", "Hayır, oyunda kal", rememberFocus(), {}) {} }
 }

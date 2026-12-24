@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['app/**', '*.kts', 'gradle/**', 'gradle.properties', '.github/workflows/build.yml']
   workflow_dispatch:
-    inputs: { yayinla: { type: boolean, default: false } }
+    inputs: { yayinla: { type: boolean, default: false }, eski: { type: boolean, default: false } }
 permissions:
   contents: write
 concurrency: { group: build, cancel-in-progress: true }
@@ -23,6 +23,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --continue testDebugUnitTest assembleRelease assembleDebug 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
+      - name: Güncelleme denemesi için eski sürüm
+        if: ${{ inputs.eski }}
+        run: |
+          mkdir -p /tmp/o && cp app/build/outputs/apk/release/app-release.apk /tmp/yeni.apk
+          ./gradlew assembleRelease -Peski 2>&1 | tail -5
+          cp app/build/outputs/apk/release/app-release.apk /tmp/o/app-eski.apk && cp /tmp/yeni.apk app/build/outputs/apk/release/app-release.apk
       - name: Sonuçları ci-out dalına koy
         if: always()
         run: |

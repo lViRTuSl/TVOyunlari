@@ -69,6 +69,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     init { applySound() }
 
+    val updater = Updater(app, viewModelScope)
+
     private val jokes = Jokes(runCatching { app.assets.open("sakalar.tsv").bufferedReader().readText() }.getOrDefault(""), random)
     /** Oyun ekranında baloncuk içinde görünen espri. */
     var joke by mutableStateOf<String?>(null); private set

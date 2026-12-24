@@ -11,8 +11,17 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 23
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.4.0"
+        versionCode = 16
+        versionName = "1.5.0"
+        // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
+        buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/lViRTuSl/TombalaTV/releases/latest\"")
+        manifestPlaceholders["duzHttp"] = "false"
+        // Güncelleme denemesi: sanal TV'de yerel sunucudan yenilenecek eski sürüm
+        if (project.hasProperty("eski")) {
+            versionCode = 1; versionName = "0.9.0"
+            buildConfigField("String", "UPDATE_URL", "\"http://10.0.2.2:8000/latest.json\"")
+            manifestPlaceholders["duzHttp"] = "true"
+        }
         resourceConfigurations += "tr"
     }
     signingConfigs {
