@@ -40,6 +40,9 @@ data class Settings(
 /** Ekranda oynayan çekiliş. */
 data class DrawAnim(val id: Int, val number: Int, val hits: List<Int>, val timing: Timing)
 
+/** "Ayşe, Can ve Elif" */
+fun namesText(n: List<String>) = if (n.size < 2) n.joinToString() else n.dropLast(1).joinToString() + " ve " + n.last()
+
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val random = Random(System.nanoTime())
     private val store = Store(app)
@@ -228,7 +231,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             skip = CompletableDeferred()
             party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) })
             sound?.play(if (a.goal != Goal.FULL) Fx.CINKO else if (a.place == 1) concept.fullFx else Fx.TOMBALA)
-            sound?.award(a.goal, next.mode, concept.cheer, a.winners.joinToString(" ve ") { roster.label(it) })
+            sound?.award(a.goal, next.mode, concept.cheer, namesText(a.winners.map { roster.label(it) }))
             withTimeoutOrNull(concept.party.duration(a.goal).toLong()) { skip.await() }
             party = null
             delay(250)

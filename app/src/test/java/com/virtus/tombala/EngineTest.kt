@@ -144,4 +144,27 @@ class EngineTest {
         assertEquals(locked.players.map { it.id to it.color }, again.players.map { it.id to it.color })
         assertNotEquals(locked.players.map { it.card }, again.players.map { it.card })
     }
+
+    @Test fun oneNumberCanCompleteManyCards() {
+        for (mode in Mode.entries) for (n in listOf(3, 5, 20)) {
+            val card = CardFactory.create(mode, 1, rnd).single()
+            var g = Game.start(Rules(mode), List(n) { card }, rnd)
+            while (!g.finished) {
+                val before = g.drawn
+                val (next, res) = g.draw(); g = next
+                if (res.number in card.numbers) assertEquals((0 until n).toList(), res.hits)
+                assertEquals(before + res.number, g.drawn)
+            }
+            assertEquals(if (mode == Mode.BINGO) 1 else 3, g.awards.size)
+            for (a in g.awards) { assertEquals(1, a.place); assertEquals((0 until n).toList(), a.winners) }
+            for (s in Stats.add(emptyList(), List(n) { "O$it" }, g)) assertEquals(1, s.first)
+        }
+        // İki birinci varsa sıradaki üçüncü olur; iki ikinci varsa üçüncü sıra boş kalır
+        repeat(300) {
+            val (a, b) = CardFactory.create(Mode.TOMBALA, 2, rnd)
+            var g = Game.start(Rules(), listOf(a, a, b, b), rnd); while (!g.finished) g = g.draw().first
+            val full = g.awards.filter { it.goal == Goal.FULL }
+            assertEquals(if (full[0].winners.size == 4) listOf(1) else listOf(1, 3), full.map { it.place })
+        }
+    }
 }

@@ -123,6 +123,22 @@ class ScreenshotTest {
     @Test fun partyOne() = party("kutlama_tombala", Goal.FULL, listOf(4))
     @Test fun partyTwo() = party("kutlama_ikili", Goal.CINKO1, listOf(1, 7))
 
+    // Beş kişi aynı sayıyla tamamlıyor
+    private fun tied(n: Int): Pair<Roster, Game> {
+        val r = roster(n).let { o -> o.copy(players = o.players.mapIndexed { i, p -> if (i < 5) p.copy(card = o.players[0].card) else p }) }
+        return r to Game.start(Rules(), r.players.map { it.card }, Random(9))
+    }
+    @Test fun tiedParty3() = party("esit_kutlama3", Goal.CINKO1, listOf(1, 7, 10))
+    @Test fun tiedParty5() = party("esit_kutlama5", Goal.FULL, listOf(1, 7, 10, 15, 19))
+    @Test fun tiedParty12() = party("esit_kutlama12", Goal.CINKO2, (0..11).toList())
+    @Test fun tiedGame() = shot("esit_oyun", 700) { w, h ->
+        val (r, g0) = tied(20); var g = g0; while (g.award(Goal.CINKO1) == null) g = g.draw().first
+        GameView(r, g, null, false, mutableLongStateOf(0), STANDARD, FlameHeat, boardLayout(20, w, h, Mode.TOMBALA), w, h) { Controls(20, false, FocusRequester(), true, false, {}, {}, {}) }
+    }
+    @Test fun tiedResults() = shot("esit_sonuc", 1600) { w, h ->
+        val (r, g0) = tied(8); var g = g0; while (!g.finished) g = g.draw().first
+        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, {})
+    }
     @Test fun results() = shot("sonuc", 1600) { w, h ->
         val r = roster(10); var g = Game.start(Rules(), r.players.map { it.card }, Random(9)); while (!g.finished) g = g.draw().first
         Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, {})

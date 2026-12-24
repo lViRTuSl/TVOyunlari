@@ -220,8 +220,10 @@ private fun FlyLayer(roster: Roster, anim: DrawAnim, clock: LongState, concept: 
         if (u <= 0f || t > tm.total + 700) return@drawBehind
         val d = density; val col = ballColor(anim.number, mode.max)
         drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
+        // Toplar art arda kalkar; kaç karta giderse gitsin hepsi u = 1'de yerine varmış olur
+        val lag = minOf(0.05f, 0.4f / (targets.size - 1).coerceAtLeast(1))
         targets.forEachIndexed { k, b ->
-            val v = ((u - k * 0.05f) / (1 - 0.05f * (targets.size - 1).coerceAtMost(8))).coerceIn(0f, 1f)
+            val v = ((u - k * lag) / (1 - lag * (targets.size - 1))).coerceIn(0f, 1f)
             val r1 = minOf(b.w, b.h) * 0.62f
             if (u < 1f) {
                 val e = ease(v)
@@ -256,6 +258,9 @@ private fun AwardStrip(roster: Roster, g: Game, modifier: Modifier) {
         if (g.mode == Mode.BINGO) listOf(Item("BİNGO", full, 1f))
         else listOf(Item("1. ÇİNKO", who(Goal.CINKO1), 1f), Item("2. ÇİNKO", who(Goal.CINKO2), 1f), Item("TOMBALA", full, 1.35f))
     }
+    // Bir ödülü üçten çok kişi paylaşınca isimler üçerli gruplar halinde dönüşümlü görünür
+    var turn by remember { mutableStateOf(0) }
+    if (items.any { it.names.size > 3 }) LaunchedEffect(items) { while (true) { kotlinx.coroutines.delay(2500); turn++ } }
     Spacer(modifier.drawBehind {
         val d = density; val w = size.width / d; val h = size.height / d
         drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
@@ -266,15 +271,14 @@ private fun AwardStrip(roster: Roster, g: Game, modifier: Modifier) {
             val won = it.names.isNotEmpty()
             round(a, 22f, if (won) t.gold else t.panel)
             if (!won) roundLine(a, 22f, t.panelLine, 2.5f)
-            pens.bold.draw(this, it.title, a.cx, a.y + h * 0.27f, h * 0.30f, if (won) PAPER_INK else t.textDim, a.w * 0.92f)
+            pens.bold.draw(this, if (it.names.size > 3) "${it.title} · ${it.names.size} KİŞİ" else it.title, a.cx, a.y + h * 0.27f, h * 0.30f, if (won) PAPER_INK else t.textDim, a.w * 0.92f)
             if (!won) { pens.medium.draw(this, "bekliyor", a.cx, a.y + h * 0.70f, h * 0.29f, t.textDim.copy(alpha = 0.7f)); continue }
-            val shown = it.names.take(3); val pw = (a.w - 20f - 6f * (shown.size - 1)) / shown.size
+            val parts = it.names.chunked(3); val shown = parts[turn % parts.size]; val pw = (a.w - 20f - 6f * (shown.size - 1)) / shown.size
             shown.forEachIndexed { i, (name, col) ->
                 val p = Area(a.x + 10f + i * (pw + 6f), a.y + h * 0.48f, pw, h * 0.43f)
                 round(p, h * 0.2f, col)
                 roundLine(p, h * 0.2f, PAPER_INK.copy(alpha = 0.5f), 2f)
-                val more = if (i == 2 && it.names.size > 3) " +${it.names.size - 3}" else ""
-                pens.bold.draw(this, name + more, p.cx, p.cy, h * 0.30f, col.ink, pw - 18f)
+                pens.bold.draw(this, name, p.cx, p.cy, h * 0.30f, col.ink, pw - 18f)
             }
         }
         drawContext.canvas.restore()
