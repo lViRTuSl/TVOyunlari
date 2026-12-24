@@ -74,6 +74,7 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
     val partyOn = m.party != null
     // Çıkış sorusu; değeri, soru açılmadan önce otomatik çekilişin sürüp sürmediği
     var exit by remember { mutableStateOf<Boolean?>(null) }
+    var exitJoke by remember { mutableStateOf<String?>(null) }
     val asked = exit != null && !partyOn
     val main = rememberFocus(menu, auto, asked, partyOn, m.results)
     fun stay() { if (exit == true && !m.running) m.mainButton(); exit = null }
@@ -89,7 +90,7 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
             exit != null -> stay()
             menu -> menu = false
             auto -> auto = false
-            else -> { exit = m.running; m.pause(); if (partyOn) m.skipParty() }
+            else -> { exit = m.running; exitJoke = if (m.results) null else m.exitJoke(); m.pause(); if (partyOn) m.skipParty() }
         }
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
@@ -98,19 +99,19 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         else if (e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause) { m.mainButton(); true }
         else false
     }) {
-        GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h) {
+        GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h, if (asked || menu || auto || m.results) null else m.joke) {
             Controls(m.settings.interval, m.running, main, !menu && !auto && !asked && !m.results, partyOn, m::mainButton, { if (!menu && !asked) auto = true }) { m.pause(); menu = true }
         }
         m.party?.let { p ->
             val pc = rememberClock(p.id)
             m.concept.party.Show(p, { pc.longValue }, w, h)
         }
-        if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster, !asked) { m.go(Screen.HOME) }
+        if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster, !asked, m.endJoke) { m.go(Screen.HOME) }
         if (auto && !partyOn && !m.results) AutoOptions(m.settings.interval, main) { auto = false; m.setInterval(it) }
         if (menu && !partyOn && !m.results) GameMenu(main, { menu = false; if (m.settings.auto) m.mainButton() }, { menu = false; m.replay() }, { m.openRoster() }, { m.go(Screen.HOME) })
         if (asked) ExitQuestion(
             if (m.results) "Ana ekrana dönülecek." else "Oyun saklanır, ana ekrandan kaldığın yerden sürer.",
-            if (m.results) "Hayır, kal" else "Hayır, oyunda kal", main, ::stay,
+            if (m.results) "Hayır, kal" else "Hayır, oyunda kal", main, ::stay, exitJoke,
         ) { exit = null; m.go(Screen.HOME) }
     }
 }
@@ -158,7 +159,7 @@ private fun GameMenu(focus: FocusRequester, onResume: () -> Unit, onReplay: () -
 @Composable
 fun GameView(
     roster: Roster, g: Game, anim: DrawAnim?, busy: Boolean, clock: LongState, concept: Concept, heat: HeatEffect,
-    board: Board, w: Float, h: Float, controls: @Composable () -> Unit,
+    board: Board, w: Float, h: Float, joke: String? = null, controls: @Composable () -> Unit,
 ) {
     val ambient = rememberClock(concept.id, concept.ambient != null, 40)
     Backdrop(if (concept.ambient != null) ambient else null, concept.ambient)
@@ -195,6 +196,7 @@ fun GameView(
         )
         NumberBoard(g, gridCols, Modifier.place(Area(c.x + 6, gridY, c.w - 12, gridH)))
         Box(Modifier.place(Area(c.x, c.bottom - ctlH, c.w, ctlH)), Alignment.Center) { controls() }
+        if (joke != null) JokeBubble(joke, Area(c.x + 10, gridY - 10, c.w - 20, gridH + 20))
         // Topun kartlara uçuşu ve göze konuşu
         if (anim != null) FlyLayer(roster, anim, clock, concept, stage, board, g.mode)
     }
@@ -320,6 +322,25 @@ private fun NumberBoard(g: Game, cols: Int, modifier: Modifier) {
     })
 }
 
+/** Şakacı modun konuşma balonu: sayı tablosunun üstünde kısa süre durur. */
+@Composable
+fun JokeBubble(text: String, a: Area) {
+    val t = LocalTheme.current
+    val clock = rememberClock(text); val pop = remember(text) { derivedStateOf { minOf(clock.longValue, 420L) } }
+    Box(Modifier.place(a).zIndex(4f), Alignment.Center) {
+        Row(Modifier.graphicsLayer { val s = outBack(pop.value / 420f).coerceAtLeast(0f); scaleX = s; scaleY = s }.panel(PAPER, t.gold, 34f, 5f).padding(horizontal = 22.dp, vertical = 14.dp),
+            Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Spacer(Modifier.size(64.dp).drawBehind {
+                val r = size.width / 2
+                drawCircle(t.gold); drawCircle(PAPER_INK, r, style = Stroke(r * 0.08f))
+                for (s in listOf(-1f, 1f)) drawArc(PAPER_INK, 200f, 140f, false, Offset(center.x + s * r * 0.36f - r * 0.2f, center.y - r * 0.42f), Size(r * 0.4f, r * 0.4f), style = Stroke(r * 0.1f))
+                drawArc(PAPER_INK, 0f, 180f, true, Offset(center.x - r * 0.52f, center.y - r * 0.44f), Size(r * 1.04f, r * 1.04f))
+            })
+            Label(text, if (a.w > 760) 40f else 34f, PAPER_INK, Modifier.weight(1f, false), lines = 4)
+        }
+    }
+}
+
 private val MEDALS = listOf(Color(0xFFFFC93C), Color(0xFFCBD5E1), Color(0xFFD08A55))
 
 /** Kurdeleli madalya. */
@@ -334,7 +355,7 @@ private fun DrawScope.medal(pens: Pens, rank: Int, c: Offset, r: Float) {
 
 /** Oyun sonu: tebrik, ilk üç madalyayla kürsüde, kalanlar altta iki sütunda. */
 @Composable
-fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?, onReplay: () -> Unit, onRoster: () -> Unit, active: Boolean = true, onHome: () -> Unit) {
+fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?, onReplay: () -> Unit, onRoster: () -> Unit, active: Boolean = true, joke: String? = null, onHome: () -> Unit) {
     // Açık renkli temada altın ve konfeti seçilmez; sonuç hep koyu zeminde gösterilir
     val t = LocalTheme.current.let { if (it.bgBottom.luminance() > 0.3f) Themes.NEON else it }; val pens = LocalPens.current
     val clock = rememberClock(Unit)
@@ -391,7 +412,7 @@ fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?,
             drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
             val filled = all.filter { it.rank in 2..3 && it.award == null }.map { it.rank }.distinct()
             val note = if (filled.isEmpty()) "" else "     ${filled.joinToString(" ve ") { "$it." }} sıra kartında en az sayı kalana göre"
-            pens.medium.draw(this, "${g.drawnCount} sayı çekildi$note", w / 2, listY - 27f, 34f, t.textDim, w * 0.9f)
+            pens.medium.draw(this, "${g.drawnCount} sayı çekildi$note" + (joke?.let { "     $it" } ?: ""), w / 2, listY - 27f, 34f, t.textDim, w * 0.9f)
             val cw = (w - 120f - 30f) / 2
             rest.forEachIndexed { k, s ->
                 val a = Area(60f + (k / rows) * (cw + 30f), listY + (k % rows) * rowH, cw, rowH).inset(3f)

@@ -137,7 +137,11 @@ class CardParty(
                     }
                     x += widths[i]
                 }
-                if (e.winners.size > 1 && o > 0.9f) pens.medium.draw(this, "Aynı sayıyla tamamladılar, ödül paylaşılıyor", w / 2, h * 0.965f, 38f, Color.White)
+                if (e.joke != null) {
+                    val p = pens.bold.width(e.joke, 44f).coerceAtMost(w * 0.86f) / 2 + 40f
+                    val u = outBack((ms - 700) / 380f) * o
+                    if (u > 0.02f) { val a = Area(w / 2 - p * u, h * 0.955f - 38f * u, 2 * p * u, 76f * u); round(a, a.h * 0.5f, PAPER); pens.bold.draw(this, e.joke, a.cx, a.cy, 44f * u, PAPER_INK, a.w - 60f * u) }
+                } else if (e.winners.size > 1 && o > 0.9f) pens.medium.draw(this, "Aynı sayıyla tamamladılar, ödül paylaşılıyor", w / 2, h * 0.965f, 38f, Color.White)
                 drawContext.canvas.restore()
             })
         }

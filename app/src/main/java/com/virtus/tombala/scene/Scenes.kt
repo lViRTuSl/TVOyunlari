@@ -63,7 +63,7 @@ interface DrawScene {
     fun DrawScope.still(s: StageState, pens: Pens, theme: GameTheme)
 }
 
-data class PartyEvent(val id: Int, val goal: Goal, val place: Int, val winners: List<CardLook>, val slots: List<Area>)
+data class PartyEvent(val id: Int, val goal: Goal, val place: Int, val winners: List<CardLook>, val slots: List<Area>, /** Şakacı modun sözü. */ val joke: String? = null)
 
 /** Çinko ve tombala kutlaması. */
 interface PartyScene {

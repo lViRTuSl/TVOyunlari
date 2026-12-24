@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.focus.FocusRequester
@@ -48,7 +49,7 @@ class ScreenshotTest {
         }
     }
 
-    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA, theme: GameTheme = Themes.NEON, heat: HeatEffect = FlameHeat, concept: Concept = STANDARD) {
+    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA, theme: GameTheme = Themes.NEON, heat: HeatEffect = FlameHeat, concept: Concept = STANDARD, joke: String? = null) {
         val r = roster(n, seed, mode); var g = Game.start(Rules(mode), r.players.map { it.card }, Random(seed))
         repeat(draws) { if (!g.finished) g = g.draw().first }
         val (after, res) = g.draw()
@@ -56,7 +57,7 @@ class ScreenshotTest {
         val landed = at >= tm.total
         val clock = mutableLongStateOf(at)
         shot(name, 700, theme) { w, h ->
-            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, concept, heat, boardLayout(n, w, h, mode), w, h) {
+            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, concept, heat, boardLayout(n, w, h, mode), w, h, joke) {
                 Controls(if (n == 8) 10 else 0, true, FocusRequester(), true, false, {}, {}, {})
             }
         }
@@ -144,12 +145,22 @@ class ScreenshotTest {
     }
     private fun ended(name: String, n: Int, mode: Mode = Mode.TOMBALA, first: Boolean = false, theme: GameTheme = Themes.NEON) = shot(name, 2600, theme) { w, h ->
         val r = roster(n, mode = mode); var g = Game.start(Rules(mode, first), r.players.map { it.card }, Random(9)); while (!g.finished) g = g.draw().first
-        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}) {}
+        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, joke = if (n == 5) "Oyun bitti, küsmek yok. Çayı kaybedenler koyuyor." else null) {}
     }
     @Test fun results20() = ended("sonuc20", 20)
     @Test fun results5() = ended("sonuc5", 5)
     @Test fun results2() = ended("sonuc2", 2)
     @Test fun resultsFirst() = ended("sonuc12_ilk", 12, first = true, theme = Themes.CANDY)
     @Test fun resultsBingo() = ended("sonuc_bingo", 9, Mode.BINGO, theme = Themes.XMAS)
+    @Test fun joke20() = game(20, 30, 5000, "saka20", joke = "Bir sayı kaldı ve Gülşah çinkonun ziline bastı, kapının açılmasını bekliyor.")
+    @Test fun joke6() = game(6, 30, 5000, "saka6_yilbasi", theme = Themes.XMAS, concept = XMAS, joke = "Ho ho ho! Geyikler park etti, başlayalım.")
+    @Test fun jokeBingo() = game(8, 14, 5000, "saka_bingo", mode = Mode.BINGO, theme = Themes.CANDY, joke = "Kimsede yok mu? Top utandı, torbaya geri dönmek istiyor.")
+    @Test fun jokeExit() = shot("saka_cikis") { _, _ -> Backdrop(); ExitQuestion("Oyun saklanır, ana ekrandan kaldığın yerden sürer.", "Hayır, oyunda kal", rememberFocus(), {}, "Tam da şimdi mi? Toplar arkandan bakıyor.") {} }
+    @Test fun jokeParty() = shot("saka_kutlama", 2600) { w, h ->
+        val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA); var g = Game.start(Rules(), r.players.map { it.card }, Random(5)); repeat(80) { if (!g.finished) g = g.draw().first }
+        Backdrop(); val c = rememberClock(Unit)
+        StandardParty.Show(PartyEvent(1, Goal.FULL, 1, listOf(AppModel.lookOf(r, g, 4)), listOf(b.slots[4]), "Elif kazandı! \"Ben demiştim\" deme hakkı bir saat geçerlidir."), { c.longValue }, w, h)
+    }
+    @Test fun settings() = shot("ayarlar") { _, _ -> Backdrop(); SettingsPanel(remember { AppModel(androidx.test.core.app.ApplicationProvider.getApplicationContext()) }) {} }
     @Test fun exitQuestion() = shot("cikis") { _, _ -> Backdrop(); ExitQuestion("Oyun saklanır, ana ekrandan kaldığın yerden sürer.", "Hayır, oyunda kal", rememberFocus(), {}) {} }
 }

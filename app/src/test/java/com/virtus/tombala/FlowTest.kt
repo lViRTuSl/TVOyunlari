@@ -80,4 +80,17 @@ class FlowTest {
         assertTrue(end.results); assertEquals(Screen.GAME, end.screen); assertEquals(back.game!!.awards, end.game!!.awards)
         assertEquals(5, end.stats.sumOf { it.games }); assertFalse(end.canResume)
     }
+
+    @Test fun jokeModeTalksWithoutHoldingTheDraw() {
+        fun wait(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        val quiet = AppModel(app); assertFalse(quiet.settings.jokes)
+        val m = AppModel(app); m.change(m.settings.copy(jokes = true)); m.newGame(); repeat(5) { m.addPlayer() }; m.startGame()
+        wait(1500); assertNotNull(m.joke); wait(8000); assertNull(m.joke)
+        wait(17000); assertNotNull(m.joke) // kimse çekmeyince takılır
+        m.mainButton(); wait(3000); assertNull(m.joke) // yeni sayı okununca susar
+        assertNotNull(m.exitJoke())
+        var party = 0; var said = 0
+        while (!m.results) { m.mainButton(); repeat(20) { wait(250); if (m.joke != null) said++; m.party?.let { party++; if (it.place == 1) assertNotNull(it.joke) } } }
+        assertTrue(party > 0 && said > 0); assertNotNull(m.endJoke)
+    }
 }

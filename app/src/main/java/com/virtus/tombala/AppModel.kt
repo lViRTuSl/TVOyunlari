@@ -32,6 +32,8 @@ data class Settings(
     val concept: String = "standard",
     val effects: Boolean = true,
     val voice: Boolean = true,
+    /** Şakacı mod: oyunun her anına kısa bir espri. */
+    val jokes: Boolean = false,
 ) {
     val auto get() = interval > 0
     companion object { val INTERVALS = listOf(0, 10, 20, 30) }
@@ -63,13 +65,41 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
     var slotOf: (Int) -> com.virtus.tombala.ui.Area = { com.virtus.tombala.ui.Area(860f, 480f, 200f, 100f) }
 
-    /** null: henüz belli değil; false: televizyonda Türkçe konuşma sesi yok. */
-    var voiceReady by mutableStateOf<Boolean?>(null); private set
-    private val sound: SoundBox? = runCatching { SoundBox(app) }.getOrNull()?.also { it.onVoiceKnown = { ok -> voiceReady = ok } }
+    private val sound: SoundBox? = runCatching { SoundBox(app) }.getOrNull()
 
     init { applySound() }
 
-    private fun applySound() { sound?.effects = settings.effects; sound?.voice = settings.voice }
+    private val jokes = Jokes(runCatching { app.assets.open("sakalar.tsv").bufferedReader().readText() }.getOrDefault(""), random)
+    /** Oyun ekranında baloncuk içinde görünen espri. */
+    var joke by mutableStateOf<String?>(null); private set
+    /** Sonuç ekranındaki kapanış esprisi. */
+    var endJoke by mutableStateOf<String?>(null); private set
+    private var jokeJob: Job? = null
+    private var waitJob: Job? = null
+    private val santa get() = settings.concept == "xmas"
+
+    private fun joke(m: Moment, who: Int? = null): Joke? =
+        if (settings.jokes) jokes.pick(m, game?.mode ?: Mode.TOMBALA, santa, who?.let { roster.label(it) }) else null
+
+    private fun clearJoke() { jokeJob?.cancel(); joke = null }
+
+    /** Baloncukta gösterir ve seslendirir. Çekilişi bekletmez; yeni sayı okununca susar. */
+    private fun tell(m: Moment, who: Int? = null) {
+        val j = joke(m, who) ?: return
+        joke = j.named(who?.let { roster.label(it) }); sound?.say(listOf(j.id), j.spoken)
+        jokeJob?.cancel(); jokeJob = viewModelScope.launch { delay(7000); joke = null }
+    }
+
+    /** Elle çekilişte kimse düğmeye basmayınca takılır. */
+    private fun watchIdle() {
+        waitJob?.cancel()
+        if (settings.jokes && !settings.auto) waitJob = viewModelScope.launch { delay(25_000); tell(Moment.WAIT); delay(60_000); tell(Moment.WAIT) }
+    }
+
+    /** Oyunda Geri tuşunun sorusuna eklenen espri. */
+    fun exitJoke(): String? = joke(Moment.EXIT)?.let { clearJoke(); sound?.say(listOf(it.id), it.spoken); it.named(null) }
+
+    private fun applySound() { sound?.effects = settings.effects; sound?.voice = settings.voice; sound?.santa = settings.concept == "xmas" }
 
     private var loop: Job? = null
     /** Bir çekiliş sürüyor: top, kartlara işleme ve kutlama birlikte. */
@@ -141,10 +171,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         store.save(g)
         running = false
         sound?.play(Fx.START)
-        if (settings.auto) run(first = 1600)
+        jokes.newGame(g.drawnCount); clearJoke(); endJoke = null
+        if (g.drawnCount == 0) jokeJob = viewModelScope.launch { delay(900); tell(Moment.START) }
+        if (settings.auto) run(first = if (settings.jokes) 5000 else 1600) else watchIdle()
     }
 
-    private fun halt() { loop?.cancel(); stepping = false }
+    private fun halt() { loop?.cancel(); waitJob?.cancel(); stepping = false }
 
     /** Elle çekilişte tek sayı, otomatikte duraklatılana kadar [Settings.interval] saniyede bir sayı çeker. */
     private fun run(first: Long = 0) {
@@ -172,13 +204,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Süren top yarıda kalmaz; bir sonraki çekiliş başlamaz. */
     fun pause() {
-        running = false
+        running = false; waitJob?.cancel()
         if (!stepping) loop?.cancel()
     }
 
     /** Uygulama arka plana geçti: işlenmemiş çekiliş geri alınır, sıra korunduğu için aynı sayı yeniden gelir. */
     fun onStop() {
-        halt(); running = false; sound?.hush()
+        halt(); running = false; sound?.hush(); clearJoke()
         if (busy) { busy = false; anim = null }
         if (party != null) { party = null; if (game?.finished == true) results = true }
     }
@@ -215,14 +247,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun congratulate(g: Game) {
         sound?.play(concept.fullFx)
-        sound?.congratulate(namesText(g.standings().filter { it.rank == 1 }.map { roster.label(it.card) }))
+        val j = joke(Moment.END); endJoke = j?.named(null)
+        sound?.say(listOfNotNull("tebrik", j?.id), "Tebrikler ${namesText(g.standings().filter { it.rank == 1 }.map { roster.label(it.card) })}! ${j?.spoken.orEmpty()}")
     }
 
     /** Bir sayı çeker; kutlama hariç geçen süreyi (ms) verir. */
     private suspend fun step(): Long {
         val g = game ?: return 0
         if (g.finished) return 0
-        stepping = true
+        stepping = true; waitJob?.cancel()
         val t0 = SystemClock.uptimeMillis()
         val (next, res) = g.draw()
         val timing = concept.scene.timing.scaled(1.2f)
@@ -232,6 +265,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         delay(timing.spin.toLong())
         sound?.play(Fx.OUT)
         delay(timing.reveal * 6L / 10)
+        clearJoke()
         sound?.number(res.number)
         delay(timing.total - timing.spin - timing.reveal * 6L / 10)
         val heating = next.cards.indices.any { next.distance(it) == 1 && g.distance(it) != 1 }
@@ -242,18 +276,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (res.hits.isNotEmpty()) sound?.play(Fx.LAND)
         if (heating && settings.heat != "off") sound?.play(Fx.HEAT)
         val spent = SystemClock.uptimeMillis() - t0
-        if (res.awards.isNotEmpty()) delay(500)
+        val after = if (settings.jokes && !next.finished) jokes.after(g, next, res.hits) else null
+        if (res.awards.isNotEmpty()) delay(500) else if (after != null) tell(after.first, after.second)
         for (a in res.awards) {
             skip = CompletableDeferred()
-            party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) })
+            val full = a.goal == Goal.FULL
+            val m = when { a.winners.size > 1 -> Moment.SHARED; a.goal == Goal.CINKO1 -> Moment.CINKO1; a.goal == Goal.CINKO2 -> Moment.CINKO2
+                a.place > 1 -> Moment.RUNNER; next.mode == Mode.BINGO -> Moment.BINGO; else -> Moment.FULL }
+            val said = joke(m, a.winners[0])
+            party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) }, said?.named(roster.label(a.winners[0])))
             sound?.play(if (a.goal != Goal.FULL) Fx.CINKO else if (a.place == 1) concept.fullFx else Fx.TOMBALA)
-            sound?.award(a.goal, next.mode, concept.cheer, namesText(a.winners.map { roster.label(it) }))
+            // Şakanın kendisi ödülü söylüyorsa anons yinelenmez
+            val stage = if (!full) (if (a.goal == Goal.CINKO1) "cinko1" else "cinko2") else (if (next.mode == Mode.BINGO) "yap" else "tam") + a.place
+            sound?.say(if (said == null) listOf(stage) else if (m == Moment.SHARED || m == Moment.RUNNER) listOf(stage, said.id) else listOf(said.id),
+                "${concept.cheer} ${stageText(a.goal, a.place, next.mode)} ${said?.spoken ?: namesText(a.winners.map { roster.label(it) })}")
             withTimeoutOrNull(concept.party.duration(a.goal).toLong()) { skip.await() }
             party = null
             delay(250)
         }
         if (next.finished) { running = false; results = true; congratulate(next) }
         stepping = false
+        if (!next.finished) watchIdle()
         return spent
     }
 
@@ -280,10 +323,10 @@ class Store(context: Context) {
 
     fun settings() = Settings(
         p.getInt("cekilis", 0).takeIf { it in Settings.INTERVALS } ?: 0, p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
-        p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true),
+        p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true), p.getBoolean("jokes", false),
     )
     fun save(s: Settings) = p.edit().remove("interval").putInt("cekilis", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
-        .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
+        .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).putBoolean("jokes", s.jokes).apply()
 
     fun stats(): List<Stat> = runCatching {
         val a = JSONArray(p.getString("stats", "[]"))

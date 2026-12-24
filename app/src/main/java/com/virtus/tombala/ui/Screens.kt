@@ -145,7 +145,8 @@ fun intervalText(s: Int) = if (s == 0) "Elle, her basışta bir sayı" else "Oto
 
 /** Geri tuşunun sorusu. Güvenli cevap seçili gelir; ikinci bir Geri de kalmak demektir. */
 @Composable
-fun ExitQuestion(text: String, stay: String, focus: FocusRequester, onStay: () -> Unit, onExit: () -> Unit) = Dialog("Çıkmak istiyor musunuz?", 1150f) {
+fun ExitQuestion(text: String, stay: String, focus: FocusRequester, onStay: () -> Unit, joke: String? = null, onExit: () -> Unit) = Dialog("Çıkmak istiyor musunuz?", 1150f) {
+    if (joke != null) Label(joke, 42f, LocalTheme.current.gold, Modifier.padding(bottom = 16.dp))
     Label(text, 38f, LocalTheme.current.textDim, Modifier.padding(bottom = 36.dp), bold = false)
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         TvButton(stay, onStay, Modifier.width(520.dp), true, height = 96.dp, size = 42f, requester = focus)
@@ -163,7 +164,8 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
         }
         SettingRow("Oyun ne zaman biter?", if (m.settings.stopAtFirst) "İlk tombalada" else "1., 2. ve 3. belli olunca") { m.change(m.settings.copy(stopAtFirst = !m.settings.stopAtFirst)) }
         SettingRow("Ses efektleri", if (m.settings.effects) "Açık" else "Kapalı") { m.change(m.settings.copy(effects = !m.settings.effects)); m.preview(com.virtus.tombala.Fx.OUT) }
-        SettingRow("Sayıları sesli oku", if (m.voiceReady == false) "Bu cihazda Türkçe ses yok" else if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
+        SettingRow("Seslendirme", if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
+        SettingRow("Şakacı mod", if (m.settings.jokes) "Açık" else "Kapalı") { m.change(m.settings.copy(jokes = !m.settings.jokes)) }
         Spacer(Modifier.height(20.dp))
         TvButton("Tamam", onClose, Modifier.width(420.dp), primary = true, height = 88.dp, size = 38f)
     }
