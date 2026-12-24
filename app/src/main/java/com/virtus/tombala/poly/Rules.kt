@@ -1,15 +1,23 @@
 package com.virtus.tombala.poly
 
 /** Kurulum ve Ayarlar penceresinde görünen bir kural. İlk seçenek değil, [def] klasik değerdir. */
-class RuleSpec(val key: String, val title: String, val info: String, val def: Int, vararg val choices: Pair<Int, String>)
+class RuleSpec(val key: String, val title: String, val info: String, val def: Int, vararg val choices: Pair<Int, String>) { val isMoney get() = key in listOf("startCash", "salary", "jailFine") }
 
 private fun tl(vararg v: Int) = v.map { it to money(it) }.toTypedArray()
 private fun onOff(on: String = "Açık", off: String = "Kapalı") = arrayOf(1 to on, 0 to off)
 
-fun money(n: Int): String = (if (n < 0) "-" else "") + kotlin.math.abs(n).toString().reversed().chunked(3).joinToString(".").reversed() + " TL"
+private fun dots(n: Long) = n.toString().reversed().chunked(3).joinToString(".").reversed()
+
+/** Oyun hep klasik tutarlarla hesaplar; [real] ise yazarken her birim 50 bin TL gösterilir: 60 → 3 milyon TL. Böylece oranlar ve küsurlar hiç bozulmaz. */
+fun money(n: Int, real: Boolean = false): String {
+    val s = if (n < 0) "-" else ""; val a = kotlin.math.abs(n.toLong()); if (!real || a == 0L) return "$s${dots(a)} TL"
+    val bin = a * 50; if (bin < 1000) return "$s$bin bin TL"
+    val f = (bin % 1000 / 10).toString().padStart(2, '0').trimEnd('0'); return "$s${dots(bin / 1000)}${if (f.isEmpty()) "" else ",$f"} milyon TL"
+}
 
 val RULES: List<RuleSpec> = listOf(
     RuleSpec("minutes", "Oyun süresi", "Süre dolunca en zengin oyuncu kazanır. Süresiz oyunda son kalan kazanır.", 0, 0 to "Süresiz", 60 to "60 dakika", 90 to "90 dakika", 120 to "120 dakika"),
+    RuleSpec("money", "Para", "Gerçekçide tutarlar bugünün fiyatlarına yakındır: Bebek 20 milyon TL. Klasikte küçük sayılar kullanılır: Bebek 400 TL.", 1, 1 to "Gerçekçi", 0 to "Klasik"),
     RuleSpec("startCash", "Başlangıç parası", "Herkes oyuna bu parayla başlar.", 1500, *tl(1000, 1500, 2000, 2500)),
     RuleSpec("salary", "Başlangıçtan geçiş", "Başlangıç karesinden her geçişte alınan para.", 200, *tl(100, 200, 300, 400)),
     RuleSpec("doubleStart", "Başlangıca tam gelme", "Tam Başlangıç karesinde duran iki kat para alır.", 0, *onOff("İki kat", "Normal")),
@@ -36,6 +44,6 @@ class Rules(m: Obj = emptyMap()) {
     val classic get() = RULES.all { v[it.key] == it.def }
 
     companion object {
-        val spec: List<Obj> = RULES.map { r -> mapOf("key" to r.key, "title" to r.title, "info" to r.info, "def" to r.def, "choices" to r.choices.map { mapOf("v" to it.first, "t" to it.second) }) }
+        val spec: List<Obj> = RULES.map { r -> mapOf("key" to r.key, "title" to r.title, "info" to r.info, "def" to r.def, "money" to r.isMoney, "choices" to r.choices.map { mapOf("v" to it.first, "t" to it.second) }) }
     }
 }

@@ -2,7 +2,10 @@
 // MultiPoly ekranları. Oyun kuralları burada yoktur: sunucu durumu gönderir, sayfa gösterir ve düğmeleri iletir.
 const $ = id => document.getElementById(id), N = window.Native || null, A = ART, Y = YER
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-const tl = n => (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, '.') + ' TL'
+/** Tutarlar klasik birimle gelir; Gerçekçi parada her birim 50 bin TL yazılır. [tls] dar yerler için kısadır. */
+const binlik = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), real = () => (scr == 'setup' && setup ? setup.v : V ? V.rules : {}).money !== 0
+const fmt = (n, mn, bin, one, r = real()) => { const s = n < 0 ? '-' : '', a = Math.abs(n), k = a * 50; if (!r || !a) return s + binlik(a) + one; if (k < 1000) return s + k + bin; const f = String(Math.round(k % 1000 / 10)).padStart(2, '0').replace(/0+$/, ''); return s + binlik(Math.floor(k / 1000)) + (f ? ',' + f : '') + mn }
+const tl = (n, r) => fmt(n, ' milyon TL', ' bin TL', ' TL', r), tls = n => fmt(n, ' mn', ' bin', '')
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const store = { get: k => { try { return localStorage.getItem('mp.' + k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem('mp.' + k, v) } catch (e) { } } }
 const q0 = new URLSearchParams(location.search), TV = N ? N.kind() == 'tv' : q0.get('tv') == '1' || store.get('tv') == '1'
@@ -97,6 +100,7 @@ async function pump() {
   }
   pumping = false
 }
+const tlf = n => real() ? tls(n) : tl(n)
 function float(id, txt, neg) { const m = { p: pos[id], txt, neg, k: Math.random() }; money.push(m); drawMoney(); setTimeout(() => { money = money.filter(x => x !== m); drawMoney() }, 1500) }
 /** Banknotlar ödeyenden alana uçar. */
 function fly(a, b) { const f = $('fl'); if (!f || !G || !prefs.fancy || pos[a] == null || pos[b] == null) return; const P = i => { const [x, y, w, h] = G.at(pos[i]); return [x + w / 2, y + h / 2] }, [ax, ay] = P(a), [bx, by] = P(b); for (let i = 0; i < 4; i++) { const d = document.createElement('div'); d.className = 'bnk'; d.style.transform = `translate(${ax}px,${ay}px) rotate(${i * 25}deg)`; f.append(d); setTimeout(() => { d.style.transform = `translate(${bx + i * 4 - 6}px,${by + i * 3 - 5}px) rotate(${360 + i * 20}deg)`; d.style.opacity = .2 }, 30 + i * 70); setTimeout(() => d.remove(), 900 + i * 70) } }
@@ -111,8 +115,8 @@ async function play(e, v) {
     case 'dice': rolling = true; drawCtr(); SND.play('dice'); await wait(850); rolling = false; faces = e.d; drawCtr(); await wait(450); break
     case 'move': { const n = Math.abs(e.k), d = Math.sign(e.k); const fast = n > 12; for (let i = 0; i < n; i++) { pos[e.p] = (pos[e.p] + d + 40) % 40; drawTok(fast ? .09 : .19); if (!fast || i % 3 == 0) SND.play('step'); await wait(fast ? 85 : 200) } hot = pos[e.p]; markHot(); await wait(260); break }
     case 'jail': SND.play('jail'); pos[e.p] = 10; drawTok(.8); await wait(950); break
-    case 'pay': float(e.p, '-' + tl(e.amt), true); if (e.to >= 0) { fly(e.p, e.to); await wait(350); float(e.to, '+' + tl(e.amt)) } SND.play(e.p == V.me ? 'pay' : 'cash'); await wait(650); break
-    case 'salary': case 'gain': case 'pot': float(e.p, '+' + tl(e.amt)); SND.play('cash'); await wait(600); break
+    case 'pay': float(e.p, '-' + tlf(e.amt), true); if (e.to >= 0) { fly(e.p, e.to); await wait(350); float(e.to, '+' + tlf(e.amt)) } SND.play(e.p == V.me ? 'pay' : 'cash'); await wait(650); break
+    case 'salary': case 'gain': case 'pot': float(e.p, '+' + tlf(e.amt)); SND.play('cash'); await wait(600); break
     case 'card': SND.play('card'); V = { ...V, g: { ...V.g, card: { deck: e.deck, id: e.card, x: e.x.slice(e.x.indexOf(': ') + 2) } } }; drawCtr(); await wait(700); break
     case 'buy': case 'sold': hot = e.sq; markHot(); stamp(e.sq, e.p); SND.play(e.t == 'buy' ? 'buy' : 'gavel'); await wait(500); break
     case 'build': hot = e.sq; markHot(); SND.play('build'); await wait(350); break
@@ -187,7 +191,7 @@ const MODES = [['classic', 'Klasik'], ['timed', 'Süreli'], ['custom', 'Özel']]
 function newSetup() { const d = {}; home.spec.forEach(r => d[r.key] = r.def); return { role: TV ? 'board' : 'play', mode: 'classic', v: d, pin: String(1000 + Math.floor(Math.random() * 9000)), name: `${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} oyunu` } }
 const changed = v => home0().some(r => v[r.key] != r.def), home0 = () => (home && home.spec) || SPEC
 const seg = (a, k, choices, v, dis) => `<div class="seg">${choices.map(c => `<button class="f ${c[0] == v ? 'on' : ''}" ${dis ? 'disabled' : ''} data-a="${a}" data-k="${a}${k}${c[0]}" data-key="${k}" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>`
-const ruleList = (v, a, dis, skip) => home0().filter(r => r.key != skip).map(r => `<div class="rule ${v[r.key] != r.def ? 'chg' : ''}"><h3>${r.title}</h3><p class="dim sm">${r.info}</p>${seg(a, r.key, r.choices.map(c => [c.v, c.t]), v[r.key], dis)}</div>`).join('')
+const ruleList = (v, a, dis, skip) => home0().filter(r => r.key != skip).map(r => `<div class="rule ${v[r.key] != r.def ? 'chg' : ''}"><h3>${r.title}</h3><p class="dim sm">${r.info}</p>${seg(a, r.key, r.choices.map(c => [c.v, r.money ? tl(c.v, v.money !== 0) : c.t]), v[r.key], dis)}</div>`).join('')
 function Setup() {
   const s = setup
   return `<div class="scroll" id="su"><div class="page">${back('home', 'Yeni oyun kur')}
@@ -257,7 +261,7 @@ function todo() {
   if (g.au) {
     const a = g.au, s = SQ[a.sq], cd = '<b data-cd></b>', say = `${a.house ? `Bankadaki son ${g.level[a.sq] == r.hotelAt ? 'otel' : 'ev'}` : `Açık artırma: <b>${s.name}</b>`} ${a.by >= 0 ? `, ${nm(a.by)} ${tl(a.high)}` : ''} ${cd}`
     if (!m) return { say }; if (a.by == v.me) return { say: `En yüksek teklif senin: ${tl(a.high)} ${cd}` }; if (a.passed.includes(v.me)) return { say: `${say}. Çekildin` }
-    const inc = a.high < 100 ? [10, 25, 50] : [10, 50, 100], b = inc.filter(i => a.high + i <= m.cash).map(i => B('bid', tl(a.high + i), 'p', `data-v="${a.high + i}" data-k="bid${i}"`))
+    const inc = real() ? [10, 20, 100] : a.high < 100 ? [10, 25, 50] : [10, 50, 100], b = inc.filter(i => a.high + i <= m.cash).map(i => B('bid', `${real() ? tls(a.high + i) : tl(a.high + i)}${a.high ? `<small>+${tls(i)}</small>` : ''}`, 'p', `data-v="${a.high + i}" data-k="bid${i}"`))
     if (!b.length && a.high < m.cash) b.push(B('bid', tl(m.cash), 'p', `data-v="${m.cash}"`)); return { mine: 1, say, b: b.join('') + B('act', 'Çekil', '', 'data-v="pass"') }
   }
   const c = seat(g.turn)
@@ -301,7 +305,7 @@ function tile(g, st, o, s, i) {
   const W = w - pad.left - pad.right, words = s.name.split(' '), two = words.length > 1 && !side && !narrow || (cor && words.length > 1), len = two ? Math.max(...words.map(z => z.length)) : s.name.length
   const fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? .34 : .24)), rw = own ? 1 + g.u * .035 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low
   const band = land ? `<div class="band" style="${inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width'}:${bw}px;${inner}:0;--g:${A.GROUPS[s.group]};${side ? 'flex-direction:column;' : ''}--hs:${Math.min(bw * 1.02, (side ? h : w) / 4.3).toFixed(1)}px">${lv == 5 ? A.build(1) : A.build(0).repeat(lv)}</div>` : ''
-  const price = s.price && !cor ? (mo ? 'İpotekli' : String(s.price)) : i == 20 && st && st.pot ? tl(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (mo ? 5.4 : 3.3)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5)
+  const price = s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5)
   const badge = own ? `<div class="bad" style="width:${bs}px;height:${bs}px;${sd == 1 ? `right:${pad.right + 2}px` : sd == 3 ? `left:${pad.left + 2}px` : 'right:2px'};top:${pad.top + 2}px">${A.piece(own.piece, own.color)}</div>` : ''
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
     `<div class="${Y.cls(i)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(i)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
@@ -366,7 +370,7 @@ function confetti(on) { let c = $('cf'); if (!on) { if (c) c.remove(); return } 
 const gcol = i => SQ[i].group >= 0 ? A.GROUPS[SQ[i].group] : '#3E6478'
 const deed = (i, x = '') => { const g = V.g, s = SQ[i], l = g.level[i], full = s.set.length > 1 && s.set.every(j => g.owner[j] == g.owner[i]); return `<button class="deed f ${g.mort[i] ? 'm' : ''} ${full && s.kind == 'LAND' ? 'full' : ''} ${x.includes('sel') ? 'sel' : ''} ${x.includes('no') ? 'no' : ''}" data-a="${x.includes('t:') ? 'tpick' : 'sq'}" data-id="${i}" data-k="d${i}" style="--g:${gcol(i)}"><span class="dp ${Y.cls(i)}" style="background-position:${Y.focus(i)}% 60%"><span class="hs">${l == 5 ? A.build(1) : A.build(0).repeat(l)}</span></span><span class="n">${s.name}</span><span class="r">${g.mort[i] ? 'ipotekli' : 'kira ' + rentText(i)}</span></button>` }
 function rentNow(i) { const g = V.g, s = SQ[i], o = g.owner[i], same = s.set.filter(j => g.owner[j] == o).length; return s.kind == 'STATION' ? 25 << (same - 1) : s.kind == 'UTILITY' ? null : g.level[i] ? s.rent[g.level[i]] : s.rent[0] * (same == s.set.length ? 2 : 1) }
-const rentText = i => rentNow(i) ?? `zar x${SQ[i].set.every(j => V.g.owner[j] == V.g.owner[i]) ? 10 : 4}`
+const rentText = i => { const r = rentNow(i); if (r != null) return tls(r); const k = SQ[i].set.every(j => V.g.owner[j] == V.g.owner[i]) ? 10 : 4; return real() ? `zar x ${tls(k)}` : `zar x${k}` }
 const mineOf = id => SQ.map((_, i) => i).filter(i => V.g.owner[i] == id).sort((a, b) => (SQ[a].group < 0 ? 9 : SQ[a].group) - (SQ[b].group < 0 ? 9 : SQ[b].group) || SQ[a].kind.localeCompare(SQ[b].kind) || a - b)
 function offerBox(o) {
   const g = V.g, inc = o.to == V.me, a = inc ? o.from : o.to, side = (c, p, j) => { const l = p.map(i => `<div class="row" style="gap:.4em"><i style="width:.8em;height:.8em;border-radius:.25em;flex:none;background:${SQ[i].group >= 0 ? A.GROUPS[SQ[i].group] : '#7F98A8'}"></i>${SQ[i].name}${g.mort[i] ? ' (ipotekli)' : ''}</div>`); if (c) l.push(`<b class="gold">${tl(c)}</b>`); if (j) l.push(`${j > 1 ? j + ' ' : ''}Zindandan çıkış kartı`); return l.join('') || '<span class="dim">Hiçbir şey</span>' }
@@ -397,7 +401,7 @@ function tapu(i) {
   let t = ''
   if (s.kind == 'LAND') t = row('Arsa kirası', tl(s.rent[0])) + row('Bütün renk grubu tek kişide', tl(s.rent[0] * 2)) + s.rent.slice(1, h + 1).map((r, k) => row(`<span class="hs">${A.build(0).repeat(k + 1)}</span>`, tl(r))).join('') + row(`<span class="hs">${A.build(1)}</span> Otel`, tl(s.rent[5])) + row('Ev ya da otel dikmek', tl(COST[s.group]))
   else if (s.kind == 'STATION') t = [1, 2, 3, 4].map(n => row(`Sahibinde ${n} tane varsa`, tl(25 << (n - 1)))).join('')
-  else if (s.kind == 'UTILITY') t = row('Tek idare', 'Zarın 4 katı') + row('İki idare', 'Zarın 10 katı')
+  else if (s.kind == 'UTILITY') t = row('Tek idare', real() ? `Zar x ${tl(4)}` : 'Zarın 4 katı') + row('İki idare', real() ? `Zar x ${tl(10)}` : 'Zarın 10 katı')
   return `<div class="tapu" style="--g:${gcol(i)}"><div class="tin"><div class="${Y.cls(i)} tp"></div><div class="tb"><small>Tapu senedi</small><b>${s.name}</b></div><table class="rent">${t}${row('Fiyatı', tl(s.price))}${row('İpotek değeri', tl(s.price / 2))}${o ? row('Sahibi', o) : ''}</table><div class="seal">${A.seal(o && g ? seat(g.owner[i]) : null)}</div></div></div>`
 }
 const ABOUT = { START: 'Buradan her geçişte para alırsın.', TAX: 'Buraya gelen vergisini öder.', LUCK: 'Buraya gelen bir Kısmet kartı çeker.', LOCAL: 'Buraya gelen bir Muhtarlık kartı çeker.', JAIL: 'Zara denk gelip buraya konan yalnız ziyaretçidir. Zindana gönderilen çift atarak, para ödeyerek ya da kartla çıkar.', PARK: 'Çayını iç, dinlen. Burada bir şey ödenmez.', GOJAIL: 'Buraya gelen doğruca zindana gider.' }
@@ -429,7 +433,8 @@ const SH = {
     if (!s.to) return ['Kime teklif vereceksin?', oth.map(x => `<button class="sess f" data-a="tto" data-id="${x.id}">${A.piece(x.piece, x.color)}<b class="grow">${esc(x.name)}</b><span class="dim sm">${mineOf(x.id).length} tapu</span></button>`).join('')]
     const t = seat(s.to); if (!t || t.out) return
     const can = i => SQ[i].kind != 'LAND' || !SQ[i].set.some(j => g.level[j]), L = (id, k) => { const l = mineOf(id); return l.length ? `<div class="deeds">${l.map(i => can(i) ? deed(i, 't:' + (s[k].includes(i) ? 'sel' : '')).replace('data-a="tpick"', `data-a="tpick" data-v="${k}"`) : deed(i, 't:no').replace('data-a="tpick"', 'disabled')).join('')}</div>` : '<p class="dim sm">Tapu yok</p>' }
-    const M = (k, max) => `<div class="row" style="justify-content:center"><button class="btn s f" data-a="tcash" data-key="${k}" data-v="-50" data-k="${k}a">-50</button><button class="btn s f" data-a="tcash" data-key="${k}" data-v="-10" data-k="${k}b">-10</button><b class="big gold mid" style="min-width:5em">${tl(s[k])}</b><button class="btn s f" data-a="tcash" data-key="${k}" data-v="10" data-max="${max}" data-k="${k}c">+10</button><button class="btn s f" data-a="tcash" data-key="${k}" data-v="50" data-max="${max}" data-k="${k}d">+50</button></div>`
+    const st = real() ? [10, 20, 100] : [10, 50, 100], step = (k, n, max) => `<button class="btn s f grow" data-a="tcash" data-key="${k}" data-v="${n}" ${n > 0 ? `data-max="${max}"` : ''} data-k="${k}${n}" ${n < 0 ? (s[k] ? '' : 'disabled') : s[k] >= max ? 'disabled' : ''}>${n > 0 ? '+' : ''}${tls(n)}</button>`
+    const M = (k, max) => `<b class="big gold mid">${tl(s[k])}</b><div class="row">${st.map(n => step(k, n, max)).join('')}</div><div class="row">${st.map(n => step(k, -n, max)).join('')}</div>`
     const F = (k, n) => n ? `<button class="btn s f ${s[k] ? 'g' : ''}" data-a="tcard" data-key="${k}" data-k="${k}">Zindandan çıkış kartı${s[k] ? ' eklendi' : ''}</button>` : '', empty = !(s.gc || s.wc || s.gp.length || s.wp.length || s.gj || s.wj)
     return [`${s.re ? 'Karşı teklif' : 'Teklif'}: ${esc(t.name)}`, `<div class="card col"><h3>Sen verirsin</h3>${L(m.id, 'gp')}${M('gc', m.cash)}${F('gj', m.free)}</div><div class="card col"><h3>${esc(t.name)} verir</h3>${L(t.id, 'wp')}${M('wc', 99999)}${F('wj', t.free)}</div>${[...s.gp, ...s.wp].some(i => g.mort[i]) ? '<p class="dim sm">İpotekli yeri alan, ipotek değerinin yüzde 10\'unu hemen bankaya öder.</p>' : ''}${B('tsend', 'Teklifi gönder', 'p', empty ? 'disabled' : '')}`]
   },

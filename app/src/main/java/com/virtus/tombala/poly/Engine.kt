@@ -60,6 +60,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     fun props(id: Int) = (0 until 40).filter { owner[it] == id }
     private fun sq(i: Int) = Board.squares[i]
     private fun name(id: Int) = p(id).name
+    private fun money(n: Int) = money(n, rules.on("money"))
 
     private fun ev(type: String, text: String, vararg d: Pair<String, Any?>) { log += Ev(++seq, type, text, mapOf(*d)); if (log.size > 80) log.removeAt(0) }
 
@@ -156,7 +157,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
                 card = d[0]; val free = Board.card(card).act == Do.FREE
                 decks = decks.mapIndexed { j, x -> if (j != k) x else if (free) x.drop(1) else x.drop(1) + x[0] }
                 phase = Phase.CARD
-                ev("card", "${q.name}, ${s.name}: ${Board.card(card).text}", "p" to q.id, "card" to card, "deck" to k); return
+                ev("card", "${q.name}, ${s.name}: ${Board.cardText(card, rules.on("money"))}", "p" to q.id, "card" to card, "deck" to k); return
             }
             Kind.PARK -> if (pot > 0) { q.cash += pot; ev("pot", "${q.name} Çay Bahçesi'nde birikeni aldı: +${money(pot)}", "p" to q.id, "amt" to pot); pot = 0 }
             Kind.LAND, Kind.STATION, Kind.UTILITY -> {

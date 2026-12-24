@@ -57,14 +57,14 @@ object Board {
         Card("Trafik birden açıldı! Doğruca Başlangıç'a git.", Do.GOTO, 0),
         Card("Caddebostan sahilinde bisiklet turu var. Caddebostan'a git.", Do.GOTO, 24),
         Card("Eyüpsultan'da teleferik kuyruğu bitmiş. Eyüpsultan'a git.", Do.GOTO, 11),
-        Card("Faturayı yanlış kapıya bırakmışlar. En yakın idareye git; sahibi varsa zarın 10 katını öde.", Do.UTILITY),
+        Card("Faturayı yanlış kapıya bırakmışlar. En yakın idareye git; sahibi varsa zarı yeniden at, her sayı için 10 TL öde.", Do.UTILITY),
         Card("Vapuru kıl payı yakaladın. En yakın gar ya da iskeleye git; sahibi varsa iki kat öde.", Do.STATION),
         Card("Aktarma hakkın bitmek üzere. En yakın gar ya da iskeleye git; sahibi varsa iki kat öde.", Do.STATION),
         Card("Eski montun cebinden para çıktı. 50 TL al.", Do.MONEY, 50),
         Card("Bekçi hemşehrin çıktı. Bu kart seni zindandan bir kez çıkarır.", Do.FREE),
         Card("Navigasyon yanlış sokağa soktu. Üç kare geri git.", Do.BACK, 3),
         Card("Martının simidini çaldın, martı şikâyetçi oldu. Doğruca zindana git.", Do.JAIL),
-        Card("Mantolama günü geldi. Her ev için 25, her otel için 100 TL öde.", Do.REPAIR, 25, 100),
+        Card("Mantolama günü geldi. Her ev için 25 TL, her otel için 100 TL öde.", Do.REPAIR, 25, 100),
         Card("Boş yolda acele ettin, radar gülümsedi. 15 TL öde.", Do.MONEY, -15),
         Card("Haydarpaşa'da nostalji treni kalkıyor. Haydarpaşa Garı'na git.", Do.GOTO, 5),
         Card("Boğaz'a karşı kahvaltı daveti aldın. Bebek'e git.", Do.GOTO, 39),
@@ -86,9 +86,10 @@ object Board {
         Card("Kombi kışın tam ortasında bozuldu. 100 TL öde.", Do.MONEY, -100),
         Card("Çocuğun servis parası geldi çattı. 50 TL öde.", Do.MONEY, -50),
         Card("Turistlere yol tarif ettin, bahşiş bıraktılar. 25 TL al.", Do.MONEY, 25),
-        Card("Kaldırım yenileniyor. Her ev için 40, her otel için 115 TL öde.", Do.REPAIR, 40, 115),
+        Card("Kaldırım yenileniyor. Her ev için 40 TL, her otel için 115 TL öde.", Do.REPAIR, 40, 115),
         Card("Mahalle tavla turnuvasında ikinci oldun. 10 TL al.", Do.MONEY, 10),
         Card("Büyük halan sana antika sandığını bıraktı. 100 TL al.", Do.MONEY, 100),
     )
+    fun cardText(id: Int, real: Boolean) = card(id).text.replace(Regex("(\\d+) TL")) { money(it.groupValues[1].toInt(), real) }
     fun card(id: Int): Card = if (id < 16) luckCards[id] else localCards[id - 16]
 }

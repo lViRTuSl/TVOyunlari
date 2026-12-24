@@ -231,7 +231,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         }
         if (g != null) m["g"] = mapOf(
             "owner" to g.owner, "level" to g.level, "mort" to g.mort, "turn" to g.current.id, "wait" to g.waiting(), "phase" to g.phase.name, "step" to g.step, "dice" to g.dice, "pot" to g.pot,
-            "card" to if (g.card >= 0) mapOf("deck" to g.card / 16, "id" to g.card, "x" to Board.card(g.card).text) else null,
+            "card" to if (g.card >= 0) mapOf("deck" to g.card / 16, "id" to g.card, "x" to Board.cardText(g.card, rules.on("money"))) else null,
             "debt" to g.debts.firstOrNull()?.let { mapOf("who" to it.who, "amt" to it.amt, "to" to it.to, "why" to it.why) },
             "au" to g.auction?.let { mapOf("sq" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed, "house" to it.house, "left" to (auctionEnd - t).coerceIn(0, 20_000)) },
             "offers" to if (me == null) emptyList() else g.offers.filter { it.from == me.id || it.to == me.id }.map { g.offerMap(it) },
@@ -257,7 +257,9 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         fun load(m: Obj, now: () -> Long, changed: (Room) -> Unit): Room = Room(m.s("id"), m.s("name"), m.s("pin"), m.s("owner"), now, changed).apply {
             created = m.n("created"); updated = m.n("updated"); epoch = m.i("epoch", 1); rev = m.i("rev"); rules = Rules(m.o("rules") ?: emptyMap()); playedMs = m.n("ms")
             m.objs("seats").forEach { seats += Seat(it.i("id"), it.s("name"), it.i("color"), it.i("piece"), it.s("dev")) }
-            game = m.o("game")?.let { Engine.load(it) }; gathering = playing
+            game = m.o("game")?.let { Engine.load(it) }
+            // Eski sürümün kaydı: tutarlar yeni ölçekte yazılır, eski ölçekli olay satırları karışmasın diye silinir
+            if (m.o("rules")?.containsKey("money") == false) game?.log?.clear(); gathering = playing
         }
     }
 }

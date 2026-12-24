@@ -21,6 +21,19 @@ class PolyTest {
     private fun Engine.go(a: String) = act(waiting()!!, mapOf("a" to a, "step" to step))
     private fun Engine.dice(a: Int, b: Int) { fixedDice = { a to b } }
 
+    @Test fun paraYazimi() {
+        assertEquals(listOf("0 TL", "100 bin TL", "2,5 milyon TL", "3 milyon TL", "1,3 milyon TL", "75 milyon TL", "586,15 milyon TL"), listOf(0, 2, 50, 60, 26, 1500, 11723).map { money(it, true) })
+        assertEquals("1.500 TL", money(1500)); assertEquals("Eski montun cebinden para çıktı. 2,5 milyon TL al.", Board.cardText(6, true))
+        for (c in 0 until 32) assertTrue(Board.card(c).a !in listOf(25, 40) || Regex("\\d+ TL").findAll(Board.cardText(c, false)).count() > 0)
+    }
+
+    /** Eski sürümün kaydı yeni ölçekte açılır; eski ölçekli olay satırı kalmaz. */
+    @Test fun eskiKayitCevrilir() {
+        val r = Room("ESKI22", "x", "1111", "d".repeat(32), { 0L }, {}); val g = engine(); g.go("roll"); r.game = g; for (q in g.players) r.seats += Seat(q.id, q.name, q.id, q.id, "e".repeat(31) + q.id)
+        val m = r.save().toMutableMap(); m["rules"] = (m["rules"] as Map<*, *>) - "money"
+        val y = Room.load(Json.obj(Json.write(m)), { 0L }, {}); assertTrue(y.game!!.log.isEmpty()); assertEquals(g.step, y.game!!.step); assertTrue(y.rules.on("money"))
+    }
+
     /** Süreli oyun: süre dolunca tur tamamlanır, en varlıklı oyuncu birinci olur. */
     @Test fun sureliOyunVarligaGoreBiter() {
         val g = engine(mapOf("minutes" to 60)); repeat(30) { (g.waiting() ?: return@repeat g.closeAuction()).let { g.auto(it) } }
