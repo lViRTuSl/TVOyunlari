@@ -1,0 +1,226 @@
+{
+"cinko2": [
+"Ho ho ho! İkinci çinko!",
+"Ho ho ho, ikinci çinko."
+],
+"tam3": [
+"Ho ho ho! Üçüncü tombala!",
+"Ho ho ho, üçüncü tombala."
+],
+"yap3": [
+"Ho ho ho! Üçüncü bingo!",
+"Ho ho ho, üçüncü bingo."
+],
+"basla2": [
+"Çaylar hazırsa torba da hazır.",
+"Çaylar hazırsa torbada hazır."
+],
+"basla5": [
+"Kimse kimsenin kartına nazar değdirmesin, başlıyoruz.",
+"Kimse kimsenin kartına nazar değdirmesin, başlıyoruz."
+],
+"bekle3": [
+"Biraz daha beklersek toplar demlenecek.",
+"Biraz daha beklersek toplar demlenecek."
+],
+"bos1": [
+"Bu top kimseye uğramadı, yanlış adrese gelmiş.",
+"Bu top kimseye uğramadı, yanlış adrese gelmiş."
+],
+"bos4": [
+"Bu sayıyı kimse çağırmamış, kapıda kaldı.",
+"Bu sayı kimse çağırmamış. Kapıda kaldı."
+],
+"yakin3": [
+"Çinkoya bir sayı var. Dolmuş kalkmak üzere, bir kişi eksik!",
+"Çinkoya bir sayı var. Dolmuş kalkmak üzere. Bir kişi eksik."
+],
+"tek1": [
+"Tombalaya tek sayı kaldı. Şu an torbayla göz göze.",
+"Tombalaya tek sayı kaldı. Şu an torbayla göz göze."
+],
+"tek4": [
+"Birisi tombalanın kokusunu aldı.",
+"Birisi tombalanın kokusunu aldı."
+],
+"birinci2": [
+"Birinci çinko çıktı. Ötekiler, ısınma turuydu diyor.",
+"Birinci çinko çıktı. Ötekiler ısınma turuydu diyor."
+],
+"ikinci1": [
+"İkinci çinko da cebe girdi.",
+"İkinci çinko da cebe girdi."
+],
+"ikinci4": [
+"İki çinko da gitti. Kalanlara moral olarak bir bardak çay.",
+"İki çinkoda gitti, kalanlara moral olarak bir bardak çay."
+],
+"ortak3": [
+"Ödül paylaşılıyor. Kardeş payı, itiraz istemez!",
+"Ödül paylaşılıyor, kardeş payı itiraz istemez."
+],
+"yalniz2": [
+"Bir kart kendini naza çekiyor. Belli ki ısrar bekliyor.",
+"Bir kart kendini naza çekiyor, belli ki ısrar bekliyor."
+],
+"yalniz5": [
+"Birisi sabrın kitabını yazıyor, biz ilk okurlarıyız.",
+"Birisi sabrın kitabını yazıyor, biz ilk okurlarıyız."
+],
+"geri2": [
+"Birisi sona sürpriz saklıyor. Öyle söyledi, inandık.",
+"Birisi sona sürpriz saklıyor, öyle söyledi, inandık."
+],
+"geri5": [
+"Son gülen iyi güler. Şimdiden gülümsemeye çalışanlar var.",
+"Son gülen iyi güler, şimdiden gülümsemeye çalışanlar var."
+],
+"tombala3": [
+"Tombala evini buldu, adresi zaten biliyormuş.",
+"Tombala evini buldu, adresi zaten biliyor musun?"
+],
+"sira1": [
+"İkinci de belli oldu. Birinciyi yakından tanıyor.",
+"İkinci de belli oldu, birinciyi yakından tanıyor."
+],
+"bitti1": [
+"Oyun bitti, küsmek yok. Çayı kaybedenler koyuyor.",
+"Oyun bitti, küsmek yok, çayı kaybedenler koyuyor."
+],
+"bitti4": [
+"Bu el bitti. Şansı bu el gelmeyenin şansı dinlenmiştir.",
+"Bu el bitti, şansı bu el gelmeyenin şansı dinlenmiştir."
+],
+"cikis3": [
+"Çıkarsan torba darılır, haberin olsun.",
+"Çıkarsan torba darılır, haberin olsun."
+],
+"noel_birinci1": [
+"Ho ho ho! Çinko bacadan girdi.",
+"Ho ho ho, çinko bacadan girdi."
+],
+"bingo1": [
+"Bingo! Salonun yeni efsanesi belli oldu.",
+"Bingo, salonun yeni efsanesi belli oldu."
+],
+"s1": [
+"Bir.",
+"1,"
+],
+"s4": [
+"Dört.",
+"4,"
+],
+"s7": [
+"Yedi.",
+"7,"
+],
+"s10": [
+"On.",
+"10,"
+],
+"s13": [
+"On üç.",
+"13,"
+],
+"s16": [
+"On altı.",
+"16,"
+],
+"s19": [
+"On dokuz.",
+"19,"
+],
+"s22": [
+"Yirmi iki.",
+"22,"
+],
+"s25": [
+"Yirmi beş.",
+"25. Altyazı M.K."
+],
+"s28": [
+"Yirmi sekiz.",
+"28,"
+],
+"s31": [
+"Otuz bir.",
+"31,"
+],
+"s34": [
+"Otuz dört.",
+"34,"
+],
+"s37": [
+"Otuz yedi.",
+"37,"
+],
+"s40": [
+"Kırk.",
+"40,"
+],
+"s43": [
+"Kırk üç.",
+"43,"
+],
+"s46": [
+"Kırk altı.",
+"46,"
+],
+"s49": [
+"Kırk dokuz.",
+"49,"
+],
+"s52": [
+"Elli iki.",
+"52,"
+],
+"s55": [
+"Elli beş.",
+"55,"
+],
+"s58": [
+"Elli sekiz.",
+"58,"
+],
+"s61": [
+"Altmış bir.",
+"61,"
+],
+"s64": [
+"Altmış dört.",
+"64,"
+],
+"s67": [
+"Altmış yedi.",
+"67"
+],
+"s70": [
+"Yetmiş.",
+"70"
+],
+"s73": [
+"Yetmiş üç.",
+"73"
+],
+"s76": [
+"Yetmiş altı.",
+"76"
+],
+"s79": [
+"Yetmiş dokuz.",
+"79"
+],
+"s82": [
+"Seksen iki.",
+"82"
+],
+"s85": [
+"Seksen beş.",
+"85"
+],
+"s88": [
+"Seksen sekiz.",
+"88"
+]
+}
