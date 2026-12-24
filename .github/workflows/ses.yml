@@ -17,7 +17,6 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
           sudo fallocate -l 8G /takas && sudo chmod 600 /takas && sudo mkswap /takas && sudo swapon /takas
           pip install -q -r ses/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-          sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: |
           mkdir -p /tmp/o; ${{ matrix.ses == 'dene' && 'timeout 14m python ses/dene.py; exit 0' || '' }}
           timeout 38m python ses/uret.py ${{ matrix.ses }} /tmp/o/${{ matrix.ses }} ${{ inputs.satir }} 2>&1 | tee /tmp/kayit.txt; grep -v 'it/s\|%|' /tmp/kayit.txt | tail -250 | cut -c1-400 > /tmp/o/log.txt
