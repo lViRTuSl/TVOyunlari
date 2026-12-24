@@ -31,6 +31,8 @@ fun kur(n: Node, id: String, m: Obj) {
 object Demo {
     @JvmStatic fun main(a: Array<String>) {
         val g = PolyFuzz.play(a[1].toInt(), Rules(mapOf("minutes" to 90, "money" to (a.getOrNull(4)?.toInt() ?: 1))), a[3].toInt(), a[2].toInt(), false).first
+        // Görüntüler dolu bir masa göstersin: üç renk grubu tamamlanmış, üstünde evler var
+        if (a[2].toInt() > 1) { for (i in 0 until 40) g.mort[i] = i == 8; for ((w, l) in listOf(4 to listOf(1 to 3, 3 to 2), 1 to listOf(16 to 2, 18 to 2, 19 to 3), 2 to listOf(37 to 1, 39 to 2), 3 to listOf(21 to 5, 23 to 4, 24 to 4))) for ((i, v) in l) { g.owner[i] = w; g.level[i] = v } }
         val r = Room("DEMO23", "Salon oyunu", "4821", "tv".repeat(16), { 0L }, {}); val names = listOf("Ayşe", "Mehmet", "Zeynep", "Can", "Çağrı", "Gülşah", "Dede", "İrem")
         g.players.forEachIndexed { i, q -> q.name = names[i]; q.color = i; q.piece = i; r.seats += Seat(q.id, q.name, i, i, "abcdefgh"[i].toString().repeat(32)) }
         r.game = g; r.rules = g.rules; r.created = System.currentTimeMillis(); r.updated = r.created; r.epoch = 1

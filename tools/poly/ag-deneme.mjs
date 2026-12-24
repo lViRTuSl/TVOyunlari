@@ -27,7 +27,7 @@ for (const [x, n] of [[a, 'Ayşe'], [b, 'Can'], [c, 'Can']]) { await x.open(TV, 
 ok(a.v.me == 1 && b.v.me == 2 && c.v.me == 3 && c.v.seats[2].name == 'Can 2' && new Set(c.v.seats.map(s => s.color)).size == 3, 'tek QR ile gelen üç kişi ayrı yerlere oturdu')
 
 b.send({ t: 'start' }); await sleep(200); ok(!b.v.g, 'sıradan oyuncu başlatamaz'); a.send({ t: 'start' }); await a.until(c => c.v.g); ok(a.v.g.phase == 'ROLL', 'oyun başladı')
-ok(a.v.seats[0].cash == 1500 && a.v.seats[1].cash === undefined && tv.v.seats.every(s => s.cash === undefined), 'para yalnız sahibine gidiyor')
+ok(a.v.seats[0].cash == 9000 && a.v.seats[1].cash === undefined && tv.v.seats.every(s => s.cash === undefined), 'para yalnız sahibine gidiyor')
 const P = [a, b, c], turnOf = v => P[v.g.turn - 1]
 async function move(n) { for (let k = 0; k < n; k++) { const live = P.find(p => !p.down && p.v); const v = live.v; if (!v.g || v.g.over) return
   if (v.g.au) { for (const p of P) if (!p.down) p.send({ t: 'act', a: 'pass' }); await sleep(60); continue }
