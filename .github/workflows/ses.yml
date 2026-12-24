@@ -1,11 +1,11 @@
 name: ses
 on:
   workflow_dispatch:
-    inputs: { sesler: { default: '["kadin"]' }, satir: { default: '' } }
+    inputs: { sesler: { default: '["kadin"]' }, satir: { default: '' }, makine: { default: 'ubuntu-24.04-arm' } }
 permissions: { contents: write }
 jobs:
   uret:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.makine }}
     timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { ses: "${{ fromJSON(inputs.sesler) }}" } }
     steps:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip, cache-dependency-path: ses/requirements.txt }
       - run: |
-          nproc; free -g | head -2; df -h / | tail -1; grep -m1 "model name" /proc/cpuinfo; grep -om1 "avx512_bf16\|amx_bf16" /proc/cpuinfo || true
+          nproc; free -g | head -2; df -h / | tail -1;  lscpu | grep -i "model name\|bf16" | cut -c1-80; grep -om1 "avx512_bf16\|bf16 " /proc/cpuinfo || true
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
           sudo fallocate -l 8G /takas && sudo chmod 600 /takas && sudo mkswap /takas && sudo swapon /takas
           pip install -q -r ses/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
