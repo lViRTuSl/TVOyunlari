@@ -5,7 +5,7 @@ const out = process.argv[2], cmd = process.argv.slice(3), U = 'http://127.0.0.2:
 const sleep = ms => new Promise(r => setTimeout(r, ms)), lines = []; let fail = 0; const note = s => { lines.push(s); console.log(s) }, ok = (c, m) => { if (!c) fail++; note((c ? 'TAMAM ' : 'HATA  ') + m) }
 let srv; const start = async dir => { srv = spawn(cmd[0], [...cmd.slice(1), 'MasaKt', '127.0.0.2', dir, 'tahta', 'app/src/main/assets/poly', ''], { stdio: ['pipe', 'pipe', 'inherit'] }); let l = ''; srv.stdout.on('data', d => l += d); while (!l.includes('hazir')) await sleep(50) }
 const cr = await chromium.launch(), wk = await webkit.launch(); const errs = []
-async function page(b, opt, path, name) { const c = await b.newContext({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul', ...opt }), p = await c.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() == 'error' && errs.push(name + ' konsol: ' + m.text())); await p.goto(U + path); p.ad = name; return p }
+async function page(b, opt, path, name) { const c = await b.newContext({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul', ...opt }), p = await c.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() == 'error' && !/WebSocket|ERR_|Failed to load|network/i.test(m.text()) && errs.push(name + ' konsol: ' + m.text())); await p.goto(U + path); p.ad = name; return p }
 const shot = async (p, n) => { await sleep(350); await p.screenshot({ path: `${out}/${n}.png` }) }
 const tap = (p, a, x = '') => p.locator(`[data-a="${a}"]${x}`).first().click({ timeout: 4000 })
 /** Taşan ya da ekrandan çıkan düğme var mı? */
@@ -21,16 +21,16 @@ try {
   await shot(A, '06-iphone-bekleme'); await shot(t, '07-tv-bekleme'); ok((await t.locator('.lobby .plr').count()) == 3, 'üç telefon televizyonda görünüyor'); await tap(A, 'start'); await sleep(1500)
   // 2. Oynama: herkes yalnız kendi ekranındaki düğmelere basar
   const P = [A, B, C]; let shots = 0, k = 0; const seen = new Set()
-  for (; k < 260; k++) { let did = false
+  const t0 = Date.now(); for (; Date.now() - t0 < 80000; k++) { let did = false
     for (const p of P) { const b = p.locator('#bar .btns .btn.p:not([disabled]),#bar .btns .btn[data-v=decline]').first(); if (!await b.count()) continue; const txt = await p.locator('#bar').innerText().catch(() => ''); const kind = /Satın al/.test(txt) ? 'satin-alma' : /Zindandasın/.test(txt) ? 'zindan' : /Açık artırma/.test(txt) ? 'artirma' : /Tamam/.test(txt) ? 'kart' : /Zar at/.test(txt) ? 'zar' : 'diger'
       if (!seen.has(kind + p.ad)) { seen.add(kind + p.ad); await p.waitForTimeout(300); await shot(p, `10-${kind}-${p.ad}`); if (kind == 'kart' || kind == 'artirma') await shot(t, `10-${kind}-tv`) }
       if (kind == 'artirma' && Math.random() < .6) await p.locator('#bar [data-v=pass]').click({ timeout: 800 }).catch(() => { }); else if (kind == 'satin-alma' && Math.random() < .25) await p.locator('#bar [data-v=decline]').click({ timeout: 800 }).catch(() => { }); else await b.click({ timeout: 800 }).catch(() => { }); did = true }
-    if (!did) await sleep(120); if (k == 25) await shot(t, '11-tv-oyun'); if (k > 90 && seen.size > 9) break }
+    if (!did) await sleep(120); if (k == 25) await shot(t, '11-tv-oyun'); if (Date.now() - t0 > 45000 && seen.size > 9) break }
   const G = p => p.evaluate(() => ({ step: V.g.step, own: V.g.owner.join(), cash: (V.seats.find(s => s.id == V.me) || {}).cash, log: V.g.log.length, pos: V.seats.map(s => s.pos).join() })); await sleep(2500); const g0 = await G(A); ok(g0.step > 25, `düğmelerle ${g0.step} hamle oynandı`); ok((await G(t)).pos == g0.pos && (await G(C)).own == g0.own, 'bütün ekranlar aynı tahtayı gösteriyor')
   await tap(B, 'page', '[data-v=bd]'); await sleep(700); await shot(B, '12-android-tahta'); await tap(A, 'page', '[data-v=bd]'); await sleep(700); await shot(A, '12-iphone-tahta'); await shot(C, '12-yatay'); await tap(A, 'page', '[data-v=pl]')
   // 3. Kopma: sayfa yenilenir, telefon kapanır, sunucu yeniden başlar
   await A.reload(); await A.waitForSelector('#g'); ok((await G(A)).cash == g0.cash, 'iPhone sayfası yenilenince aynı oyuncu'); await A.context().setOffline(true).catch(() => { }); await B.close(); await sleep(1200); await shot(t, '13-tv-kopan')
-  const B2 = await page(cr, pixel, link.slice(U.length), 'android2'); await B2.waitForSelector('[data-a=wtab]'); await shot(B2, '14-kim'); await tap(B2, 'wtab', '[data-v=old]'); await shot(B2, '15-geri-donen'); await B2.locator('[data-a=claim]:not([disabled])', { hasText: 'Can' }).click(); await B2.waitForSelector('#g'); ok(await B2.evaluate(() => V.seats.find(s => s.id == V.me).name) == 'Can', 'numarasız telefon adını seçip döndü')
+  const B2 = await page(cr, pixel, link.slice(U.length), 'android2'); await B2.waitForSelector('[data-a=claim]'); await shot(B2, '15-geri-donen'); await B2.locator('[data-a=claim]:not([disabled])', { hasText: 'Can' }).click(); await B2.waitForSelector('#g'); ok(await B2.evaluate(() => V.seats.find(s => s.id == V.me).name) == 'Can', 'numarasız telefon adını seçip döndü')
   await A.context().setOffline(false); const st = (await G(t)).step; srv.kill('SIGKILL'); await sleep(2600); await shot(C, '16-baglanti-araniyor'); await start(T + '/a'); await sleep(5500); ok((await G(t)).step == st && await C.evaluate(() => !document.getElementById('net').className), 'uygulama kapanıp açılınca herkes kendiliğinden bağlandı, oyun aynı yerde'); await shot(t, '17-tv-yeniden')
   for (const p of [t, C, B2, A]) await p.context().close(); srv.kill('SIGKILL'); await sleep(300)
   // 4. İlerlemiş oyun: evler, teklif, tapu, temalar

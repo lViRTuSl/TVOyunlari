@@ -6,7 +6,7 @@ import java.net.InetAddress
 fun main(a: Array<String>) {
     val ip = a[0]; val page = File(a[3])
     val n = Node(File(a[1]), a.getOrElse(5) { "dev${ip.replace(".", "x")}aaaaaaaaaaaa" }, "Cihaz $ip", a[2] == "tahta", { f -> (File(page, f).takeIf { it.isFile } ?: File("app/src/main/res/font", f).takeIf { it.isFile })?.readBytes() }, InetAddress.getByName(ip), PORT,
-        { a[4].split(",").filter { it.isNotEmpty() }.map { InetAddress.getByName(it) } }, { ip }, onSnap = { println("kopya ${it.s("id")} ${it.i("rev")}") }, onGone = { println("kapandi $it") })
+        { a[4].split(",").filter { it.isNotEmpty() }.map { InetAddress.getByName(it) } }, { ip }, onSnap = { Json.obj(it).s("id") }, onGone = { println("kapandi $it") })
     println("hazir ${n.url}")
     // Uygulamanın köprüsü yerine: "izle <oturum> <adres> <şifre>"
     while (true) { val l = readLine()?.split(" ") ?: break; if (l[0] == "izle") n.follow(l[1], l[2], pin = l[3]) }

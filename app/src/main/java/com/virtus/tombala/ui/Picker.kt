@@ -1,0 +1,132 @@
+package com.virtus.tombala.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.virtus.tombala.AppModel
+import com.virtus.tombala.poly.PolyActivity
+import com.virtus.tombala.poly.isTv
+import kotlin.math.sin
+
+/** Uygulamanın girişi: önce oyun seçilir. Tombala bu ekranda, MultiPoly kendi ekranında açılır. */
+@Composable
+fun Root(m: AppModel) {
+    val activity = LocalContext.current as Activity
+    val tv = remember { isTv(activity) }
+    var tombala by rememberSaveable { mutableStateOf(false) }
+    // Tombala yatay oynanır; seçim ekranı telefonda dik de durabilir
+    LaunchedEffect(tombala) { activity.requestedOrientation = if (tombala || tv) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    if (tombala) return App(m) { m.onStop(); tombala = false }
+    CompositionLocalProvider(LocalTheme provides Themes.NEON) {
+        VirtualScreen(portrait = true) { w, h ->
+            val update = m.updater.state; var exit by remember { mutableStateOf(false) }
+            BackHandler { exit = !exit }
+            val first = rememberFocus(update == null, exit)
+            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { tombala = true }) { activity.startActivity(Intent(activity, PolyActivity::class.java)) }
+            if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
+            if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity.finish() }
+        }
+    }
+}
+
+@Composable
+fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onTombala: () -> Unit, onPoly: () -> Unit) {
+    val t = LocalTheme.current; val tall = h > w
+    Backdrop(clock)
+    Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Label("Hangi oyunu oynayalım?", if (tall) 76f else 84f, t.text, align = TextAlign.Center)
+        Spacer(Modifier.height(if (tall) 60.dp else 56.dp))
+        val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 160f) / 2); val ch = if (tall) minOf((h - 420f) / 2, 700f) else 640f
+        val a: @Composable () -> Unit = { GameCard(cw, ch, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda", active, focus, clock, onTombala) { tombalaArt(it, clock) } }
+        val b: @Composable () -> Unit = { GameCard(cw, ch, "MultiPoly", "İstanbul'da al, sat, kirala. Herkes kendi telefonundan", active, null, clock, onPoly) { polyArt(it, clock) } }
+        if (tall) { a(); Spacer(Modifier.height(50.dp)); b() } else Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) { a(); b() }
+    }
+}
+
+@Composable
+private fun GameCard(w: Float, h: Float, title: String, info: String, active: Boolean, focus: FocusRequester?, clock: LongState, onClick: () -> Unit, art: DrawScope.(Pens) -> Unit) {
+    val t = LocalTheme.current; val pens = LocalPens.current
+    Focusable(onClick, Modifier.size(w.dp, h.dp), active, 44f, grow = 1.04f, requester = focus) {
+        Box(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 44f, 3f)) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.size(w.dp, (h - 210f).dp).drawBehind {
+                    val r = 44 * density; val p = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(r), CornerRadius(r), CornerRadius.Zero, CornerRadius.Zero)) }
+                    clipPath(p) { art(pens) }
+                })
+                Spacer(Modifier.height(30.dp))
+                Label(title, 70f, t.text)
+                Label(info, 34f, t.textDim, Modifier.width((w - 60f).dp).padding(top = 6.dp), bold = false, align = TextAlign.Center, lines = 2)
+            }
+        }
+    }
+}
+
+private fun DrawScope.tombalaArt(pens: Pens, clock: LongState) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF5B2BD9), Color(0xFF2A1466))))
+    val s = size.minDimension; val ms = clock.longValue
+    listOf(Triple(7, 0.2f, 0.34f), Triple(41, 0.5f, 0.46f), Triple(90, 0.8f, 0.32f), Triple(23, 0.33f, 0.76f), Triple(58, 0.68f, 0.78f)).forEachIndexed { i, (n, x, y) ->
+        bigBall(pens.bold, n, Offset(size.width * x, size.height * y + sin(ms / 600f + i) * s * 0.02f), s * (if (i == 1) 0.25f else 0.17f), BALL_COLORS[(n - 1) * 9 / 90])
+    }
+}
+
+/** Boğaz: gökyüzü, tepeler, cami, kule, köprü ve iki zar. */
+private fun DrawScope.polyArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = h / 100f; val g = h * 0.80f
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0C3A55), Color(0xFF1D7288))))
+    drawCircle(Color(0xFFFFCB47), 9 * u, Offset(w * 0.80f, h * 0.22f))
+    val hill = Color(0xFF155A72); drawOval(hill, Offset(-w * 0.1f, g - 26 * u), Size(w * 0.7f, 60 * u)); drawOval(hill, Offset(w * 0.45f, g - 20 * u), Size(w * 0.75f, 50 * u))
+    val ink = Color(0xFF082B40)
+    fun box(x: Float, top: Float, bw: Float) = drawRect(ink, Offset(x, g - top * u), Size(bw * u, top * u))
+    fun cap(cx: Float, base: Float, tip: Float, half: Float) = drawPath(Path().apply { moveTo(cx - half * u, g - base * u); lineTo(cx, g - tip * u); lineTo(cx + half * u, g - base * u); close() }, ink)
+    val c = w * 0.2f
+    box(c - 18 * u, 12f, 36f); drawArc(ink, 180f, 180f, true, Offset(c - 14 * u, g - 25 * u), Size(28 * u, 28 * u)); drawArc(ink, 180f, 180f, true, Offset(c - 8 * u, g - 33 * u), Size(16 * u, 20 * u))
+    for (x in listOf(-23f, 20f)) { box(c + x * u, 42f, 3f); cap(c + (x + 1.5f) * u, 42f, 49f, 1.5f) }
+    val k = w * 0.43f; box(k - 4 * u, 30f, 8f); box(k - 5.5f * u, 32f, 11f); cap(k, 32f, 46f, 6f)
+    val l = w * 0.58f; val r = w * 0.93f; box(l, 40f, 2.4f); box(r, 40f, 2.4f); drawRect(ink, Offset(w * 0.48f, g - 7 * u), Size(w, 2.4f * u))
+    drawPath(Path().apply { moveTo(w * 0.48f, g - 6 * u); lineTo(l + u, g - 39 * u); quadraticTo((l + r) / 2, g + 14 * u, r + u, g - 39 * u); lineTo(w * 1.03f, g - 10 * u) }, ink, style = Stroke(1.4f * u))
+    drawRect(Color(0xFF2391A0), Offset(0f, g), Size(w, h - g))
+    for ((i, x) in listOf(0.1f, 0.35f, 0.62f, 0.85f).withIndex()) drawRect(Color.White.copy(alpha = 0.22f), Offset(w * x + sin(clock.longValue / 900f + i) * 4 * u, g + (4 + i % 2 * 7) * u), Size(12 * u, 0.8f * u))
+    fun die(cx: Float, cy: Float, a: Float, dots: List<Pair<Int, Int>>) = rotate(a, Offset(cx, cy)) {
+        val q = 22 * u; drawRoundRect(Color(0xFFC9BDA4), Offset(cx - q / 2, cy - q / 2 + 1.4f * u), Size(q, q), CornerRadius(5 * u)); drawRoundRect(Color(0xFFFFFDF6), Offset(cx - q / 2, cy - q / 2), Size(q, q), CornerRadius(5 * u))
+        for ((x, y) in dots) drawCircle(Color(0xFF17263A), 2.1f * u, Offset(cx + x * 6 * u, cy + y * 6 * u))
+    }
+    die(w * 0.44f, h * 0.24f, -12f, listOf(-1 to -1, 1 to -1, -1 to 0, 1 to 0, -1 to 1, 1 to 1)); die(w * 0.60f, h * 0.28f, 14f, listOf(-1 to -1, 1 to -1, 0 to 0, -1 to 1, 1 to 1))
+}

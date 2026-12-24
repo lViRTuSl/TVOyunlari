@@ -9,6 +9,7 @@ const q0 = new URLSearchParams(location.search), TV = N ? N.kind() == 'tv' : q0.
 const cookie = (document.cookie.match(/mpdev=([0-9a-zA-Z]+)/) || [])[1]
 // Oyuncu numarası: uygulamanınki, adresle gelen, kayıttaki ya da sunucunun verdiği çerez
 const dev = N ? N.dev() : q0.get('d') || cookie || store.get('dev') || Array.from({ length: 32 }, () => 'abcdef0123456789'[Math.floor(Math.random() * 16)]).join('')
+const was = N && q0.get('d') && q0.get('d') != dev ? q0.get('d') : undefined
 store.set('dev', dev); if (q0.get('tv') == '1') store.set('tv', '1')
 document.documentElement.classList.toggle('tv', TV)
 const prefs = Object.assign({ sound: true, speed: 1, theme: 'gece', jokes: false }, JSON.parse(store.get('prefs') || '{}'))
@@ -26,7 +27,7 @@ const setUrl = () => { try { history.replaceState(null, '', ses ? `/?s=${ses}${r
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; ws.close() }
   const w = ws = new WebSocket(`ws://${location.host}/ws`); wsOk = false; lastMsg = Date.now()
-  w.onopen = () => { tries = 0; send(ses ? { t: 'hello', s: ses, dev, pin, role } : { t: 'home', dev }) }
+  w.onopen = () => { tries = 0; send(ses ? { t: 'hello', s: ses, dev, pin, role, was } : { t: 'home', dev }) }
   w.onmessage = e => { lastMsg = Date.now(); if (!wsOk) { wsOk = true; net() } const m = JSON.parse(e.data); if (m.t != 'p') on(m) }
   w.onclose = () => { if (w === ws) lost() }
 }
@@ -42,7 +43,7 @@ async function seek() {
   seeking = false
 }
 setInterval(() => { if (wsOk && Date.now() - lastMsg > 9500 && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
-const wake = () => { if (document.hidden) return; if (!ws || ws.readyState > 1 || Date.now() - lastMsg > 5000) { clearTimeout(retry); tries = 0; connect() } }
+const wake = () => { if (document.hidden || !SQ.length) return; if (!ws || ws.readyState > 1 || Date.now() - lastMsg > 5000) { clearTimeout(retry); tries = 0; connect() } }
 addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake)
 function net() { const on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = `<div><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">Yerin duruyor, bağlantı gelince kaldığın yerden sürer.${tries > 6 ? '<br>Televizyonla aynı ağda olduğundan emin ol ya da QR kodu yeniden okut.' : ''}</p></div>` }
 
@@ -285,8 +286,9 @@ function drawBoard() {
     const pad = { top: 0, right: 0, bottom: 0, left: 0 }; if (land) pad[inner[0]] = bh; if (own) pad[outer] = sh
     const L = s.name.length, len = Math.max(...s.name.split(' ').map(z => z.length)), room = (vert ? h - bh - sh : w - (sd % 2 ? bh : 0)) * .93, fz = Math.min(1, room / (len * .6 * g.fs))
     const name = vert && s.name.includes(' ') ? s.name : s.name.replace(' ', '<br>')
-    const small = g.tw < 46 && !cor && sd % 2 == 0, ic = !land && (!small || L > 12 || !s.price) ? A.icon(sicon(i)) : ''
-    return `<div class="sq ${cor ? 'corner' : ''} ${vert ? 'v' : ''} ${st && st.mort[i] ? 'mort' : ''}" data-a="sq" data-id="${i}" id="q${i}" style="left:${x + gp}px;top:${y + gp}px;width:${w - 2 * gp}px;height:${h - 2 * gp}px">${bi}${own ? `<div class="own" style="${outer}:0;${inner[1]}:0;${inner[2]}:0;${dim}:${sh}px;--o:${A.COLORS[own.color]}"></div>` : ''}<div class="nm" style="top:${pad.top}px;right:${pad.right}px;bottom:${pad.bottom}px;left:${pad.left}px;font-size:${fz.toFixed(2)}em">${ic}${(small && ic) || (cor && g.cw < 60) ? '' : `<span>${name}</span>`}${s.price && !(vert && g.tw < g.fs * 2.5) && !cor ? `<span class="pr">${st && st.mort[i] ? 'ipotekli' : s.price}</span>` : ''}${i == 20 && st && st.pot ? `<span class="pr b">${tl(st.pot)}</span>` : ''}</div></div>`
+    const small = g.tw < 46 && !cor && sd % 2 == 0, lines = vert ? 1 : s.name.split(' ').length, em = fz * g.fs, room2 = (sd % 2 ? h : h - bh) - 2 * gp - (sd % 2 ? 0 : sh), pr = s.price && !cor && !(vert && g.tw < g.fs * 2.5), need = lines * 1.02 + (pr ? 1.02 : 0)
+    const ic = cor || (!land && (vert ? small && (L > 12 || !s.price) : room2 > (need + 2) * em)) ? A.icon(sicon(i)) : ''
+    return `<div class="sq ${cor ? 'corner' : ''} ${vert ? 'v' : ''} ${st && st.mort[i] ? 'mort' : ''}" data-a="sq" data-id="${i}" id="q${i}" style="left:${x + gp}px;top:${y + gp}px;width:${w - 2 * gp}px;height:${h - 2 * gp}px">${bi}${own ? `<div class="own" style="${outer}:0;${inner[1]}:0;${inner[2]}:0;${dim}:${sh}px;--o:${A.COLORS[own.color]}"></div>` : ''}<div class="nm" style="top:${pad.top}px;right:${pad.right}px;bottom:${pad.bottom}px;left:${pad.left}px;font-size:${fz.toFixed(2)}em">${ic}${(small && ic) || (cor && g.cw < 60) ? '' : `<span>${name}</span>`}${pr ? `<span class="pr">${st && st.mort[i] ? 'ipotekli' : s.price}</span>` : ''}${i == 20 && st && st.pot ? `<span class="pr b">${tl(st.pot)}</span>` : ''}</div></div>`
   }).join(''))
   markHot(); drawTok(); drawCtr(); drawMoney()
 }

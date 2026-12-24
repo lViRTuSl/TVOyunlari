@@ -6,4 +6,10 @@
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:windowFullscreen">true</item>
     </style>
+    <style name="PolyTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/deniz</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="deniz">#071827</color>
 </resources>

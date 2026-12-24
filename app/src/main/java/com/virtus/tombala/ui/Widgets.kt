@@ -58,10 +58,10 @@ import kotlinx.coroutines.delay
 
 /** 1 dp = ekranın 1080'de biri (kısa kenar). Böylece her TV ve tablette aynı oranlar çıkar. */
 @Composable
-fun VirtualScreen(content: @Composable (w: Float, h: Float) -> Unit) {
+fun VirtualScreen(/** Dik ekranda kısa kenar 1080 birim sayılır. */ portrait: Boolean = false, content: @Composable (w: Float, h: Float) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pw = constraints.maxWidth.toFloat(); val ph = constraints.maxHeight.toFloat()
-        val scale = minOf(pw / 1920f, ph / 1080f).coerceAtLeast(0.1f)
+        val scale = (if (portrait && ph > pw) minOf(pw / 1080f, ph / 1700f) else minOf(pw / 1920f, ph / 1080f)).coerceAtLeast(0.1f)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f), LocalPens provides rememberPens()) {
             content(pw / scale, ph / scale)
         }

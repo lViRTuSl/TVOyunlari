@@ -62,6 +62,8 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
 
     private fun hello(c: Conn, m: Obj) {
         c.role = m.s("role").ifEmpty { "play" }; c.dev = m.s("dev"); c.url = m.s("url"); conns += c
+        // Tarayıcıdan uygulamaya geçen aynı kişi: eski numarasını bildiği için yeri yeni numaraya geçer
+        val was = m.s("was"); if (was.isNotEmpty() && was != c.dev && seatOf(c.dev) == null) seatOf(was)?.let { it.dev = c.dev; if (owner == was) owner = c.dev; changed(this) }
         val known = seatOf(c.dev) != null || c.dev == owner && owner.isNotEmpty() || m.b("local")
         if (!known && m.s("pin") != pin) { conns -= c; c.role = ""; return c.out(Json.write(mapOf("t" to "pin", "name" to name, "bad" to m.s("pin").isNotEmpty()))) }
         if (c.role == "replica") { c.seen = true; c.out(snap()); return touch(false) }

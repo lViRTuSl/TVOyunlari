@@ -1,0 +1,64 @@
+package com.virtus.tombala.poly
+
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class PolyTest {
+    @Test fun rastgeleOyunlar() {
+        var bitti = 0
+        for (s in 0 until 40) {
+            val r = Random(s); val rules = Rules(if (s % 2 == 0) emptyMap() else RULES.filter { it.key != "minutes" }.associate { x -> x.key to x.choices.random(r).first })
+            if (PolyFuzz.play(s, rules, 2 + s % 7).first.over) bitti++
+        }
+        assertTrue("biten $bitti", bitti > 15)
+    }
+
+    private fun engine(rules: Obj = emptyMap(), n: Int = 3) = Engine(Rules(rules), List(n) { Pl(it + 1, "O${it + 1}", it, it) }, Random(3)).apply { begin(); turn = 0 }
+    private fun Engine.go(a: String) = act(waiting()!!, mapOf("a" to a, "step" to step))
+    private fun Engine.dice(a: Int, b: Int) { fixedDice = { a to b } }
+
+    @Test fun satinAlmaKiraVeGrup() {
+        val g = engine(); g.dice(1, 2); g.go("roll"); assertEquals(Engine.Phase.BUY, g.phase); g.go("buy"); assertEquals(1440, g.p(1).cash); g.go("end")
+        g.dice(1, 2); g.go("roll"); assertEquals(1500 - 4, g.p(2).cash); assertEquals(1444, g.p(1).cash); g.go("end")
+        g.owner[1] = 1; assertEquals(8, g.rent(3)); assertEquals(null, g.act(1, mapOf("a" to "build", "p" to 1))); assertTrue(g.act(1, mapOf("a" to "build", "p" to 1)) != null)
+        assertEquals(null, g.act(1, mapOf("a" to "build", "p" to 3))); assertEquals(20, g.rent(3))
+    }
+
+    @Test fun ucCiftZindan() { val g = engine(); g.pots(); g.dice(2, 2); g.go("roll"); g.skip(); g.dice(3, 3); g.go("roll"); g.skip(); g.dice(1, 1); g.go("roll"); assertEquals(1, g.p(1).jail); assertEquals(JAIL_POS, g.p(1).pos); assertEquals(Engine.Phase.END, g.phase) }
+    private fun Engine.pots() { for (i in 0 until 40) if (Board.squares[i].ownable) owner[i] = 1 }
+    private fun Engine.skip() { while (phase == Engine.Phase.CARD) go("ok") }
+
+    @Test fun zindandanCikis() {
+        val g = engine(); g.pots(); g.p(1).jail = 1; g.p(1).pos = 10
+        g.dice(1, 2); g.go("roll"); assertEquals(2, g.p(1).jail); g.go("end"); g.turn = 0; g.go("roll"); g.go("end"); g.turn = 0; g.go("roll")
+        assertEquals(0, g.p(1).jail); assertEquals(13, g.p(1).pos); assertEquals(1450, g.p(1).cash)
+    }
+
+    @Test fun ikiTeklifVeKarsiTeklif() {
+        val g = engine(); g.owner[39] = 1; g.owner[37] = 2
+        assertEquals(null, g.act(1, mapOf("a" to "offer", "to" to 2, "gc" to 300, "wp" to listOf(37)))); val id = g.offers[0].id
+        assertEquals(null, g.act(2, mapOf("a" to "offer", "to" to 1, "re" to id, "gp" to listOf(37), "wc" to 400))); assertEquals(1, g.offers.size)
+        assertEquals(null, g.act(1, mapOf("a" to "accept", "id" to g.offers[0].id))); assertEquals(1, g.owner[37]); assertEquals(1100, g.p(1).cash); assertEquals(1900, g.p(2).cash)
+    }
+
+    @Test fun iflasMalvarligiAlacakliyaGecer() {
+        val g = engine(); g.owner[39] = 2; g.owner[37] = 2; g.level[39] = 5; g.level[37] = 5; g.owner[1] = 1; g.p(1).cash = 100; g.p(1).pos = 36; g.phase = Engine.Phase.ROLL
+        g.dice(1, 2); g.go("roll"); assertEquals(1, g.waiting()); assertTrue(g.debts.isNotEmpty()); g.act(1, mapOf("a" to "broke")); assertTrue(g.p(1).out); assertEquals(2, g.owner[1]); assertEquals(1600, g.p(2).cash); assertEquals(2, g.current.id)
+    }
+
+    @Test fun kurallarTaninmayanDegeriAlmaz() { val r = Rules(mapOf("startCash" to 7, "salary" to 400, "x" to 1)); assertEquals(1500, r["startCash"]); assertEquals(400, r["salary"]); assertTrue(Rules().classic) }
+
+    @Test fun kameraQrOkur() {
+        val t = "http://192.168.1.35:8770/?s=ABC234&p=4821"; val m = QRCodeWriter().encode(t, BarcodeFormat.QR_CODE, 300, 300)
+        val w = 640; val h = 480; val y = ByteArray(w * h * 3 / 2) { 120 }
+        for (a in 0 until 300) for (b in 0 until 300) y[(a + 90) * w + b + 170] = if (m[b, a]) 30 else 210.toByte()
+        assertEquals(t, QrReader.read(y, w, h))
+        // Telefon yan tutulunca kamera karesi döner
+        val z = ByteArray(w * h * 3 / 2) { 120 }; for (a in 0 until 300) for (b in 0 until 300) z[(a + 90) * w + b + 170] = if (m[a, 299 - b]) 30 else 210.toByte()
+        assertEquals(t, QrReader.read(z, w, h))
+    }
+}

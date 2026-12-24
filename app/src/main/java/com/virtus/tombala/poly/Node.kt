@@ -27,7 +27,8 @@ class Node(
     private val targets: () -> List<InetAddress> = { broadcasts() }, private val selfAddress: () -> String? = { lanAddress() },
     /** Bu cihazın kendi ağı ayakta mı? Değilse yürüten cihaz kaybolmuş sayılmaz. */
     private val netOk: () -> Boolean = { true },
-    private val onSnap: (Obj) -> Unit = {}, private val onGone: (String) -> Unit = {},
+    /** Yürütülen ya da izlenen her oturumun son hâli; telefon bildirimleri bundan çıkar. */
+    private val onSnap: (String) -> Unit = {}, private val onGone: (String) -> Unit = {},
 ) {
     private class Copy(@Volatile var json: String, @Volatile var url: String, @Volatile var rank: Int = 0) { val room get() = Json.obj(json) }
 
@@ -64,12 +65,15 @@ class Node(
 
     private fun loop(name: String, ms: Long, f: () -> Unit) = thread(isDaemon = true, name = name) { while (!stop) { runCatching { f(); Thread.sleep(ms) }.onFailure { it.printStackTrace(); runCatching { Thread.sleep(ms) } } } }
 
+    /** Şu an oynayan biri var mı ya da başka cihazdaki oyun izleniyor mu? Varsa arka planda da açık kalınır. */
+    val busy get() = follows.isNotEmpty() || rooms.values.any { synchronized(it.lock) { it.onlineCount } > 0 }
+
     fun close() { stop = true; follows.values.forEach { it.stop() }; server.close(); find?.close(); flush(); rooms.values.forEach { r -> synchronized(r.lock) { r.conns.forEach { it.ws?.close() } } } }
 
     // Kayıt
 
     private fun load(m: Obj) = Room.load(m, now, ::changed)
-    private fun changed(r: Room) { if (r.closed) { rooms.remove(r.id); bury(r.id); put("oturum-${r.id}.json", null) } else put("oturum-${r.id}.json", Json.write(r.save())) }
+    private fun changed(r: Room) { if (r.closed) { rooms.remove(r.id); bury(r.id); put("oturum-${r.id}.json", null) } else { val t = Json.write(r.save()); put("oturum-${r.id}.json", t); onSnap(t) } }
     private fun put(name: String, text: String?) = synchronized(writer) { writer[name] = text }
     private fun flush() {
         val l = synchronized(writer) { writer.toList().also { writer.clear() } }
@@ -230,7 +234,7 @@ class Node(
             w.loop { t ->
                 val m = Json.obj(t)
                 when (m.s("t")) {
-                    "snap" -> { lost = 0; val room = m.o("room")!!; copies[id].let { k -> keep(id, Json.write(room), url); copies[id]?.rank = m.l("hosts").indexOf(dev).coerceAtLeast(0) }; onSnap(room) }
+                    "snap" -> { lost = 0; val room = m.o("room")!!; val x = Json.write(room); keep(id, x, url); copies[id]?.rank = m.l("hosts").indexOf(dev).coerceAtLeast(0); onSnap(x) }
                     "p" -> lost = 0
                     "closed" -> { done = true; bury(id) }
                     "moved" -> { url = m.s("url"); w.close() }

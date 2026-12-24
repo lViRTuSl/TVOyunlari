@@ -42,14 +42,14 @@ import com.virtus.tombala.engine.Roster
 import kotlin.math.sin
 
 @Composable
-fun App(m: AppModel) {
+fun App(m: AppModel, onExit: () -> Unit) {
     CompositionLocalProvider(LocalTheme provides Themes.byId(m.settings.theme)) {
         VirtualScreen { w, h ->
             var curtain by remember { mutableStateOf(false) }
             // Geçiş sürerken tuşlar yutulur
             Box(Modifier.fillMaxSize().onPreviewKeyEvent { curtain }) {
                 when (m.screen) {
-                    Screen.HOME -> Home(m, w, h, !curtain) { curtain = true; m.startSound() }
+                    Screen.HOME -> Home(m, w, h, !curtain, onExit) { curtain = true; m.startSound() }
                     Screen.ROSTER -> RosterScreen(m, w, h)
                     Screen.GAME -> GameScreen(m, w, h)
                 }
@@ -74,7 +74,7 @@ fun rememberFocus(vararg keys: Any?): FocusRequester {
 }
 
 @Composable
-private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> Unit) {
+private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onExit: () -> Unit, onStart: () -> Unit) {
     var settings by remember { mutableStateOf(false) }
     var looks by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
@@ -86,7 +86,6 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
     var exit by remember { mutableStateOf(false) }
     val update = if (settings || exit) null else m.updater.state
     val first = rememberFocus(settings, exit, update == null)
-    val activity = LocalContext.current as? android.app.Activity
     BackHandler { exit = !exit }
     val t = LocalTheme.current
     Backdrop(clock, m.concept.home)
@@ -111,7 +110,7 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
     }
     if (settings) SettingsPanel(m) { settings = false }
     if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
-    if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity?.finish() }
+    if (exit) ExitQuestion("Oyun seçimine dönülecek.", "Hayır, kal", first, { exit = false }) { exit = false; onExit() }
 }
 
 @Composable

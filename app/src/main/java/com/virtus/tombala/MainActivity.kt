@@ -8,7 +8,7 @@ import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.virtus.tombala.ui.App
+import com.virtus.tombala.ui.Root
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         }
         val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo") else null
         if (savedInstanceState == null && demo == null) model.updater.check()
-        setContent { if (demo != null) com.virtus.tombala.ui.Demo(demo) else App(model) }
+        setContent { if (demo != null) com.virtus.tombala.ui.Demo(demo) else Root(model) }
     }
 
     override fun onStop() { super.onStop(); model.onStop() }
