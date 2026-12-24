@@ -28,6 +28,8 @@ if [ "$2" = 3 ]; then
   k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 2.5; ses baslangic; s baslangic; sleep 27; ses bekleme; s bekleme
   for i in $(seq 1 22); do k DPAD_CENTER; sleep 2.6; ses "cekilis $i"; sleep 2; [ $((i%2)) = 0 ] && s cekilis$i; done
   k BACK; sleep 1; ses cikis; s cikis; k DPAD_RIGHT DPAD_CENTER; sleep 2; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 3; s temalar
+  k DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_CENTER; sleep 2; s temalar2; k BACK; sleep 2; k DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_CENTER; sleep 3; s noel_oyun
+  for i in 1 2 3 4 5; do k DPAD_CENTER; sleep 3.4; ses "noel $i"; sleep 2.5; s noel$i; done
   adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in|MediaPlayer.*rror" | head -20 >> $O/log.txt; exit 0
 fi
 adb install /tmp/apk/eski.apk; adb logcat -c; ac
