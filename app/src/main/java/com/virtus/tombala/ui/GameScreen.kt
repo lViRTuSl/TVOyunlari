@@ -1,5 +1,6 @@
 package com.virtus.tombala.ui
 
+import android.graphics.Paint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -47,6 +50,8 @@ import com.virtus.tombala.engine.Game
 import com.virtus.tombala.engine.Goal
 import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.engine.Roster
+import com.virtus.tombala.engine.standings
+import com.virtus.tombala.namesText
 import com.virtus.tombala.scene.Concept
 import com.virtus.tombala.scene.HeatEffect
 import com.virtus.tombala.scene.StageState
@@ -65,7 +70,11 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
     var menu by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(false) }
     val partyOn = m.party != null
-    val main = rememberFocus(menu, auto, partyOn, m.results)
+    // Çıkış sorusu; değeri, soru açılmadan önce otomatik çekilişin sürüp sürmediği
+    var exit by remember { mutableStateOf<Boolean?>(null) }
+    val asked = exit != null && !partyOn
+    val main = rememberFocus(menu, auto, asked, partyOn, m.results)
+    fun stay() { if (exit == true && !m.running) m.mainButton(); exit = null }
     LaunchedEffect(m.results) { if (m.results) { menu = false; auto = false } }
     // Çekiliş saati: top kartlara konduktan sonra kısa bir an daha işler, sonra kare istemeyi bırakır.
     val anim = m.anim
@@ -75,11 +84,10 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
 
     BackHandler {
         when {
-            partyOn -> m.skipParty()
-            m.results -> m.go(Screen.HOME)
+            exit != null -> stay()
             menu -> menu = false
             auto -> auto = false
-            else -> { m.pause(); menu = true }
+            else -> { exit = m.running; m.pause(); if (partyOn) m.skipParty() }
         }
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
@@ -89,15 +97,19 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         else false
     }) {
         GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h) {
-            Controls(m.settings.interval, m.running, main, !menu && !auto && !m.results, partyOn, m::mainButton, { if (!menu) auto = true }) { m.pause(); menu = true }
+            Controls(m.settings.interval, m.running, main, !menu && !auto && !asked && !m.results, partyOn, m::mainButton, { if (!menu && !asked) auto = true }) { m.pause(); menu = true }
         }
         m.party?.let { p ->
             val pc = rememberClock(p.id)
             m.concept.party.Show(p, { pc.longValue }, w, h)
         }
-        if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster) { m.go(Screen.HOME) }
+        if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster, !asked) { m.go(Screen.HOME) }
         if (auto && !partyOn && !m.results) AutoOptions(m.settings.interval, main) { auto = false; m.setInterval(it) }
         if (menu && !partyOn && !m.results) GameMenu(main, { menu = false; if (m.settings.auto) m.mainButton() }, { menu = false; m.replay() }, { m.openRoster() }, { m.go(Screen.HOME) })
+        if (asked) ExitQuestion(
+            if (m.results) "Ana ekrana dönülecek." else "Oyun saklanır, ana ekrandan kaldığın yerden sürer.",
+            if (m.results) "Hayır, kal" else "Hayır, oyunda kal", main, ::stay,
+        ) { exit = null; m.go(Screen.HOME) }
     }
 }
 
@@ -306,41 +318,92 @@ private fun NumberBoard(g: Game, cols: Int, modifier: Modifier) {
     })
 }
 
+private val MEDALS = listOf(Color(0xFFFFC93C), Color(0xFFCBD5E1), Color(0xFFD08A55))
+
+/** Kurdeleli madalya. */
+private fun DrawScope.medal(pens: Pens, rank: Int, c: Offset, r: Float) {
+    val col = MEDALS[rank - 1]
+    for (s in listOf(-1f, 1f)) drawLine(if (s < 0) Color(0xFFE5484D) else Color(0xFF3B82F6), Offset(c.x + s * r * 0.62f, c.y - r * 1.55f), Offset(c.x + s * r * 0.12f, c.y - r * 0.5f), r * 0.42f)
+    drawCircle(Color.Black.copy(alpha = 0.3f), r, Offset(c.x + r * 0.06f, c.y + r * 0.1f))
+    drawCircle(Brush.radialGradient(listOf(col.lighter(0.45f), col), Offset(c.x - r * 0.35f, c.y - r * 0.4f), r * 1.5f), r, c)
+    drawCircle(col.darker(0.28f), r * 0.80f, c, style = Stroke(r * 0.08f))
+    pens.bold.draw(this, "$rank", c.x, c.y, r * 1.15f, PAPER_INK)
+}
+
+/** Oyun sonu: tebrik, ilk üç madalyayla kürsüde, kalanlar altta iki sütunda. */
 @Composable
-fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?, onReplay: () -> Unit, onRoster: () -> Unit, onHome: () -> Unit) {
+fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?, onReplay: () -> Unit, onRoster: () -> Unit, active: Boolean = true, onHome: () -> Unit) {
     val t = LocalTheme.current; val pens = LocalPens.current
     val clock = rememberClock(Unit)
+    val rise = remember { derivedStateOf { minOf(clock.longValue, 1800L) } }
+    val all = remember(g) { g.standings() }
+    val rest = remember(all) { all.filter { it.rank > 3 } }
+    fun cinko(i: Int) = listOf(Goal.CINKO1 to "1. çinko", Goal.CINKO2 to "2. çinko").filter { (goal, _) -> g.award(goal)?.winners?.contains(i) == true }.map { it.second }
+    val rows = (rest.size + 1) / 2; val rowH = minOf(66f, 500f / maxOf(rows, 1))
+    val listY = h - 130f - rows * rowH; val base = listY - 58f
     Box(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxSize().drawBehind {
-            val d = density
-            drawRect(t.bgBottom.darker(0.2f).copy(alpha = 0.93f))
+            val d = density; val ms = clock.longValue
+            drawRect(t.bgBottom.darker(0.2f).copy(alpha = 0.95f))
             drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
-            val ms = clock.longValue
-            confetti(ms, 90, w, h, burst = false)
-            pens.bold.draw(this, "Oyun bitti", w / 2, 100f, 104f, t.gold)
-            // Kürsü
-            val full = g.awards.filter { it.goal == Goal.FULL }.flatMap { a -> a.winners.map { a.place to it } }
-            val order = listOf(1, 0, 2)
-            val pw = 400f; val base = h - 330f
-            order.forEachIndexed { col, k ->
-                val (place, i) = full.getOrNull(k) ?: return@forEachIndexed
-                val p = roster.players[i]; val c = PLAYER_COLORS[p.color]
-                val tall = (when (place) { 1 -> 330f; 2 -> 240f; else -> 170f }) * ease((ms - 200 - k * 180) / 700f)
-                val a = Area(w / 2 + (col - 1) * (pw + 18f) - pw / 2, base - tall, pw, tall)
-                drawRoundRect(Brush.verticalGradient(listOf(c.lighter(0.15f), c.darker(0.35f)), a.y, a.bottom), Offset(a.x, a.y), Size(a.w, a.h), CornerRadius(26f))
-                if (tall > 120) pens.bold.draw(this, "$place", a.cx, a.y + tall * 0.5f, 130f, c.ink)
-                pens.bold.draw(this, roster.label(i), a.cx, a.y - 42f, 62f, t.text, pw - 10f)
-                if (place == 1) star(Offset(a.cx, a.y - 128f), 52f, t.gold, sin(ms / 300f) * 14f)
-            }
-            if (full.size > 3) pens.medium.draw(this, "Ödülü paylaşanlar: " + full.drop(3).joinToString { (pl, i) -> "$pl. ${roster.label(i)}" }, w / 2, base + 26f, 34f, t.text, w * 0.8f)
-            val cinko = listOf(Goal.CINKO1 to "1. çinko", Goal.CINKO2 to "2. çinko").mapNotNull { (goal, s) -> g.award(goal)?.let { a -> "$s: " + a.winners.joinToString { roster.label(it) } } }
-            pens.medium.draw(this, (cinko + "${g.drawnCount} sayı çekildi").joinToString("     "), w / 2, base + 84f, 40f, t.textDim, w * 0.9f)
+            confetti(ms, 70, w, h, burst = false)
+            if (ms < 6000) confetti(ms - 900, 130, w, h, burst = true)
             drawContext.canvas.restore()
         })
-        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 70.dp), Arrangement.spacedBy(28.dp)) {
-            TvButton("Yeniden oyna", onReplay, Modifier.width(460.dp), true, height = 100.dp, size = 46f, requester = focus)
-            TvButton("Oyuncuları değiştir", onRoster, height = 100.dp, size = 40f)
-            TvButton("Ana ekran", onHome, height = 100.dp, size = 40f)
+        Spacer(Modifier.fillMaxSize().drawBehind {
+            val d = density; val ms = rise.value
+            drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
+            val first = all.filter { it.rank == 1 }.map { roster.label(it.card) }
+            pens.bold.draw(this, "Tebrikler ${namesText(first)}!", w / 2, 64f, 84f * outBack(ms / 600f), t.gold, w - 200f)
+            // Kürsü: ortada altın, solda gümüş, sağda bronz. Sırayı paylaşanlar aynı basamağa çıkar.
+            val pw = minOf(520f, (w - 160f) / 3); val top = 118f
+            for (rank in 1..3) {
+                val who = all.filter { it.rank == rank }; if (who.isEmpty()) continue
+                val grow = ease((ms - (3 - rank) * 280) / 700f)
+                val tall = minOf(340f, (base - top) * 0.5f) * (when (rank) { 1 -> 1f; 2 -> 0.78f; else -> 0.6f })
+                val a = Area(w / 2 + (when (rank) { 1 -> 0; 2 -> -1; else -> 1 }) * (pw + 18f) - pw / 2, base - tall * grow, pw, tall * grow)
+                drawRoundRect(Brush.verticalGradient(listOf(MEDALS[rank - 1].copy(alpha = 0.55f), MEDALS[rank - 1].copy(alpha = 0.12f)), a.y, base), Offset(a.x, a.y), Size(a.w, a.h), CornerRadius(26f))
+                roundLine(a, 26f, MEDALS[rank - 1], 4f)
+                if (grow < 0.6f) continue
+                medal(pens, rank, Offset(a.cx, a.y + a.h * 0.58f), tall * 0.36f)
+                val info = if (who.size == 1) listOf(who[0].award?.let { "${it.drawIndex + 1}. sayıda bitirdi" } ?: "${who[0].left} sayı kaldı") + cinko(who[0].card)
+                    else listOf(who[0].award?.let { "${it.drawIndex + 1}. sayıda bitirdiler" } ?: "${who[0].left} sayı kaldı") + who.flatMap { s -> cinko(s.card).map { "$it ${roster.label(s.card)}" } }
+                pens.medium.draw(this, info.joinToString(" · "), a.cx, a.y - 24f, 32f, t.text, pw - 10f)
+                val cols = if (who.size == 1) 1 else 2; val lines = (who.size + cols - 1) / cols
+                val ph = minOf(74f, (a.y - 46f - top) / lines); val cw = pw / cols
+                who.forEachIndexed { k, s ->
+                    val r = k / cols; val inRow = if (r == lines - 1) who.size - r * cols else cols
+                    val c = PLAYER_COLORS[roster.players[s.card].color]
+                    val p = Area(a.cx - inRow * cw / 2 + (k % cols) * cw, a.y - 46f - (lines - r) * ph, cw, ph).inset(3f)
+                    round(p, p.h * 0.4f, c); roundLine(p, p.h * 0.4f, PAPER_INK.copy(alpha = 0.5f), 2f)
+                    pens.bold.draw(this, roster.label(s.card), p.cx, p.cy, p.h * 0.72f, c.ink, p.w - 28f)
+                }
+            }
+            drawContext.canvas.restore()
+        })
+        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = ease((rise.value - 900) / 700f) }.drawBehind {
+            val d = density
+            drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
+            val filled = all.filter { it.rank in 2..3 && it.award == null }.map { it.rank }.distinct()
+            val note = if (filled.isEmpty()) "" else "     ${filled.joinToString(" ve ") { "$it." }} sıra kartında en az sayı kalana göre"
+            pens.medium.draw(this, "${g.drawnCount} sayı çekildi$note", w / 2, listY - 27f, 34f, t.textDim, w * 0.9f)
+            val cw = (w - 120f - 30f) / 2
+            rest.forEachIndexed { k, s ->
+                val a = Area(60f + (k / rows) * (cw + 30f), listY + (k % rows) * rowH, cw, rowH).inset(3f)
+                val c = PLAYER_COLORS[roster.players[s.card].color]; val fs = a.h * 0.68f
+                round(a, a.h * 0.3f, t.panel); roundLine(a, a.h * 0.3f, t.panelLine, 2f)
+                pens.bold.draw(this, "${s.rank}.", a.x + 78f, a.cy, fs, t.textDim, 0f, Paint.Align.RIGHT)
+                drawCircle(c, a.h * 0.26f, Offset(a.x + 112f, a.cy))
+                pens.bold.draw(this, roster.label(s.card), a.x + 144f, a.cy, fs, t.text, cw * 0.40f, Paint.Align.LEFT)
+                pens.medium.draw(this, cinko(s.card).joinToString(" · "), a.right - 250f, a.cy, fs * 0.84f, t.gold, cw * 0.28f, Paint.Align.RIGHT)
+                pens.medium.draw(this, "${s.left} sayı kaldı", a.right - 24f, a.cy, fs * 0.9f, t.text, 220f, Paint.Align.RIGHT)
+            }
+            drawContext.canvas.restore()
+        })
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), Arrangement.spacedBy(28.dp)) {
+            TvButton("Yeni oyun", onReplay, Modifier.width(460.dp), true, active = active, height = 84.dp, size = 42f, requester = focus)
+            TvButton("Oyuncuları değiştir", onRoster, active = active, height = 84.dp, size = 38f)
+            TvButton("Ana ekran", onHome, active = active, height = 84.dp, size = 38f)
         }
     }
 }

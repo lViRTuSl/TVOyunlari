@@ -96,3 +96,14 @@ class Game private constructor(
         }
     }
 }
+
+/** Oyun sonu sırası. [left]: kartı tamamlamaya kalan sayı. [award]: tombala (bingo) yaptıysa ödülü. */
+data class Standing(val rank: Int, val card: Int, val left: Int, val award: Award?)
+
+/** Önce tamamlayanlar, sonra kalan sayısı az olan. Eşit durumdakiler aynı sırayı paylaşır. */
+fun Game.standings(): List<Standing> {
+    val won = awards.filter { it.goal == Goal.FULL }.flatMap { a -> a.winners.map { Standing(a.place, it, 0, a) } }
+    fun left(c: Card) = if (mode == Mode.BINGO) c.missingPerLine(drawn).min() else c.missingTotal(drawn)
+    val rest = (cards.indices - won.map { it.card }.toSet()).map { it to left(cards[it]) }.sortedBy { it.second }
+    return won + rest.map { (i, l) -> Standing(won.size + 1 + rest.count { it.second < l }, i, l, null) }
+}

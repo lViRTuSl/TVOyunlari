@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -81,7 +82,10 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
     if (stats) { StatsScreen(m, w, h) { stats = false }; return }
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
-    val first = rememberFocus(settings)
+    var exit by remember { mutableStateOf(false) }
+    val first = rememberFocus(settings, exit)
+    val activity = LocalContext.current as? android.app.Activity
+    BackHandler { exit = !exit }
     val t = LocalTheme.current
     Backdrop(clock, m.concept.home)
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -90,20 +94,21 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> 
         Spacer(Modifier.height(40.dp))
         val b = Modifier.width(942.dp)
         if (m.canResume) {
-            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings, height = 96.dp, size = 42f, requester = first)
+            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings && !exit, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
         }
-        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
-        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings, height = 96.dp, size = 42f)
+        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings && !exit, height = 96.dp, size = 42f)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
-            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
-            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
+            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
+            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
+            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings && !exit, height = 96.dp, size = 42f)
         }
     }
     if (settings) SettingsPanel(m) { settings = false }
+    if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity?.finish() }
 }
 
 @Composable
@@ -137,6 +142,16 @@ fun Dialog(title: String, width: Float = 900f, content: @Composable () -> Unit) 
 }
 
 fun intervalText(s: Int) = if (s == 0) "Elle, her basışta bir sayı" else "Otomatik, $s saniyede bir"
+
+/** Geri tuşunun sorusu. Güvenli cevap seçili gelir; ikinci bir Geri de kalmak demektir. */
+@Composable
+fun ExitQuestion(text: String, stay: String, focus: FocusRequester, onStay: () -> Unit, onExit: () -> Unit) = Dialog("Çıkmak istiyor musunuz?", 1150f) {
+    Label(text, 38f, LocalTheme.current.textDim, Modifier.padding(bottom = 36.dp), bold = false)
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        TvButton(stay, onStay, Modifier.width(520.dp), true, height = 96.dp, size = 42f, requester = focus)
+        TvButton("Evet, çık", onExit, Modifier.width(360.dp), height = 96.dp, size = 40f)
+    }
+}
 
 @Composable
 fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
@@ -172,12 +187,14 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     var sure by remember { mutableStateOf(false) }
     val roster = m.roster
     val asking = m.asking && editing == null && menu == null && !sure
-    val free = editing == null && menu == null && !sure && !asking
+    var exit by remember { mutableStateOf(false) }
+    val free = editing == null && menu == null && !sure && !asking && !exit
     val addFocus = rememberFocus(free)
-    BackHandler(free) { m.go(Screen.HOME) }
+    BackHandler(free || exit) { exit = !exit }
     fun add() { m.addPlayer()?.let { editing = it to true } }
     RosterView(roster, w, h, active = free, addFocus = addFocus, onAdd = ::add,
         onTile = { menu = it }, onStart = { sure = true }, onClear = m::clearRoster, onMode = m::switchMode, onHome = { m.go(Screen.HOME) })
+    if (exit) ExitQuestion("Oyuncu listesi saklanır.", "Hayır, kal", rememberFocus(Unit), { exit = false }) { m.go(Screen.HOME) }
     if (asking) {
         // Geri tuşu soruyu kapatır; isim değiştirmek ya da çıkarmak için kartlar seçilebilir olur
         BackHandler { m.ask(false) }

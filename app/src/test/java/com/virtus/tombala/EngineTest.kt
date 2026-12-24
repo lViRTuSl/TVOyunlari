@@ -167,4 +167,15 @@ class EngineTest {
             assertEquals(if (full[0].winners.size == 4) listOf(1) else listOf(1, 3), full.map { it.place })
         }
     }
+
+    @Test fun standingsListEveryoneOnce() {
+        for (mode in Mode.entries) for (n in listOf(2, 5, 20)) for (first in listOf(true, false)) {
+            var g = Game.start(Rules(mode, first), CardFactory.create(mode, n, rnd), rnd); while (!g.finished) g = g.draw().first
+            val s = g.standings()
+            assertEquals((0 until n).toList(), s.map { it.card }.sorted())
+            assertEquals(s.map { it.rank }.sorted(), s.map { it.rank })
+            for (x in s) if (x.award != null) assertEquals(g.placeOf(x.card), x.rank) else assertTrue(x.left > 0)
+            for ((a, b) in s.filter { it.award == null }.zipWithNext()) assertTrue(a.left < b.left && a.rank < b.rank || a.left == b.left && a.rank == b.rank)
+        }
+    }
 }

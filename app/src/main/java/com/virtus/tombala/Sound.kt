@@ -63,6 +63,8 @@ class SoundBox(context: Context) {
         },
     )
 
+    fun congratulate(names: String) = say("Tebrikler $names!")
+
     fun hush() { tts?.stop(); pool.autoPause() }
     fun release() { tts?.shutdown(); pool.release() }
 }

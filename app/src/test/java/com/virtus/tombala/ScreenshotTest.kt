@@ -137,10 +137,16 @@ class ScreenshotTest {
     }
     @Test fun tiedResults() = shot("esit_sonuc", 1600) { w, h ->
         val (r, g0) = tied(8); var g = g0; while (!g.finished) g = g.draw().first
-        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, {})
+        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}) {}
     }
-    @Test fun results() = shot("sonuc", 1600) { w, h ->
-        val r = roster(10); var g = Game.start(Rules(), r.players.map { it.card }, Random(9)); while (!g.finished) g = g.draw().first
-        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}, {})
+    private fun ended(name: String, n: Int, mode: Mode = Mode.TOMBALA, first: Boolean = false, theme: GameTheme = Themes.NEON) = shot(name, 2600, theme) { w, h ->
+        val r = roster(n, mode = mode); var g = Game.start(Rules(mode, first), r.players.map { it.card }, Random(9)); while (!g.finished) g = g.draw().first
+        Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}) {}
     }
+    @Test fun results20() = ended("sonuc20", 20)
+    @Test fun results5() = ended("sonuc5", 5)
+    @Test fun results2() = ended("sonuc2", 2)
+    @Test fun resultsFirst() = ended("sonuc12_ilk", 12, first = true, theme = Themes.CANDY)
+    @Test fun resultsBingo() = ended("sonuc_bingo", 9, Mode.BINGO, theme = Themes.XMAS)
+    @Test fun exitQuestion() = shot("cikis") { _, _ -> Backdrop(); ExitQuestion("Oyun saklanır, ana ekrandan kaldığın yerden sürer.", "Hayır, oyunda kal", rememberFocus(), {}) {} }
 }

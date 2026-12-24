@@ -31,7 +31,8 @@ class FlowTest {
         assertEquals(Screen.GAME, m.screen); assertNull(m.addPlayer())
         m.onStop()
 
-        // Yarım oyun varken ana ekran devam etmeyi önerir, "Oyunu başlat" kadroyu koruyup sormaya devam eder
+        // Oyundayken kapanan uygulama doğrudan oyunda açılır; kendisi çıktıysa ana ekran devam etmeyi önerir
+        AppModel(app).let { assertEquals(Screen.GAME, it.screen); assertEquals("Ayşe", it.roster.label(0)); assertTrue(it.roster.locked); it.go(Screen.HOME) }
         val again = AppModel(app)
         assertEquals(Screen.HOME, again.screen); assertTrue(again.canResume)
         again.newGame()
@@ -58,5 +59,25 @@ class FlowTest {
         m.mainButton(); wait(9); assertEquals(paused + 1, drawn())
         m.setInterval(20); m.onStop()
         assertEquals(20, AppModel(app).settings.interval)
+    }
+
+    @Test fun reopensWhereItWasLeft() {
+        fun wait(sec: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(sec))
+        val m = AppModel(app); m.newGame(); m.rename(m.addPlayer()!!, "Ayşe")
+        AppModel(app).let { assertEquals(Screen.ROSTER, it.screen); assertTrue(it.asking); assertEquals("Ayşe", it.roster.label(0)) }
+        repeat(4) { m.addPlayer() }; m.startGame()
+        repeat(5) { m.mainButton(); wait(30) }
+        m.mainButton(); wait(1); m.onStop() // top havadayken Ana ekran tuşu
+        wait(60); assertEquals(5, m.game!!.drawnCount)
+        val back = AppModel(app)
+        assertEquals(m.game!!.order, back.game!!.order); assertEquals(5, back.game!!.drawnCount)
+        assertEquals(m.roster, back.roster); assertFalse(back.running)
+        wait(60); assertEquals(5, back.game!!.drawnCount)
+
+        // Biten oyunun sonuç ekranı da geri gelir, istatistik ikinci kez yazılmaz
+        while (!back.results) { back.mainButton(); wait(30) }
+        val end = AppModel(app)
+        assertTrue(end.results); assertEquals(Screen.GAME, end.screen); assertEquals(back.game!!.awards, end.game!!.awards)
+        assertEquals(5, end.stats.sumOf { it.games }); assertFalse(end.canResume)
     }
 }

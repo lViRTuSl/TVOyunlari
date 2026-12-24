@@ -81,22 +81,25 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // Kadro
 
-    fun go(s: Screen) { onStop(); screen = s }
+    fun go(s: Screen) { onStop(); show(s) }
+
+    /** Açık ekran da saklanır: uygulama kapatılsa bile bir sonraki açılış kaldığı yerden sürer. */
+    private fun show(s: Screen) { screen = s; store.place(s, asking) }
 
     /** "Oyunu başlat"tan sonra gelen "eklemek istiyor musun?" döngüsü. */
     var asking by mutableStateOf(false); private set
     /** Kadro önceki oyundan geldi, henüz dokunulmadı. */
     var restored by mutableStateOf(false); private set
-    fun ask(on: Boolean) { asking = on }
+    fun ask(on: Boolean) { asking = on; store.place(screen, on) }
 
     /** Yeni oyun: kadro durur, sırayla yeni oyuncu sorulur. */
-    fun newGame() { openRoster(); asking = true; restored = roster.players.isNotEmpty() }
+    fun newGame() { openRoster(); ask(true); restored = roster.players.isNotEmpty() }
 
     fun openRoster() {
         asking = false; restored = false
         // Her el yeni kartlarla. Süren oyun, yeni oyun başlatılana kadar kayıtta kalır.
         onStop(); roster = roster.redeal(random)
-        screen = Screen.ROSTER
+        store.save(roster); show(Screen.ROSTER)
     }
 
     /** Sıradaki oyuncuyu ekler ve kimliğini verir. */
@@ -134,7 +137,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun begin(g: Game) {
         halt()
-        game = g; anim = null; party = null; results = false; busy = false; screen = Screen.GAME
+        game = g; anim = null; party = null; results = false; busy = false; show(Screen.GAME)
         store.save(g)
         running = false
         sound?.play(Fx.START)
@@ -200,7 +203,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun startSound() { sound?.play(Fx.SPIN) }
     fun preview(fx: Fx) { sound?.play(fx) }
 
+    init {
+        val g = game
+        if (store.place() == Screen.GAME && g != null) {
+            store.restoreRoster()?.let { roster = it.lock() }
+            results = g.finished; screen = Screen.GAME
+        } else if (store.place() == Screen.ROSTER) { asking = store.asking(); screen = Screen.ROSTER }
+    }
+
     override fun onCleared() { sound?.release() }
+
+    private fun congratulate(g: Game) {
+        sound?.play(concept.fullFx)
+        sound?.congratulate(namesText(g.standings().filter { it.rank == 1 }.map { roster.label(it.card) }))
+    }
 
     /** Bir sayı çeker; kutlama hariç geçen süreyi (ms) verir. */
     private suspend fun step(): Long {
@@ -236,7 +252,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             party = null
             delay(250)
         }
-        if (next.finished) { running = false; results = true }
+        if (next.finished) { running = false; results = true; congratulate(next) }
         stepping = false
         return spent
     }
@@ -294,13 +310,17 @@ class Store(context: Context) {
 
     fun save(g: Game?) {
         val e = p.edit()
-        if (g == null || g.finished) e.remove("game").remove("gameRoster")
+        if (g == null) e.remove("game").remove("gameRoster")
         else {
             e.putString("game", JSONObject().put("order", JSONArray(g.order)).put("drawn", g.drawnCount).put("first", g.rules.stopAtFirst).toString())
             if (g.drawnCount == 0) e.putString("gameRoster", p.getString("roster", null))
         }
         e.apply()
     }
+
+    fun place(s: Screen, asking: Boolean) = p.edit().putString("screen", s.name).putBoolean("asking", asking).apply()
+    fun place(): Screen = Screen.entries.firstOrNull { it.name == p.getString("screen", null) } ?: Screen.HOME
+    fun asking() = p.getBoolean("asking", false)
 
     fun game(roster: Roster): Game? = runCatching {
         val o = JSONObject(p.getString("game", null)!!); val a = o.getJSONArray("order")
