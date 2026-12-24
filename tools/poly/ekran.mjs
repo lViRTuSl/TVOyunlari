@@ -9,7 +9,7 @@ async function page(b, opt, path, name) { const c = await b.newContext({ locale:
 const shot = async (p, n) => { await sleep(350); await p.screenshot({ path: `${out}/${n}.png` }) }
 const tap = (p, a, x = '') => p.locator(`[data-a="${a}"]${x}`).first().click({ timeout: 4000 })
 /** Taşan ya da ekrandan çıkan düğme var mı? */
-const fits = async p => p.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('#bar .btn,#tabs button,.top button,.tv3 .btn,.plr,.sq .nm span')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.right > innerWidth + 1 && !e.closest('.pages') || r.bottom > innerHeight + 1) bad.push(e.textContent.slice(0, 20)); if (e.closest('.sq')) { const q = e.closest('.sq').getBoundingClientRect(); if (r.left < q.left - 1.5 || r.right > q.right + 1.5 || r.top < q.top - 1.5 || r.bottom > q.bottom + 1.5) bad.push('kare ' + e.textContent) } } return bad })
+const fits = async p => p.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('#bar .btn,#tabs button,.top button,.tv3 .btn,.plr,.sq .nm')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.right > innerWidth + 1 && !e.closest('.pages') || r.bottom > innerHeight + 1) bad.push(e.textContent.slice(0, 20)); if (e.closest('.sq')) { const q = e.closest('.sq').getBoundingClientRect(); if (r.left < q.left - 1.5 || r.right > q.right + 1.5 || r.top < q.top - 1.5 || r.bottom > q.bottom + 1.5) bad.push('kare ' + e.textContent) } } return bad })
 const iphone = devices['iPhone 14'], pixel = devices['Pixel 7'], tv = { viewport: { width: 1920, height: 1080 } }
 try {
   // 1. Kurulum ve QR ile katılma
