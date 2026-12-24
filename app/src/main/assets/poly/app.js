@@ -233,10 +233,10 @@ function Game() {
   drawBoard(); confetti(v.g && v.g.over)
 }
 let going = 0
-/** Kayma yavaş telefonda yarıda kalırsa kısa süre sonra sayfa yerine oturtulur. */
-function gotoPage(p, now) {
-  page = p; const ps = $('pages'); if (!ps || $('g').dataset.k != 'p') return; const go = behavior => ps.scrollTo({ left: p == 'pl' ? ps.clientWidth : 0, behavior })
-  go(now ? 'auto' : 'smooth'); drawTabs(); if (!now) { going = Date.now() + 480; setTimeout(() => { if (page == p) go('auto') }, 450) }
+/** Düğmeyle geçiş anında olur (kaydırarak geçiş telefonun kendi kaydırmasıdır); yavaş telefonda sayfa yarıda kalmasın diye bir kez daha oturtulur. */
+function gotoPage(p) {
+  page = p; const ps = $('pages'); if (!ps || $('g').dataset.k != 'p') return; const go = () => { ps.scrollLeft = p == 'pl' ? ps.clientWidth : 0 }
+  going = Date.now() + 250; go(); drawTabs(); setTimeout(() => { if (page == p) go() }, 200)
 }
 function Top() {
   const v = V, m = me(); put('top', `${m ? A.piece(m.piece, m.color) : ''}<div class="grow"><div class="b cut">${esc(m ? m.name : v.name)}</div>${m && v.g ? `<div class="cash">${m.cash != null ? tl(m.cash) : ''}</div>` : `<div class="dim sm cut">${esc(v.name)}</div>`}</div>${v.rules.minutes && v.g ? `<span class="dim sm b" data-clock></span>` : ''}<button class="iconb f" data-a="invite" aria-label="QR kod">${A.icon('qr')}</button><button class="iconb f" data-a="menu" aria-label="Menü">${A.icon('menu')}</button>`)
