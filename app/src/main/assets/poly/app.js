@@ -219,13 +219,18 @@ function Game() {
     const pgs = `<div class="pg bd"><div class="boardw" id="bw"><div class="board" id="board"><div id="sqs"></div><div class="ctr" id="ctr"></div><div id="toks"></div><div id="fl"></div></div></div></div>`
     put('app', bd ? `<div class="game" id="g" data-k="b"><div class="pages" id="pages">${pgs}</div></div>` : sp ? `<div class="game split" id="g" data-k="s"><div class="pages grow" id="pages">${pgs}</div><div class="right">${top}<div class="pg pl" id="pl"></div>${bar}</div></div>`
       : `<div class="game" id="g" data-k="p">${top}<div class="pages" id="pages">${pgs}<div class="pg pl" id="pl"></div></div>${bar}<div class="tabs" id="tabs"></div></div>`)
-    const ps = $('pages'); if (key == 'p') { ps.addEventListener('scroll', () => { const p = ps.scrollLeft > ps.clientWidth / 2 ? 'pl' : 'bd'; if (p != page) { page = p; drawTabs() } }, { passive: true }); requestAnimationFrame(() => gotoPage(page, true)) }
+    const ps = $('pages'); if (key == 'p') { ps.addEventListener('scroll', () => { if (Date.now() < going) return; const p = ps.scrollLeft > ps.clientWidth / 2 ? 'pl' : 'bd'; if (p != page) { page = p; drawTabs() } }, { passive: true }); requestAnimationFrame(() => gotoPage(page, true)) }
     geoKey = ''
   }
   if (!bd) { Top(); drawBar(); if (!sp) drawTabs(); put('pl', v.g ? Player() : Lobby()) }
   drawBoard(); confetti(v.g && v.g.over)
 }
-function gotoPage(p, now) { page = p; const ps = $('pages'); if (ps && $('g').dataset.k == 'p') { ps.scrollTo({ left: p == 'pl' ? ps.clientWidth : 0, behavior: now ? 'auto' : 'smooth' }); drawTabs() } }
+let going = 0
+/** Kayma yavaş telefonda yarıda kalırsa kısa süre sonra sayfa yerine oturtulur. */
+function gotoPage(p, now) {
+  page = p; const ps = $('pages'); if (!ps || $('g').dataset.k != 'p') return; const go = behavior => ps.scrollTo({ left: p == 'pl' ? ps.clientWidth : 0, behavior })
+  go(now ? 'auto' : 'smooth'); drawTabs(); if (!now) { going = Date.now() + 480; setTimeout(() => { if (page == p) go('auto') }, 450) }
+}
 function Top() {
   const v = V, m = me(); put('top', `${m ? A.piece(m.piece, m.color) : ''}<div class="grow"><div class="b cut">${esc(m ? m.name : v.name)}</div>${m && v.g ? `<div class="cash">${m.cash != null ? tl(m.cash) : ''}</div>` : `<div class="dim sm cut">${esc(v.name)}</div>`}</div>${v.rules.minutes && v.g ? `<span class="dim sm b" data-clock></span>` : ''}<button class="iconb f" data-a="invite" aria-label="QR kod">${A.icon('qr')}</button><button class="iconb f" data-a="menu" aria-label="Menü">${A.icon('menu')}</button>`)
 }
@@ -322,7 +327,7 @@ const dice = () => `<div class="dice ${rolling ? 'rolling' : ''}">${(rolling ? [
 /** Kısmet ve Muhtarlık kartı: desenli arka yüzden döner, her kartın kendi çizimi vardır. */
 let flipped = ''
 const kart = c => { const k = c.id + ':' + V.g.step, first = flipped != k; flipped = k; return `<div class="kart3 ${c.deck ? 'mu' : 'ki'} ${first ? 'new' : ''}"><div class="kin"><div class="kf"><div class="kt">${c.deck ? 'Muhtarlık' : 'Kısmet'}</div><div class="kp ${Y.card(c.id)}"></div><div class="kx">${esc(c.x)}</div><div class="kn">MultiPoly</div></div><div class="kb"><span>${A.icon(c.deck ? 'local' : 'luck')}</span></div></div></div>` }
-const podium = () => { const r = V.g.rank, o = [r[1], r[0], r[2]].filter(x => x != null); return `<div class="pod">${o.map(id => { const s = seat(id), k = r.indexOf(id); return `<div>${A.piece(s.piece, s.color)}<b>${esc(s.name)}</b>${s.worth ? `<span class="sm gold b">${tl(s.worth)}</span>` : ''}<div class="st" style="height:${[4.6, 3.3, 2.4][k]}em;color:${['#FFCB47', '#D7E3EA', '#E0A070'][k]}">${k + 1}</div></div>` }).join('')}</div>` }
+const podium = () => { const r = V.g.rank, o = [r[1], r[0], r[2]].filter(x => x != null); return `<div class="pod">${o.map(id => { const s = seat(id), k = r.indexOf(id); return `<div>${A.piece(s.piece, s.color)}<b>${esc(s.name)}</b>${s.worth ? `<span class="sm gold b">${tl(s.worth)}</span>` : ''}<div class="st" style="height:${[4.6, 3.3, 2.4][k]}em;background:linear-gradient(${['#FFE08A,#E0A020', '#F2F7FA,#9DB2C0', '#F0BE95,#B06A38'][k]})">${k + 1}</div></div>` }).join('')}</div>` }
 function drawCtr() {
   if (!$('ctr') || !V) return; const v = V, g = v.g, bd = role == 'board', bub = joke ? `<div class="bub">${esc(joke)}</div>` : ''
   const lgo = '<div class="lgo">Multi<i>Poly</i></div>', mid = !g ? '' : g.over ? podium() : g.card && !rolling ? kart(g.card) : dice()
@@ -330,7 +335,7 @@ function drawCtr() {
   const t = todo(), menu = `<div class="row wrap" style="justify-content:center">${t.b || ''}${B('menu', A.icon('menu') + 'Menü', 's')}</div>`
   const inv = `<div class="col" style="gap:.35em"><div class="qrbox" style="width:min(100%,11.5em);margin:0 auto">${QR.svg(link())}</div><div class="mid sm">Okut ve katıl. Şifre <b class="gold" style="letter-spacing:.12em">${v.pin}</b></div></div>`
   if (!g) return put('ctr', `${A.skyline()}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div><div class="mid">Şifre <span class="pinline">${v.pin}</span></div></div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
-  put('ctr', `${A.skyline(!g.over)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
+  put('ctr', `${A.skyline(1)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
 }
 const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(a.sq)}"></div><h3>${A.icon('gavel')}Açık artırma</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
 function tickers() {
