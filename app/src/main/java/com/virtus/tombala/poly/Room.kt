@@ -139,9 +139,9 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     fun close() { closed = true; send { "{\"t\":\"closed\"}" }; conns.forEach { it.ws?.finish() }; conns.clear(); changed(this) }
 
     /** Oyun başka cihaza geçti: bağlı herkes yeni adrese yönlendirilir. */
-    fun moved(url: String) = synchronized(lock) { closed = true; send { Json.write(mapOf("t" to "moved", "url" to url)) }; conns.forEach { it.ws?.finish() }; conns.clear() }
+    fun moved(url: String): Unit = synchronized(lock) { closed = true; send { Json.write(mapOf("t" to "moved", "url" to url)) }; conns.forEach { it.ws?.finish() }; conns.clear() }
 
-    fun drop(c: Conn) = synchronized(lock) {
+    fun drop(c: Conn): Unit = synchronized(lock) {
         if (!conns.remove(c)) return
         val s = seatOf(c.dev)
         if (c.role == "play" && c.seen && s != null && !online(s) && playing) note("gone", "${s.name} bağlantısı koptu, yeri duruyor")

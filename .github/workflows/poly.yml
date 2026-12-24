@@ -19,7 +19,7 @@ jobs:
       - name: Kur
         run: |
           kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
-          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.56.1 && npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && sudo apt-get install -y -qq zbar-tools >/dev/null
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && npx playwright install --with-deps chromium webkit 2>&1 | tail -3 ; sudo apt-get install -y -qq zbar-tools >/dev/null
           wait
       - name: Dene
         run: |
