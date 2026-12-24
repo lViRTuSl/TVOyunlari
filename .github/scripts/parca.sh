@@ -1,12 +1,12 @@
 #!/bin/bash
-# Menüleri tek tek açar; sanal cihazı kapatan adımı bulmak için.
-O=/tmp/o/tv; mkdir -p $O; P=com.virtus.tombala
-adb install -r /tmp/apk/app-release.apk; adb logcat -c
-k(){ for c in "$@"; do timeout 20 adb shell input keyevent $c; sleep 0.6; done; }
-s(){ timeout 40 adb exec-out screencap -p > $O/$1.png; echo "$1 $(adb get-state 2>&1) $(ps -eo rss=,comm= | grep qemu | tr '\n' ' ')" | tee -a $O/log.txt; }
-adb shell am start -W -n $P/.MainActivity; sleep 4; s 1acilis
-k DPAD_DOWN; s 2asagi; k DPAD_LEFT DPAD_LEFT; s 3sol; k DPAD_CENTER; sleep 2; s 4istatistik; k BACK; sleep 2; s 5geri
-k DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; s 6sag; k DPAD_CENTER; sleep 2; s 7ayarlar; k BACK; sleep 2; s 8geri
-k DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT; s 9orta; k DPAD_CENTER; sleep 3; s a_temalar; sleep 5; s b_temalar2; k DPAD_RIGHT; sleep 3; s c_noel; k DPAD_CENTER; sleep 3; s d_noel_secili; k BACK; sleep 4; s e_noel_acilis
-adb logcat -d | grep -iE "FATAL|signal|OpenGLRenderer|skia|$P" | tail -40 >> $O/log.txt
+# Deneme derlemesinin görsel parçalarını tek tek açar.
+O=/tmp/o/tv; mkdir -p $O; shift
+adb install -r /tmp/apk/app-debug.apk; adb logcat -c
+for d in "$@"; do
+  timeout 30 adb shell am start -S -W -n com.virtus.tombala/.MainActivity --es demo $d | grep Total; sleep 6
+  t=$(date +%s); timeout 60 adb exec-out screencap -p > $O/$d.png; echo "PARCA $d $(adb get-state 2>&1) $(( $(date +%s) - t ))sn"
+  timeout 10 adb shell top -b -n1 -m6 -q -o PID,%CPU,RES,NAME | sed 's/^/   /'
+  timeout 10 adb logcat -d -t 400 | grep -iE "OpenGLRenderer|skia|gralloc|goldfish|lowmem|FATAL|$P" | tail -8 | cut -c1-200
+  adb get-state >/dev/null 2>&1 || exit 0
+done
 true

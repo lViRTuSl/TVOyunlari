@@ -38,7 +38,7 @@ private fun row(count: Int, y: Float, hh: Float, w: Float): List<Area> {
 }
 
 @Composable
-fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, focus: FocusRequester, onTheme: (String) -> Unit, onHeat: (String) -> Unit, onConcept: (String) -> Unit, onClose: () -> Unit) {
+fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, focus: FocusRequester, onTheme: (String) -> Unit, onHeat: (String) -> Unit, onConcept: (String) -> Unit, onClose: () -> Unit, only: String = "looks") {
     val t = LocalTheme.current
     Backdrop()
     Box(Modifier.fillMaxSize()) {
@@ -46,13 +46,13 @@ fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, 
         @Composable fun Head(p: Pair<Area, String>) = Label(p.second, 42f, t.text, Modifier.place(p.first))
         Head(head("Konsept", 22f))
         val cr = row(CONCEPTS.size, 84f, 262f, w)
-        CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { on -> ConceptSample(c, on) } }
+        if (only != "themes" && only != "heats") CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { on -> ConceptSample(c, on) } }
         Head(head("Tema renkleri", 362f))
         val rows = row(Themes.all.size, 424f, 206f, w)
-        Themes.all.forEachIndexed { i, th -> Choice(rows[i], th.title, th.id == theme, null, { onTheme(th.id) }) { ThemeSample(th) } }
+        if (only != "concepts" && only != "heats") Themes.all.forEachIndexed { i, th -> Choice(rows[i], th.title, th.id == theme, null, { onTheme(th.id) }) { ThemeSample(th) } }
         Head(head("Çinkoya ya da tombalaya 1 kalan kart", 646f))
         val er = row(HEATS.size, 708f, 246f, w)
-        HEATS.forEachIndexed { i, e -> Choice(er[i], e.title, e.id == heat, null, { onHeat(e.id) }) { HeatSample(e, er[i].w, er[i].h - 60f, i) } }
+        if (only != "concepts" && only != "themes") HEATS.forEachIndexed { i, e -> Choice(er[i], e.title, e.id == heat, null, { onHeat(e.id) }) { HeatSample(e, er[i].w, er[i].h - 60f, i) } }
         TvButton("Tamam", onClose, Modifier.place(Area(w / 2 - 210f, h - 104f, 420f, 80f)), true, size = 38f, height = androidx.compose.ui.unit.Dp(80f))
     }
 }
@@ -114,6 +114,8 @@ private fun ConceptSample(c: Concept, alive: Boolean) {
 fun Demo(name: String) = androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides Themes.NEON) {
     VirtualScreen { w, _ ->
         Backdrop()
+        val part = name.removePrefix("looks-").takeIf { name.startsWith("looks") }
+        if (part != null) LooksView("neon", "flame", "standard", w, 1080f, rememberFocus(Unit), {}, {}, {}, {}, part)
         CONCEPTS.firstOrNull { it.id == name }?.let { c ->
             c.scene.Stage(StageState(Mode.TOMBALA, 41, listOf(5, 17, 90), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(300f, 200f, 1200f, 420f)))
         }
