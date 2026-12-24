@@ -155,7 +155,7 @@ fun UpdateDialog(s: UpdateState, onStart: () -> Unit, onLater: () -> Unit) {
             when (s) {
                 is UpdateState.Found -> "İndirip kurmak ister misin? Oyunun ve istatistiklerin silinmez."
                 is UpdateState.Loading -> "İndiriliyor… %${s.percent}"
-                is UpdateState.Ready -> "İndirildi. Açılan ekranda kurulumu onayla."
+                is UpdateState.Ready -> "İndirildi. Açılan Android ekranında Güncelle'yi seç."
                 is UpdateState.Failed -> "İndirilemedi. İnternet bağlantısını kontrol edip yeniden dene."
             }, 36f, t.text, Modifier.padding(bottom = 30.dp), bold = false,
         )

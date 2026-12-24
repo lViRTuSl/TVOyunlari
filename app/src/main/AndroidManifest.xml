@@ -13,7 +13,6 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="false"
-        android:usesCleartextTraffic="${duzHttp}"
         android:theme="@style/AppTheme">
         <provider
             android:name="androidx.core.content.FileProvider"
