@@ -136,7 +136,7 @@ fun Dialog(title: String, width: Float = 900f, content: @Composable () -> Unit) 
     }
 }
 
-fun intervalText(s: Int) = if (s == 0) "Elle, tuşa basınca" else "Otomatik, $s saniyede bir"
+fun intervalText(s: Int) = if (s == 0) "Elle, her basışta bir sayı" else "Otomatik, $s saniyede bir"
 
 @Composable
 fun SettingsPanel(m: AppModel, onClose: () -> Unit) {

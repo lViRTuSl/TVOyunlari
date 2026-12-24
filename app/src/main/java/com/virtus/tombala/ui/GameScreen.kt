@@ -63,8 +63,10 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
     val board = remember(n, w, h, g.mode) { boardLayout(n, w, h, g.mode) }
     SideEffect { m.slotOf = { board.slots[it] } }
     var menu by remember { mutableStateOf(false) }
+    var auto by remember { mutableStateOf(false) }
     val partyOn = m.party != null
-    val main = rememberFocus(menu, partyOn, m.results)
+    val main = rememberFocus(menu, auto, partyOn, m.results)
+    LaunchedEffect(m.results) { if (m.results) { menu = false; auto = false } }
     // Çekiliş saati: top kartlara konduktan sonra kısa bir an daha işler, sonra kare istemeyi bırakır.
     val anim = m.anim
     var settled by remember(anim?.id) { mutableStateOf(false) }
@@ -76,6 +78,7 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
             partyOn -> m.skipParty()
             m.results -> m.go(Screen.HOME)
             menu -> menu = false
+            auto -> auto = false
             else -> { m.pause(); menu = true }
         }
     }
@@ -86,27 +89,41 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         else false
     }) {
         GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h) {
-            Controls(m, main, !menu && !m.results, partyOn) { m.pause(); menu = true }
+            Controls(m.settings.interval, m.running, main, !menu && !auto && !m.results, partyOn, m::mainButton, { if (!menu) auto = true }) { m.pause(); menu = true }
         }
         m.party?.let { p ->
             val pc = rememberClock(p.id)
             m.concept.party.Show(p, { pc.longValue }, w, h)
         }
         if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster) { m.go(Screen.HOME) }
-        if (menu && !m.results) GameMenu(main, { menu = false; if (m.settings.auto) m.mainButton() }, { menu = false; m.replay() }, { m.openRoster() }, { m.go(Screen.HOME) })
+        if (auto && !partyOn && !m.results) AutoOptions(m.settings.interval, main) { auto = false; m.setInterval(it) }
+        if (menu && !partyOn && !m.results) GameMenu(main, { menu = false; if (m.settings.auto) m.mainButton() }, { menu = false; m.replay() }, { m.openRoster() }, { m.go(Screen.HOME) })
     }
 }
 
+/** [onMain] tek basış, [onAuto] basılı tutma. */
 @Composable
-private fun Controls(m: AppModel, focus: FocusRequester, active: Boolean, party: Boolean, onMenu: () -> Unit) {
-    val auto = m.settings.auto
+fun Controls(interval: Int, running: Boolean, focus: FocusRequester, active: Boolean, party: Boolean, onMain: () -> Unit, onAuto: () -> Unit, onMenu: () -> Unit) {
+    val t = LocalTheme.current; val auto = interval > 0
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        TvButton(if (!auto) "Sayı çek" else if (m.running) "Duraklat" else "Devam et", m::mainButton, Modifier.width(236.dp), true, active = active, requester = focus, height = 72.dp)
-        TvButton(if (auto) "${m.settings.interval} saniye" else "Elle", {
-            val l = Settings.INTERVALS; m.setInterval(l[(l.indexOf(m.settings.interval) + 1) % l.size])
-        }, Modifier.width(206.dp), active = active && !party, height = 72.dp)
-        TvButton("Menü", onMenu, Modifier.width(150.dp), active = active && !party, height = 72.dp)
+        TvButton(if (!auto) "Çekiliş yap" else if (running) "Duraklat" else "Devam et", onMain, Modifier.width(250.dp), true, active = active, requester = focus, height = 72.dp, onLong = onAuto)
+        Column(Modifier.width(196.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(if (auto) "$interval saniyede bir" else "Otomatik için", 25f, if (auto) t.text else t.textDim, bold = auto)
+            Label(if (auto) "değiştir: basılı tut" else "OK'e basılı tut", 23f, t.textDim, bold = false)
+        }
+        TvButton("Menü", onMenu, Modifier.width(146.dp), active = active && !party, height = 72.dp)
     }
+}
+
+/** "Çekiliş yap" basılı tutulunca açılan seçenekler. */
+@Composable
+fun AutoOptions(interval: Int, focus: FocusRequester, onPick: (Int) -> Unit) = Dialog("Otomatik çekiliş") {
+    val start = if (interval > 0) interval else 10
+    for (s in Settings.INTERVALS.filter { it > 0 }) {
+        TvButton("$s saniyede bir", { onPick(s) }, Modifier.width(660.dp), s == interval, height = 88.dp, size = 38f, requester = if (s == start) focus else null)
+        Spacer(Modifier.height(20.dp))
+    }
+    TvButton("Elle çekiliş", { onPick(0) }, Modifier.width(660.dp), interval == 0, height = 88.dp, size = 38f)
 }
 
 @Composable

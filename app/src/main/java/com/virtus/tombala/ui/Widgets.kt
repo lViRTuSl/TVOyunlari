@@ -1,6 +1,7 @@
 package com.virtus.tombala.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /** 1 dp = ekranın 1080'de biri (kısa kenar). Böylece her TV ve tablette aynı oranlar çıkar. */
 @Composable
@@ -95,6 +98,7 @@ fun Modifier.panel(fill: Color, line: Color, radius: Float = 28f, width: Float =
 }
 
 /** Kumandada net görünen odak: büyür, parlak çerçeve ve hale alır. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Focusable(
     onClick: () -> Unit,
@@ -103,11 +107,16 @@ fun Focusable(
     radius: Float = 24f,
     grow: Float = 1.06f,
     requester: FocusRequester? = null,
+    /** OK tuşu ya da parmak basılı tutulunca. O basış ayrıca tıklama sayılmaz. */
+    onLong: (() -> Unit)? = null,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     var armed by remember { mutableStateOf(false) }
     val theme = LocalTheme.current
+    val long by rememberUpdatedState(onLong)
+    // Tekrar olayı göndermeyen kumandalar için basılı tutma süreyle de anlaşılır
+    if (onLong != null) LaunchedEffect(armed) { if (armed) { delay(600); if (armed) { armed = false; long?.invoke() } } }
     androidx.compose.foundation.layout.Box(
         modifier
             .graphicsLayer { val s = if (focused) grow else 1f; scaleX = s; scaleY = s }
@@ -127,10 +136,13 @@ fun Focusable(
             // Tuş başka bir pencerede basılıp burada bırakılmışsa tıklama sayma: kumandada basış 100-200 ms sürer
             .onPreviewKeyEvent { e ->
                 if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) false
-                else if (e.type == KeyEventType.KeyDown) { if (e.nativeKeyEvent.repeatCount == 0) armed = true; false }
+                else if (e.type == KeyEventType.KeyDown) {
+                    if (e.nativeKeyEvent.repeatCount == 0) { armed = true; false }
+                    else if (long != null) { if (armed) { armed = false; long?.invoke() }; true } else false
+                }
                 else if (armed) { armed = false; false } else true
             }
-            .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick),
+            .combinedClickable(remember { MutableInteractionSource() }, null, enabled = enabled, onLongClick = onLong, onClick = onClick),
         contentAlignment = Alignment.Center, propagateMinConstraints = true,
     ) { content(focused) }
 }
@@ -147,9 +159,10 @@ fun TvButton(
     height: Dp = 76.dp,
     size: Float = 32f,
     requester: FocusRequester? = null,
+    onLong: (() -> Unit)? = null,
 ) {
     val t = LocalTheme.current
-    Focusable(onClick, modifier.height(height), enabled && active, 26f, requester = requester) {
+    Focusable(onClick, modifier.height(height), enabled && active, 26f, requester = requester, onLong = onLong) {
         Row(
             Modifier.height(height).defaultMinSize(minWidth = 90.dp).drawBehind {
                 val r = CornerRadius(26 * density)

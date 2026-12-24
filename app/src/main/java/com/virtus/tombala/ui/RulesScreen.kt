@@ -33,7 +33,8 @@ private class Page(val title: String, val lines: List<String>)
 private val PAGES = listOf(
     Page("Tombala TV nedir?", listOf(
         "Kart, torba ve taş gerekmez. Herkes televizyondaki kendi kartını izler.",
-        "Sayıları uygulama çeker ve kartlara kendisi işler.",
+        "\"Çekiliş yap\" her basışta bir sayı çeker, sayı kartlara kendiliğinden işlenir.",
+        "Basılı tutarsan otomatik çekiliş açılır: 10, 20 ya da 30 saniyede bir.",
         "2 ile 20 kişi oynar. Her şey kumandanın okları, OK ve Geri tuşuyla yapılır.",
     )),
     Page("Kartlar", listOf(

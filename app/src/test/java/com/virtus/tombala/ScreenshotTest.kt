@@ -57,7 +57,7 @@ class ScreenshotTest {
         val clock = mutableLongStateOf(at)
         shot(name, 700, theme) { w, h ->
             GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, concept, heat, boardLayout(n, w, h, mode), w, h) {
-                TvButton("Duraklat", {}, primary = true)
+                Controls(if (n == 8) 10 else 0, true, FocusRequester(), true, false, {}, {}, {})
             }
         }
     }
@@ -99,6 +99,7 @@ class ScreenshotTest {
     @Test fun curtain1() = shot("gecis1") { _, _ -> Backdrop(); Curtain { 420L } }
     @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
     @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }
+    @Test fun autoOptions() = shot("otomatik") { _, _ -> Backdrop(); AutoOptions(0, rememberFocus()) {} }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")

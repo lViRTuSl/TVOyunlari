@@ -2,6 +2,7 @@ package com.virtus.tombala
 
 import android.app.Application
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,7 +25,7 @@ enum class Screen { HOME, ROSTER, GAME }
 
 data class Settings(
     /** Otomatik çekiliş aralığı (sn). 0: elle, her sayı tuşla çekilir. */
-    val interval: Int = 4,
+    val interval: Int = 0,
     val stopAtFirst: Boolean = false,
     val theme: String = "neon",
     val heat: String = "flame",
@@ -33,7 +34,7 @@ data class Settings(
     val voice: Boolean = true,
 ) {
     val auto get() = interval > 0
-    companion object { val INTERVALS = listOf(2, 3, 4, 5, 6, 8, 0) }
+    companion object { val INTERVALS = listOf(0, 10, 20, 30) }
 }
 
 /** Ekranda oynayan çekiliş. */
@@ -68,6 +69,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun applySound() { sound?.effects = settings.effects; sound?.voice = settings.voice }
 
     private var loop: Job? = null
+    /** Bir çekiliş sürüyor: top, kartlara işleme ve kutlama birlikte. */
+    private var stepping = false
     private var skip = CompletableDeferred<Unit>()
     private var ids = 0
 
@@ -127,7 +130,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun begin(g: Game) {
-        loop?.cancel()
+        halt()
         game = g; anim = null; party = null; results = false; busy = false; screen = Screen.GAME
         store.save(g)
         running = false
@@ -135,16 +138,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (settings.auto) run(first = 1600)
     }
 
-    private fun run(first: Long = 150) {
+    private fun halt() { loop?.cancel(); stepping = false }
+
+    /** Elle çekilişte tek sayı, otomatikte duraklatılana kadar [Settings.interval] saniyede bir sayı çeker. */
+    private fun run(first: Long = 0) {
         if (game?.finished != false) return
-        running = true
-        loop?.cancel()
+        running = settings.auto
+        halt()
         loop = viewModelScope.launch {
             delay(first)
-            while (running && game?.finished == false) {
-                val t0 = System.currentTimeMillis()
-                step()
-                delay((settings.interval * 1000L - (System.currentTimeMillis() - t0)).coerceAtLeast(120))
+            while (true) {
+                val spent = step()
+                if (!running || game?.finished != false) break
+                delay((settings.interval * 1000L - spent).coerceAtLeast(1000))
             }
             running = false
         }
@@ -153,19 +159,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Ana tuş: otomatikte başlat/duraklat, elle çekilişte sıradaki sayı. */
     fun mainButton() {
         if (results || party != null) return
-        if (settings.auto) { if (running) running = false else if (busy) running = true else run() }
-        else if (!busy) loop = viewModelScope.launch { step() }
+        if (settings.auto && running) pause()
+        else if (!stepping) run(if (settings.auto) 1000 else 0)
+        else if (settings.auto) running = true
     }
 
     /** Süren top yarıda kalmaz; bir sonraki çekiliş başlamaz. */
     fun pause() {
         running = false
-        if (!busy) loop?.cancel()
+        if (!stepping) loop?.cancel()
     }
 
     /** Uygulama arka plana geçti: işlenmemiş çekiliş geri alınır, sıra korunduğu için aynı sayı yeniden gelir. */
     fun onStop() {
-        loop?.cancel(); running = false; sound?.hush()
+        halt(); running = false; sound?.hush()
         if (busy) { busy = false; anim = null }
         if (party != null) { party = null; if (game?.finished == true) results = true }
     }
@@ -174,7 +181,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun setInterval(sec: Int) {
         settings = settings.copy(interval = sec); store.save(settings)
-        if (sec == 0) running = false
+        if (screen != Screen.GAME || results || game?.finished != false) return
+        if (sec == 0) pause() else if (stepping) running = true else run(first = 1000)
     }
 
     fun change(s: Settings) {
@@ -191,13 +199,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() { sound?.release() }
 
-    private suspend fun step() {
-        val g = game ?: return
-        if (g.finished) return
+    /** Bir sayı çeker; kutlama hariç geçen süreyi (ms) verir. */
+    private suspend fun step(): Long {
+        val g = game ?: return 0
+        if (g.finished) return 0
+        stepping = true
+        val t0 = SystemClock.uptimeMillis()
         val (next, res) = g.draw()
-        val sec = if (settings.auto) settings.interval else 4
-        val base = concept.scene.timing
-        val timing = base.scaled(((sec * 1000f - 250) / base.total).coerceIn(0.5f, 1.2f))
+        val timing = concept.scene.timing.scaled(1.2f)
         busy = true
         anim = DrawAnim(++ids, res.number, res.hits, timing)
         sound?.play(concept.spinFx, concept.scene.timing.spin / timing.spin.toFloat())
@@ -213,6 +222,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (next.finished) { stats = Stats.add(stats, roster.players.indices.map { roster.label(it) }, next); store.save(stats) }
         if (res.hits.isNotEmpty()) sound?.play(Fx.LAND)
         if (heating && settings.heat != "off") sound?.play(Fx.HEAT)
+        val spent = SystemClock.uptimeMillis() - t0
         if (res.awards.isNotEmpty()) delay(500)
         for (a in res.awards) {
             skip = CompletableDeferred()
@@ -224,6 +234,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             delay(250)
         }
         if (next.finished) { running = false; results = true }
+        stepping = false
+        return spent
     }
 
     fun look(i: Int, g: Game? = game): CardLook = lookOf(roster, g, i)
@@ -248,10 +260,10 @@ class Store(context: Context) {
     private val p = context.getSharedPreferences("tombala", Context.MODE_PRIVATE)
 
     fun settings() = Settings(
-        p.getInt("interval", 4), p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
+        p.getInt("cekilis", 0).takeIf { it in Settings.INTERVALS } ?: 0, p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
         p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true),
     )
-    fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
+    fun save(s: Settings) = p.edit().remove("interval").putInt("cekilis", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
         .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
 
     fun stats(): List<Stat> = runCatching {
