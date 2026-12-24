@@ -98,5 +98,5 @@ jobs:
           script: timeout 420 node tools/poly/emul.mjs /tmp/o /tmp/apk/app-release.apk
       - if: always()
         run: |
-          mkdir -p /tmp/o && cd /tmp/o && date > zaman.txt && git init -q -b poly-tv && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
+          mkdir -p /tmp/o && cd /tmp/o && (date; free -m; sudo dmesg | grep -iE 'oom|killed|segfault|qemu|trap' | tail -15) > zaman.txt && git init -q -b poly-tv && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-tv
