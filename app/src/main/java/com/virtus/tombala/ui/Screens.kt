@@ -188,7 +188,7 @@ fun RosterView(
     val top = 130f; val bottom = 136f; val side = 50f; val gap = 24f
     val cw = minOf((w - 2 * side - (cols - 1) * gap) / cols, ((h - top - bottom - (rows - 1) * gap) / rows) * 2.1f)
     val ch = (h - top - bottom - (rows - 1) * gap) / rows
-    val x0 = (w - cols * cw - (cols - 1) * gap) / 2
+    val x0 = if (n == 0) (w - cw) / 2 else (w - cols * cw - (cols - 1) * gap) / 2
     fun slot(i: Int) = Area(x0 + (i % cols) * (cw + gap), top + (i / cols) * (ch + gap), cw, ch)
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(top.dp).padding(horizontal = side.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {

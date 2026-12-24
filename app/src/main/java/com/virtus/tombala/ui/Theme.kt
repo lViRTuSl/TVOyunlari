@@ -62,8 +62,8 @@ val PAPER = Color(0xFFFFF8E7)
 val PAPER_INK = Color(0xFF241B4B)
 
 class CardColors(val base: Color) {
-    val panel = base.darker(0.62f)
-    val empty = base.darker(0.40f)
+    val panel = base.darker(0.80f)
+    val empty = base.darker(0.64f)
     val headerInk = base.ink
     /** Çıkan sayının pulu: beyaz yazı ve krem göz üstünde her renkte seçilsin diye gerekirse koyulaşır. */
     val hit: Color = generateSequence(base) { it.darker(0.12f) }.first { contrast(it, PAPER) >= 3.4f }

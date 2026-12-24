@@ -118,7 +118,7 @@ fun Focusable(
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center, propagateMinConstraints = true,
     ) { content(focused) }
 }
 
