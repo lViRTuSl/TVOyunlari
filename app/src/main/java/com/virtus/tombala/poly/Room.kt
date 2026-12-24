@@ -1,0 +1,253 @@
+package com.virtus.tombala.poly
+
+import kotlin.random.Random
+
+const val MAX_SEATS = 8
+const val PIECES = 8
+
+/** Oturumda bir yer. [dev]: o yere oturan cihazın gizli numarası; telefon değişince yenisi yazılır. */
+class Seat(val id: Int, var name: String, var color: Int, var piece: Int, var dev: String)
+
+/** Bağlı bir ekran. Aynı kişinin sayfası ve uygulamasının arka plan bağlantısı ayrı ayrı sayılır. */
+class Conn(val ws: Ws?, val out: (String) -> Unit) {
+    var role = ""; var dev = ""; var url = ""; var seen = false
+    val page get() = role == "play" || role == "board"
+}
+
+/**
+ * Bir oyun oturumu: kadro, kurallar, oyunun kendisi ve bağlı ekranlar. Kuran kapatana kadar yaşar.
+ * Bütün erişim [lock] altındadır. [now] milisaniye verir; denemede elle ilerletilir.
+ */
+class Room(val id: String, var name: String, var pin: String, var owner: String, private val now: () -> Long, private val changed: (Room) -> Unit) {
+    val lock = Any()
+    var created = 0L; var updated = 0L
+    /** Oyunu yürüten cihaz her değiştiğinde artar; iki cihaz aynı oturumu açarsa büyük olan geçerlidir. */
+    var epoch = 1; var rev = 0
+    var rules = Rules()
+    val seats = ArrayList<Seat>()
+    var game: Engine? = null
+    var playedMs = 0L
+    /** Yarım kalan oyun yeniden açıldı, herkes toplanıyor. */
+    var gathering = false
+    val conns = LinkedHashSet<Conn>()
+    var closed = false
+
+    private var waitKey = ""; private var waitAt = now(); private var auctionEnd = 0L; private var auctionKey = ""
+    private var emptyAt = now(); private var lastTick = now()
+    /** Yokken yerine oynanan oyuncu: ilk hamleden sonrakiler bekletilmez. */
+    private var autoFor = -1
+    private var dirtyTime = 0L
+
+    fun seatOf(dev: String) = if (dev.isEmpty()) null else seats.firstOrNull { it.dev == dev }
+    fun online(s: Seat) = conns.any { it.role == "play" && it.seen && it.dev == s.dev }
+    fun away(s: Seat) = conns.any { it.role == "replica" && it.dev == s.dev }
+    val onlineCount get() = seats.count { online(it) }
+    private val playing get() = game?.let { !it.over } == true
+    private fun living() = seats.filter { s -> game?.players?.firstOrNull { it.id == s.id }?.out != true }
+
+    /** Oturumu kuran ya da kuran cihaz yalnız tahtaysa ilk oyuncu, oyunu başlatıp kuralları değiştirebilir. */
+    fun manager(dev: String) = dev == owner || (seatOf(owner) == null && seats.firstOrNull()?.dev == dev)
+
+    // Mesajlar
+
+    fun handle(c: Conn, m: Obj): Unit = synchronized(lock) {
+        if (closed) return
+        when (m.s("t")) {
+            "hello" -> hello(c, m)
+            "join" -> if (c.role == "play") join(c, m)
+            "claim" -> if (c.role == "play") claim(c, m.i("seat", -1))
+            else -> if (c.seen) command(c, m)
+        }
+    }
+
+    private fun hello(c: Conn, m: Obj) {
+        c.role = m.s("role").ifEmpty { "play" }; c.dev = m.s("dev"); c.url = m.s("url"); conns += c
+        val known = seatOf(c.dev) != null || c.dev == owner && owner.isNotEmpty() || m.b("local")
+        if (!known && m.s("pin") != pin) { conns -= c; c.role = ""; return c.out(Json.write(mapOf("t" to "pin", "name" to name, "bad" to m.s("pin").isNotEmpty()))) }
+        if (c.role == "replica") { c.seen = true; c.out(snap()); return touch(false) }
+        if (c.role == "board") { c.seen = true; return touch(false) }
+        if (seatOf(c.dev) == null) return who(c)
+        enter(c)
+    }
+
+    /** Aynı oyuncunun eski sekmesi bırakılır, yenisi geçer. */
+    private fun enter(c: Conn) {
+        val back = game != null && seats.first { it.dev == c.dev }.let { !online(it) }
+        for (o in conns.filter { it !== c && it.role == "play" && it.dev == c.dev }) { o.out("{\"t\":\"other\"}"); conns -= o; o.ws?.finish() }
+        c.seen = true; if (back) note("back", "${seatOf(c.dev)!!.name} oyunda")
+        touch(false)
+    }
+
+    private fun who(c: Conn, err: String? = null) = c.out(Json.write(mapOf("t" to "who", "name" to name, "err" to err, "started" to (game != null), "full" to (seats.size >= MAX_SEATS),
+        "seats" to seats.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "on" to online(it)) })))
+
+    private fun cleanName(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
+    private fun freeName(n: String, self: Seat?): String { var k = n; var i = 2; while (seats.any { it !== self && it.name.equals(k, true) }) k = "${n.take(12)} ${i++}"; return k }
+    private fun pick(want: Int, used: List<Int>, size: Int) = if (want in 0 until size && want !in used) want else (0 until size).first { it !in used }
+
+    private fun join(c: Conn, m: Obj) {
+        if (c !in conns) return
+        if (seatOf(c.dev) != null) return enter(c)
+        if (game != null) return who(c, "Oyun başladı, yeni oyuncu alınmıyor")
+        if (seats.size >= MAX_SEATS) return who(c, "Oturum dolu")
+        val id = (seats.maxOfOrNull { it.id } ?: 0) + 1
+        seats += Seat(id, freeName(cleanName(m.s("name")).ifEmpty { "Oyuncu $id" }, null), pick(m.i("color", -1), seats.map { it.color }, MAX_SEATS), pick(m.i("piece", -1), seats.map { it.piece }, PIECES), c.dev)
+        enter(c); touch(true)
+    }
+
+    private fun claim(c: Conn, id: Int) {
+        if (c !in conns) return
+        val s = seats.firstOrNull { it.id == id } ?: return who(c)
+        if (online(s)) return who(c, "${s.name} şu an bağlı")
+        if (owner == s.dev) owner = c.dev
+        s.dev = c.dev; enter(c); touch(true)
+    }
+
+    private fun command(c: Conn, m: Obj) {
+        val seat = seatOf(c.dev); val g = game; val boss = manager(c.dev) || c.role == "board" && c.dev == owner
+        fun no(s: String) = c.out(Json.write(mapOf("t" to "err", "x" to s)))
+        when (m.s("t")) {
+            "act" -> {
+                if (seat == null || g == null || c.role != "play") return
+                if (gathering) return no("Herkes toplanınca oyun sürecek")
+                val e = g.act(seat.id, m)
+                if (e == null) touch(true) else { if (e.isNotEmpty()) no(e); c.out(view(c)) }
+            }
+            "edit" -> if (seat != null) {
+                if (g == null) { seat.color = pick(m.i("color", seat.color), seats.filter { it !== seat }.map { it.color }, MAX_SEATS); seat.piece = pick(m.i("piece", seat.piece), seats.filter { it !== seat }.map { it.piece }, PIECES) }
+                val n = cleanName(m.s("name")); if (n.isNotEmpty()) { seat.name = freeName(n, seat); g?.p(seat.id)?.name = seat.name }
+                touch(true)
+            }
+            "rules" -> if (g != null) no("Kurallar oyun başlayınca kilitlenir") else if (boss) { rules = if (m.b("classic")) Rules() else rules.with(m.o("v") ?: emptyMap()); touch(true) }
+            "start" -> if (g == null && boss) { if (seats.size < 2) no("En az 2 oyuncu gerekiyor") else { begin(); touch(true) } }
+            "leave" -> if (seat != null && g == null) { seats -= seat; conns -= c; who(c); touch(true) }
+            "kick" -> if (g == null && boss) { val s = seats.firstOrNull { it.id == m.i("seat") }; if (s != null && s !== seat) { seats -= s
+                conns.filter { it.dev == s.dev && it.role == "play" }.forEach { it.seen = false; who(it, "Oturumdan çıkarıldın") }; touch(true) } }
+            "go" -> if (gathering) { gathering = false; resetWait(); note("go", "Oyun devam ediyor"); touch(true) }
+            "nudge" -> if (seat != null && g != null && !gathering) { val w = g.waiting(); if (w != null && w != seat.id && now() - waitAt > NUDGE_MS) { note("auto", "${g.p(w).name} yerine oyun oynadı"); g.auto(w); touch(true) } }
+            "again" -> if (g?.over == true && boss) { game = null; playedMs = 0; gathering = false; touch(true) }
+            "rename" -> if (boss) { cleanName(m.s("name")).ifEmpty { null }?.let { name = it }; m.s("pin").filter { it in '0'..'9' }.takeIf { it.length == 4 }?.let { pin = it }; touch(true) }
+            "close" -> if (c.dev == owner) close() else no("Oturumu yalnız kuran kapatabilir")
+        }
+    }
+
+    private fun begin() {
+        game = Engine(rules, seats.map { Pl(it.id, it.name, it.color, it.piece) }).also { it.begin() }
+        playedMs = 0; gathering = false; resetWait()
+    }
+
+    fun close() { closed = true; send { "{\"t\":\"closed\"}" }; conns.forEach { it.ws?.finish() }; conns.clear(); changed(this) }
+
+    /** Oyun başka cihaza geçti: bağlı herkes yeni adrese yönlendirilir. */
+    fun moved(url: String) = synchronized(lock) { closed = true; send { Json.write(mapOf("t" to "moved", "url" to url)) }; conns.forEach { it.ws?.finish() }; conns.clear() }
+
+    fun drop(c: Conn) = synchronized(lock) {
+        if (!conns.remove(c)) return
+        val s = seatOf(c.dev)
+        if (c.role == "play" && c.seen && s != null && !online(s) && playing) note("gone", "${s.name} bağlantısı koptu, yeri duruyor")
+        touch(false)
+    }
+
+    private val notes = ArrayList<Obj>(); private var noteId = 0
+    /** Oyunun kendi günlüğüne girmeyen kısa ekran uyarısı. */
+    private fun note(kind: String, text: String) { notes += mapOf("n" to ++noteId, "t" to kind, "x" to text); if (notes.size > 8) notes.removeAt(0) }
+
+    private fun send(f: (Conn) -> String) { for (c in conns) if (c.seen) c.out(f(c)) }
+
+    private fun touch(state: Boolean) {
+        if (state) { rev++; updated = System.currentTimeMillis(); val s = snap(); for (c in conns) if (c.role == "replica") c.out(s) }
+        val boards = HashMap<String, String>()
+        send { c -> if (c.role == "replica") "{\"t\":\"p\"}" else if (seatOf(c.dev) == null) boards.getOrPut(c.dev) { view(c) } else view(c) }
+        if (state) changed(this)
+    }
+
+    // Zaman
+
+    private fun resetWait() { waitAt = now(); waitKey = ""; autoFor = -1; auctionKey = "" }
+
+    fun tick(): Unit = synchronized(lock) {
+        val t = now(); val dt = (t - lastTick).coerceIn(0, 5000); lastTick = t
+        for (c in conns.toList()) c.ws?.let { w -> if (System.nanoTime() / 1_000_000 - w.lastHeard > DEAD_MS) { w.close(); drop(c) } }
+        val g = game ?: return
+        if (g.over) return
+        val on = onlineCount
+        if (on > 0) emptyAt = t else if (!gathering && t - emptyAt > EMPTY_MS) { gathering = true; touch(false) }
+        if (gathering) { if (on > 0 && living().all { online(it) }) { gathering = false; resetWait(); note("go", "Herkes geldi, oyun devam ediyor"); touch(true) } else waitAt += dt; return }
+        if (on == 0) { waitAt += dt; auctionEnd += dt; return }
+        playedMs += dt
+        val limit = rules["minutes"] * 60_000L
+        if (limit > 0 && playedMs >= limit && !g.timeUp) { g.timeUp = true; note("time", "Süre doldu, bu turdan sonra oyun bitiyor"); touch(true) }
+        dirtyTime += dt; if (dirtyTime > 30_000) { dirtyTime = 0; changed(this) }
+        val au = g.auction
+        if (au != null && g.debts.isEmpty()) {
+            val k = "${au.prop}/${au.high}"
+            if (k != auctionKey) { auctionKey = k; auctionEnd = t + if (au.by < 0) 20_000 else 10_000; touch(false) }
+            else if (t >= auctionEnd) { auctionKey = ""; g.closeAuction(); touch(true) }
+            return
+        }
+        val w = g.waiting() ?: return
+        val key = "$w/${g.step}/${g.debts.size}/${g.log.lastOrNull { it.type == "dice" || it.type == "turn" }?.n}"
+        if (key != waitKey) { waitKey = key; waitAt = t; if (autoFor != w) autoFor = -1; nudged = false }
+        val s = seats.first { it.id == w }; val spent = t - waitAt
+        val here = online(s)
+        if (here && autoFor == w) { autoFor = -1; waitAt = t }
+        val max = when {
+            here -> rules["turnSec"] * 1000L
+            autoFor == w -> 2500L
+            g.debts.isNotEmpty() -> 90_000L
+            away(s) -> AWAY_MS
+            else -> GONE_MS
+        }
+        if (max > 0 && spent >= max) {
+            if (!here && autoFor != w) { autoFor = w; note("auto", "${s.name} yok, zorunlu hamleleri oyun yapıyor") }
+            if (here) note("auto", "${s.name} için süre doldu")
+            g.auto(w); touch(true)
+        } else if (here && !nudged && spent > NUDGE_MS) { nudged = true; touch(false) }
+    }
+    private var nudged = false
+
+    // Görünümler
+
+    /** Bir ekranın göreceği her şey. Para yalnız sahibine gider; oyun bitince servetler açılır. */
+    fun view(c: Conn): String {
+        val g = game; val me = seatOf(c.dev)?.takeIf { c.role == "play" }; val t = now()
+        val m = LinkedHashMap<String, Any?>()
+        m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering
+        m["rules"] = rules.toMap(); m["notes"] = notes; m["hosts"] = conns.filter { it.role == "replica" && it.url.isNotEmpty() }.map { it.url }; m["ms"] = playedMs
+        m["seats"] = seats.map { s ->
+            val q = g?.players?.firstOrNull { it.id == s.id }
+            mapOf("id" to s.id, "name" to s.name, "color" to s.color, "piece" to s.piece, "on" to online(s), "away" to away(s)) + if (q == null || g == null) emptyMap() else
+                mapOf("pos" to q.pos, "jail" to q.jail, "out" to q.out, "free" to q.free.size) + (if (q.id == me?.id) mapOf("cash" to q.cash) else emptyMap()) + (if (q.id == me?.id || g.over) mapOf("worth" to g.worth(q.id)) else emptyMap())
+        }
+        if (g != null) m["g"] = mapOf(
+            "owner" to g.owner, "level" to g.level, "mort" to g.mort, "turn" to g.current.id, "wait" to g.waiting(), "phase" to g.phase.name, "step" to g.step, "dice" to g.dice, "pot" to g.pot,
+            "card" to if (g.card >= 0) mapOf("deck" to g.card / 16, "x" to Board.card(g.card).text) else null,
+            "debt" to g.debts.firstOrNull()?.let { mapOf("who" to it.who, "amt" to it.amt, "to" to it.to, "why" to it.why) },
+            "au" to g.auction?.let { mapOf("sq" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed, "left" to (auctionEnd - t).coerceIn(0, 20_000)) },
+            "offers" to if (me == null) emptyList() else g.offers.filter { it.from == me.id || it.to == me.id }.map { g.offerMap(it) },
+            "houses" to g.housesLeft(), "hotels" to g.hotelsLeft(), "log" to g.log.takeLast(30).map { g.evMap(it) }, "over" to g.over, "rank" to g.ranking,
+            "idle" to (nudged && !gathering && g.waiting() != null), "turnLeft" to if (rules["turnSec"] > 0 && g.auction == null) (rules["turnSec"] * 1000L - (t - waitAt)).coerceAtLeast(0) else null,
+        )
+        return Json.write(m)
+    }
+
+    fun info(): Obj = synchronized(lock) { mapOf("id" to id, "name" to name, "epoch" to epoch, "rev" to rev, "on" to onlineCount, "names" to seats.map { it.name }, "started" to (game != null), "over" to (game?.over == true), "at" to updated) }
+
+    fun save(): Obj = mapOf("id" to id, "name" to name, "pin" to pin, "owner" to owner, "created" to created, "updated" to updated, "epoch" to epoch, "rev" to rev, "rules" to rules.toMap(), "ms" to playedMs,
+        "seats" to seats.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "dev" to it.dev) }, "game" to game?.save())
+
+    private fun snap() = Json.write(mapOf("t" to "snap", "room" to save(), "hosts" to conns.filter { it.role == "replica" }.map { it.dev }))
+
+    companion object {
+        const val NUDGE_MS = 45_000L; const val GONE_MS = 30_000L; const val AWAY_MS = 60_000L; const val EMPTY_MS = 20_000L; const val DEAD_MS = 9_000L
+        private const val ID = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        fun newId() = String(CharArray(6) { ID[Random.nextInt(ID.length)] })
+        fun newPin() = Random.nextInt(1000, 10000).toString()
+
+        fun load(m: Obj, now: () -> Long, changed: (Room) -> Unit): Room = Room(m.s("id"), m.s("name"), m.s("pin"), m.s("owner"), now, changed).apply {
+            created = m.n("created"); updated = m.n("updated"); epoch = m.i("epoch", 1); rev = m.i("rev"); rules = Rules(m.o("rules") ?: emptyMap()); playedMs = m.n("ms")
+            m.objs("seats").forEach { seats += Seat(it.i("id"), it.s("name"), it.i("color"), it.i("piece"), it.s("dev")) }
+            game = m.o("game")?.let { Engine.load(it) }; gathering = playing
+        }
+    }
+}
