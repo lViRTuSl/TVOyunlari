@@ -85,6 +85,9 @@ fun NameKeyboard(
     val done by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
+    // Geri tuşu yazılanı kaybettirmez
+    androidx.activity.compose.BackHandler { done(text, false) }
+
     fun type(s: String) { if (text.length < MAX_NAME) text = nameCase(text + s) }
     fun press(k: KeyDef) = when (k.kind) {
         K.CHAR -> type(k.label)

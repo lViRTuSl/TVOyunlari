@@ -176,7 +176,6 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     editing?.let { (id, adding) ->
         val i = roster.players.indexOfFirst { it.id == id }
         if (i < 0) editing = null else {
-            BackHandler { editing = null }
             NameKeyboard("Oyuncu ${i + 1} ismini yaz", "Oyuncu ${i + 1}", roster.players[i].name, PLAYER_COLORS[roster.players[i].color], adding && roster.players.size < MAX_PLAYERS) { name, next ->
                 m.rename(id, name)
                 editing = if (next) m.addPlayer()?.let { it to true } else null
