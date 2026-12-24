@@ -19,10 +19,17 @@ ADAY = {
 ses, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 adim = int(os.environ.get("ADIM", "7")); tohum = int(os.environ.get("TOHUM", "7"))
 m = yukle(tur="bf16" if os.uname().machine == "aarch64" else "8bit"); say("model hazır")
+# Örnek ses her cümlede yeniden kodlanmasın
+asil, kasa = m.tts_model.build_prompt_cache, {}
+def saklayan(*a, **k):
+    o = repr((a, sorted(k.items())))
+    if o not in kasa: kasa[o] = asil(*a, **k); say("örnek ses kodlandı")
+    return kasa[o]
+m.tts_model.build_prompt_cache = saklayan
 
 def kirp(w):
     _, (b, e) = librosa.effects.trim(w, top_db=36, frame_length=1024, hop_length=256)
-    return w[max(0, b - int(.05*SR)):min(len(w), e + int(.15*SR))]
+    return w[max(0, b - int(.08*SR)):min(len(w), e + int(.15*SR))]
 def yap(ad, metin, tohum, **k):
     torch.manual_seed(tohum); a = time.time()
     w = kirp(np.asarray(m.generate(text=metin, cfg_value=2.0, retry_badcase=False, max_len=min(400, 12 + len(metin)), **k)).squeeze().astype(np.float32))
@@ -34,9 +41,11 @@ else:
     satir = [tuple(l.split("\t")) for l in subprocess.run([sys.executable, "ses/satirlar.py", "noel" if ses.startswith("noel") else "normal", "0", "1"], capture_output=True, text=True).stdout.splitlines()]
     satir = [x for x in satir if not sec or x[0] in sec][p::n]
     ref = f"ses/{ses}.wav"; r = dict(prompt_wav_path=ref, prompt_text=open(f"ses/{ses}.txt", encoding="utf-8").read().strip(), reference_wav_path=ref)
+    hata = 0
     for ad, s in satir:
+        if hata > 4: break
         try: yap(ad, s, tohum + sum(map(ord, ad)), inference_timesteps=adim, **r)
-        except Exception as e: say(ad, "HATA", repr(e)[:200])
+        except Exception as e: hata += 1; say(ad, "HATA", repr(e)[:200])
 del m; gc.collect()
 
 # Kontrol: kısa kayıtlar yarım dakikalık bantlara dizilir, kelimeler zamanına göre kaydına dağıtılır
