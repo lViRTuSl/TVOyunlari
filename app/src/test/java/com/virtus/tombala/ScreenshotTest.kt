@@ -90,6 +90,15 @@ class ScreenshotTest {
     @Test fun partyBirthday() = party("kutlama_dogumgunu", Goal.FULL, listOf(6), BIRTHDAY)
     @Test fun homes() = shot("acilis_yilbasi", 1500, Themes.XMAS) { _, _ -> val c = rememberClock(Unit); Backdrop(c, XMAS.home); androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.place(Area(210f, 60f, 1500f, 330f))) { Logo("TOMBALA", c, androidx.compose.ui.Modifier.place(Area(0f, 0f, 1500f, 330f))) } }
     @Test fun homeBirthday() = shot("acilis_dogumgunu", 1500, Themes.BIRTHDAY) { _, _ -> val c = rememberClock(Unit); Backdrop(c, BIRTHDAY.home) }
+    private fun rules(i: Int) = shot("kural$i", 300) { w, h -> RulesView(i, w, h, rememberFocus(), {}, {}) }
+    @Test fun rules0() = rules(0)
+    @Test fun rules2() = rules(2)
+    @Test fun rules3() = rules(3)
+    @Test fun rules4() = rules(4)
+    @Test fun rules5() = rules(5)
+    @Test fun curtain1() = shot("gecis1") { _, _ -> Backdrop(); Curtain { 420L } }
+    @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
+    @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")

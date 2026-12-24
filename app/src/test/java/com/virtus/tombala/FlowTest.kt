@@ -14,8 +14,10 @@ import org.robolectric.annotation.Config
 class FlowTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
-    @Test fun firstLaunchAsksForPlayersThenResumesUnfinishedGame() {
+    @Test fun startAsksForPlayersThenResumesUnfinishedGame() {
         val m = AppModel(app)
+        assertEquals(Screen.HOME, m.screen); assertFalse(m.asking)
+        m.newGame()
         assertEquals(Screen.ROSTER, m.screen); assertTrue(m.asking); assertFalse(m.restored)
         val a = m.addPlayer()!!; m.rename(a, "Ayşe")
         assertFalse(m.roster.canStart)
@@ -25,7 +27,7 @@ class FlowTest {
         assertEquals(Screen.GAME, m.screen); assertNull(m.addPlayer())
         m.onStop()
 
-        // Yarım oyun varken açılış ana ekrandan başlar, "Yeni oyun" kadroyu koruyup sormaya devam eder
+        // Yarım oyun varken ana ekran devam etmeyi önerir, "Oyunu başlat" kadroyu koruyup sormaya devam eder
         val again = AppModel(app)
         assertEquals(Screen.HOME, again.screen); assertTrue(again.canResume)
         again.newGame()

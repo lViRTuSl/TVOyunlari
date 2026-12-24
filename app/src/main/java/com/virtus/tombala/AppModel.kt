@@ -77,14 +77,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun go(s: Screen) { onStop(); screen = s }
 
-    /** Açılıştaki "eklemek istiyor musun?" döngüsü. */
+    /** "Oyunu başlat"tan sonra gelen "eklemek istiyor musun?" döngüsü. */
     var asking by mutableStateOf(false); private set
     /** Kadro önceki oyundan geldi, henüz dokunulmadı. */
     var restored by mutableStateOf(false); private set
     fun ask(on: Boolean) { asking = on }
-
-    // Yarım kalan oyun yoksa uygulama doğrudan oyuncu eklemeyle açılır
-    init { if (!canResume) newGame() }
 
     /** Yeni oyun: kadro durur, sırayla yeni oyuncu sorulur. */
     fun newGame() { openRoster(); asking = true; restored = roster.players.isNotEmpty() }
@@ -189,6 +186,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Konsept kendi renkleriyle gelir. */
     fun chooseConcept(id: String) = change(settings.copy(concept = id, theme = if (id == "standard" && settings.theme !in listOf("xmas", "birthday")) settings.theme else conceptById(id).themeId))
 
+    fun startSound() { sound?.play(Fx.SPIN) }
     fun preview(fx: Fx) { sound?.play(fx) }
 
     override fun onCleared() { sound?.release() }

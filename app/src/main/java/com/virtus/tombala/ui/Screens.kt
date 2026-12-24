@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.Screen
@@ -42,10 +43,22 @@ import kotlin.math.sin
 fun App(m: AppModel) {
     CompositionLocalProvider(LocalTheme provides Themes.byId(m.settings.theme)) {
         VirtualScreen { w, h ->
-            when (m.screen) {
-                Screen.HOME -> Home(m, w, h)
-                Screen.ROSTER -> RosterScreen(m, w, h)
-                Screen.GAME -> GameScreen(m, w, h)
+            var curtain by remember { mutableStateOf(false) }
+            // Geçiş sürerken tuşlar yutulur
+            Box(Modifier.fillMaxSize().onPreviewKeyEvent { curtain }) {
+                when (m.screen) {
+                    Screen.HOME -> Home(m, w, h, !curtain) { curtain = true; m.startSound() }
+                    Screen.ROSTER -> RosterScreen(m, w, h)
+                    Screen.GAME -> GameScreen(m, w, h)
+                }
+                if (curtain) {
+                    val clock = rememberClock(Unit)
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(CURTAIN_COVER.toLong()); m.newGame()
+                        kotlinx.coroutines.delay((CURTAIN_END - CURTAIN_COVER).toLong()); curtain = false
+                    }
+                    Curtain { clock.longValue }
+                }
             }
         }
     }
@@ -59,10 +72,12 @@ fun rememberFocus(vararg keys: Any?): FocusRequester {
 }
 
 @Composable
-private fun Home(m: AppModel, w: Float, h: Float) {
+private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onStart: () -> Unit) {
     var settings by remember { mutableStateOf(false) }
     var looks by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(false) }
+    if (rules) { RulesScreen(w, h) { rules = false }; return }
     if (stats) { StatsScreen(m, w, h) { stats = false }; return }
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
@@ -70,15 +85,17 @@ private fun Home(m: AppModel, w: Float, h: Float) {
     val t = LocalTheme.current
     Backdrop(clock, m.concept.home)
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-        Logo("TOMBALA", clock, Modifier.size(1500.dp, 330.dp))
+        Logo("TOMBALA", clock, Modifier.size(1500.dp, if (m.canResume) 270.dp else 310.dp))
         Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)
-        Spacer(Modifier.height(60.dp))
+        Spacer(Modifier.height(40.dp))
         val b = Modifier.width(942.dp)
         if (m.canResume) {
             TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
         }
-        TvButton("Yeni oyun", m::newGame, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        Spacer(Modifier.height(24.dp))
+        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings, height = 96.dp, size = 42f)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
@@ -206,7 +223,7 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     }
 }
 
-/** Açılıştaki döngünün sorusu. Kartlar görünsün diye ekranın altında durur. */
+/** Oyuncu ekleme döngüsünün sorusu. Kartlar görünsün diye ekranın altında durur. */
 @Composable
 fun AddQuestion(roster: Roster, restored: Boolean, focus: FocusRequester, onAdd: () -> Unit, onFinish: () -> Unit, onClear: () -> Unit) {
     val t = LocalTheme.current; val n = roster.players.size
@@ -222,7 +239,7 @@ fun AddQuestion(roster: Roster, restored: Boolean, focus: FocusRequester, onAdd:
             )
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 if (roster.canAdd) TvButton("Evet, ekle", onAdd, Modifier.width(420.dp), true, height = 92.dp, size = 42f, requester = focus)
-                TvButton("Sonlandır", onFinish, Modifier.width(420.dp), !roster.canAdd, enabled = roster.canStart, height = 92.dp, size = 42f, requester = if (roster.canAdd) null else focus)
+                TvButton("Oyuna başla", onFinish, Modifier.width(420.dp), !roster.canAdd, enabled = roster.canStart, height = 92.dp, size = 42f, requester = if (roster.canAdd) null else focus)
                 if (restored && n > 0) TvButton("Listeyi temizle", onClear, Modifier.width(380.dp), height = 92.dp, size = 38f)
             }
         }
