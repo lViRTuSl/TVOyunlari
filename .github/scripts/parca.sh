@@ -1,12 +1,12 @@
 #!/bin/bash
-# Görsel parçaları tek tek açar; hangisinin sorun çıkardığını bulmak için.
-O=/tmp/o/tv; mkdir -p $O; shift
-adb install -r /tmp/apk/app-debug.apk; adb logcat -c
-for d in "$@"; do
-  timeout 40 adb shell am start -S -W -n com.virtus.tombala/.MainActivity --es demo $d; sleep 8
-  timeout 40 adb exec-out screencap -p > $O/$d.png
-  echo "$d $(adb get-state 2>&1) $(ps -C qemu-system-x86_64-headless,qemu-system-i386-headless -o rss= | tr '\n' ' ')" | tee -a $O/log.txt
-done
-adb shell dumpsys gfxinfo com.virtus.tombala | grep -E "Total frames|percentile" | head -5 >> $O/log.txt
-adb logcat -d | grep -iE "FATAL|signal|OpenGLRenderer|skia" | tail -30 >> $O/log.txt
+# Menüleri tek tek açar; sanal cihazı kapatan adımı bulmak için.
+O=/tmp/o/tv; mkdir -p $O; P=com.virtus.tombala
+adb install -r /tmp/apk/app-release.apk; adb logcat -c
+k(){ for c in "$@"; do timeout 20 adb shell input keyevent $c; sleep 0.6; done; }
+s(){ timeout 40 adb exec-out screencap -p > $O/$1.png; echo "$1 $(adb get-state 2>&1) $(ps -eo rss=,comm= | grep qemu | tr '\n' ' ')" | tee -a $O/log.txt; }
+adb shell am start -W -n $P/.MainActivity; sleep 4; s 1acilis
+k DPAD_DOWN; s 2asagi; k DPAD_LEFT DPAD_LEFT; s 3sol; k DPAD_CENTER; sleep 2; s 4istatistik; k BACK; sleep 2; s 5geri
+k DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; s 6sag; k DPAD_CENTER; sleep 2; s 7ayarlar; k BACK; sleep 2; s 8geri
+k DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT; s 9orta; k DPAD_CENTER; sleep 3; s a_temalar; sleep 5; s b_temalar2; k DPAD_RIGHT; sleep 3; s c_noel; k DPAD_CENTER; sleep 3; s d_noel_secili; k BACK; sleep 4; s e_noel_acilis
+adb logcat -d | grep -iE "FATAL|signal|OpenGLRenderer|skia|$P" | tail -40 >> $O/log.txt
 true
