@@ -60,6 +60,35 @@ fun boardLayout(n: Int, w: Float, h: Float, mode: Mode): Board {
     return Board(slots, Area(cx, cy, w - 2 * cx, h - 2 * cy))
 }
 
+/**
+ * Ödül kutuları (1. çinko, 2. çinko, tombala). İsim azken tek satırdır; listeler uzadıkça önce üç satıra,
+ * sonra bütün oyuncuların sığacağı yüksekliğe büyür. [counts] kutulardaki isim sayısı, [n] oyuncu sayısı.
+ */
+class AwardBoxes(counts: List<Int>, n: Int, w: Float, tall: Boolean) {
+    private val base = if (tall) 108f else 86f
+    private val rowH = if (tall) 38f else 27f
+    val title = base * 0.45f
+    val widths = if (counts.size == 1) listOf(w) else ((w - 24f) / 2.6f).let { listOf(it, it, it * 0.6f) }
+    private val cols = widths.map { ((it - 9f) / 103f).toInt().coerceIn(1, 4) }
+    private fun rowsFor(count: Int, c: Int) = (count + c - 1) / c
+    val rows = run {
+        val need = counts.indices.maxOf { rowsFor(counts[it], cols[it]) }
+        val most = maxOf(need, rowsFor(n, cols[0]))
+        if (need <= 1) 1 else if (need <= 3) minOf(3, most) else most
+    }
+    val height = if (rows == 1) base else title + rows * rowH + 8f
+
+    /** Kutudaki isimlerin yerleri. Sığdıkları en az sütuna dizilirler, böylece az isim büyük yazılır. */
+    fun chips(box: Int, count: Int): List<Area> {
+        if (count == 0) return emptyList()
+        val c = if (rows == 1) count else (1..cols[box]).first { rowsFor(count, it) <= rows }
+        val gap = 5f; val body = height - title - 8f
+        val cw = (widths[box] - 2 * 7f - gap * (c - 1)) / c
+        val ch = minOf(body / rowsFor(count, c), base * 0.48f) - 3f
+        return List(count) { Area(7f + it % c * (cw + gap), title + it / c * (ch + 3f), cw, ch) }
+    }
+}
+
 /** Bir kartın iç ölçüleri. */
 class CardGeometry(val w: Float, val h: Float, val mode: Mode) {
     val pad = min(w, h) * 0.028f

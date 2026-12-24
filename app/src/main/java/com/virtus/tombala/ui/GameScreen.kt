@@ -176,16 +176,18 @@ fun GameView(
         val split = full.w / full.h > 2.4f
         val c = if (split) Area(full.x + full.w * 0.5f, full.y, full.w * 0.5f, full.h) else full
         val wide = c.w / c.h > 1.2f
-        val stripH = if (c.h > 900) 108f else 86f
+        val items = remember(roster, g) { awardItems(roster, g) }
+        val boxes = remember(items, c) { AwardBoxes(items.map { it.names.size }, roster.players.size, c.w - 12, c.h > 900) }
+        val stripH = boxes.height
         val gridCols = if (split) 15 else if (g.mode == Mode.BINGO) (if (wide) 15 else 10).let { if (g.mode.max % it == 0) it else 15 } else if (wide) 15 else 10
         val gridRows = g.mode.max / gridCols
-        val cell = minOf((c.w - 40) / gridCols, if (split) 58f else if (wide) 36f else 40f, 66f)
+        val cell = minOf((c.w - 40) / gridCols, if (split) 58f else if (!wide) 40f else if (c.h - stripH < 560f) 30f else 36f, 66f)
         val gridH = gridRows * cell
         val ctlH = 84f
         val rest = c.h - stripH - gridH - ctlH - 26
         val stage = if (split) Area(full.x, full.y + 14, full.w * 0.5f, full.h - 20) else Area(c.x + 6, c.y + stripH + 6, c.w - 12, rest)
         val gridY = if (split) c.y + stripH + 6 + rest / 2 else stage.bottom + 6
-        AwardStrip(roster, g, Modifier.place(Area(c.x + 6, c.y, c.w - 12, stripH)))
+        AwardStrip(items, boxes, Modifier.place(Area(c.x + 6, c.y, c.w - 12, stripH)))
         val history = remember(g, anim) {
             val cur = anim?.number
             g.lastNumbers(7).let { l -> if (cur != null && l.firstOrNull() == cur) l.drop(1) else if (cur == null) l.drop(1) else l }.take(6)
@@ -263,38 +265,40 @@ private fun FlyLayer(roster: Roster, anim: DrawAnim, clock: LongState, concept: 
     })
 }
 
-/** 1. çinko, 2. çinko ve tombala kazananları. */
+private class AwardName(val text: String, val color: Color, /** Ödülü alan. */ val first: Boolean)
+private class AwardItem(val title: String, val names: List<AwardName>)
+
+/** 1. çinko, 2. çinko ve tombala yapan herkes, yapış sırasıyla. */
+private fun awardItems(roster: Roster, g: Game): List<AwardItem> {
+    fun item(title: String, goal: Goal) = AwardItem(title, g.reached(goal).map {
+        val place = if (goal == Goal.FULL) "${g.placeOf(it)}. " else ""
+        AwardName(place + roster.label(it), PLAYER_COLORS[roster.players[it].color], goal != Goal.FULL && it in g.award(goal)?.winners.orEmpty())
+    })
+    return if (g.mode == Mode.BINGO) listOf(item("BİNGO", Goal.FULL)) else listOf(item("1. ÇİNKO", Goal.CINKO1), item("2. ÇİNKO", Goal.CINKO2), item("TOMBALA", Goal.FULL))
+}
+
+/** Ödülü alan (ilk yapan) yıldızla gösterilir. */
 @Composable
-private fun AwardStrip(roster: Roster, g: Game, modifier: Modifier) {
+private fun AwardStrip(items: List<AwardItem>, boxes: AwardBoxes, modifier: Modifier) {
     val t = LocalTheme.current; val pens = LocalPens.current
-    class Item(val title: String, val names: List<Pair<String, Color>>, val weight: Float)
-    val items = remember(g, roster) {
-        fun who(goal: Goal) = g.award(goal)?.winners.orEmpty().map { roster.label(it) to PLAYER_COLORS[roster.players[it].color] }
-        val full = g.awards.filter { it.goal == Goal.FULL }.flatMap { a -> a.winners.map { "${a.place}. ${roster.label(it)}" to PLAYER_COLORS[roster.players[it].color] } }
-        if (g.mode == Mode.BINGO) listOf(Item("BİNGO", full, 1f))
-        else listOf(Item("1. ÇİNKO", who(Goal.CINKO1), 1f), Item("2. ÇİNKO", who(Goal.CINKO2), 1f), Item("TOMBALA", full, 1.35f))
-    }
-    // Bir ödülü üçten çok kişi paylaşınca isimler üçerli gruplar halinde dönüşümlü görünür
-    var turn by remember { mutableStateOf(0) }
-    if (items.any { it.names.size > 3 }) LaunchedEffect(items) { while (true) { kotlinx.coroutines.delay(2500); turn++ } }
     Spacer(modifier.drawBehind {
-        val d = density; val w = size.width / d; val h = size.height / d
+        val d = density; val h = boxes.height; val th = boxes.title
         drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
-        val gap = 12f; val unit = (w - gap * (items.size - 1)) / items.sumOf { it.weight.toDouble() }.toFloat()
         var x = 0f
-        for (it in items) {
-            val a = Area(x, 0f, unit * it.weight, h); x += a.w + gap
+        items.forEachIndexed { k, it ->
+            val a = Area(x, 0f, boxes.widths[k], h); x += a.w + 12f
             val won = it.names.isNotEmpty()
             round(a, 22f, if (won) t.gold else t.panel)
             if (!won) roundLine(a, 22f, t.panelLine, 2.5f)
-            pens.bold.draw(this, if (it.names.size > 3) "${it.title} · ${it.names.size} KİŞİ" else it.title, a.cx, a.y + h * 0.27f, h * 0.30f, if (won) PAPER_INK else t.textDim, a.w * 0.92f)
-            if (!won) { pens.medium.draw(this, "bekliyor", a.cx, a.y + h * 0.70f, h * 0.29f, t.textDim.copy(alpha = 0.7f)); continue }
-            val parts = it.names.chunked(3); val shown = parts[turn % parts.size]; val pw = (a.w - 20f - 6f * (shown.size - 1)) / shown.size
-            shown.forEachIndexed { i, (name, col) ->
-                val p = Area(a.x + 10f + i * (pw + 6f), a.y + h * 0.48f, pw, h * 0.43f)
-                round(p, h * 0.2f, col)
-                roundLine(p, h * 0.2f, PAPER_INK.copy(alpha = 0.5f), 2f)
-                pens.bold.draw(this, name, p.cx, p.cy, h * 0.30f, col.ink, pw - 18f)
+            pens.bold.draw(this, if (it.names.size > 1) "${it.title} · ${it.names.size}" else it.title, a.cx, th * 0.55f, th * 0.68f, if (won) PAPER_INK else t.textDim, a.w * 0.9f)
+            if (!won) pens.medium.draw(this, "bekliyor", a.cx, th + (h - th) * 0.42f, th * 0.62f, t.textDim.copy(alpha = 0.7f))
+            boxes.chips(k, it.names.size).forEachIndexed { i, c ->
+                val p = Area(a.x + c.x, c.y, c.w, c.h); val n = it.names[i]
+                round(p, p.h * 0.42f, n.color)
+                roundLine(p, p.h * 0.42f, PAPER_INK.copy(alpha = 0.5f), 2f)
+                val mark = if (n.first) p.h * 0.62f else 0f
+                if (n.first) star(Offset(p.x + p.h * 0.5f, p.cy), p.h * 0.36f, n.color.ink, 0f)
+                (if (p.w < 170f) pens.narrow else pens.bold).draw(this, n.text, p.cx + mark / 2, p.cy, p.h * 0.82f.coerceAtMost(34f / p.h), n.color.ink, p.w - 12f - mark)
             }
         }
         drawContext.canvas.restore()

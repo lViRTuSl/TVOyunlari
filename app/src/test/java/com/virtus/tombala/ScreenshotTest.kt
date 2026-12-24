@@ -66,6 +66,17 @@ class ScreenshotTest {
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
     @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")
+    private fun lists(n: Int, mode: Mode = Mode.TOMBALA, concept: Concept = STANDARD) {
+        val r = roster(n, 5, mode); var g = Game.start(Rules(mode), r.players.map { it.card }, Random(5)); var last = g
+        while (!g.finished) { last = g; g = g.draw().first }
+        game(n, last.drawnCount - 1, 5000, "liste$n${if (concept === XMAS) "_yilbasi" else ""}", mode = mode, theme = if (concept === XMAS) Themes.XMAS else Themes.NEON, concept = concept)
+    }
+    @Test fun lists20() = lists(20)
+    @Test fun lists16() = lists(16)
+    @Test fun lists16x() = lists(16, concept = XMAS)
+    @Test fun lists12() = lists(12)
+    @Test fun lists8() = lists(8)
+    @Test fun lists3() = lists(3)
     @Test fun carnival() = game(12, 48, 2200, "tema_karnaval", theme = Themes.CARNIVAL, heat = BombHeat)
     @Test fun ocean() = game(16, 48, 2200, "tema_okyanus", theme = Themes.OCEAN, heat = ElectricHeat)
     @Test fun sunset() = game(8, 48, 1500, "tema_gunbatimi", theme = Themes.SUNSET)

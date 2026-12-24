@@ -48,6 +48,17 @@ class Game private constructor(
     fun award(goal: Goal): Award? = awards.firstOrNull { it.goal == goal }
     fun placeOf(card: Int): Int? = awards.firstOrNull { it.goal == Goal.FULL && card in it.winners }?.place
 
+    /** [goal] şartını sağlayan bütün kartlar, yapış sırasıyla. Ödülü ilk yapan alır ([award]); burada sonradan yapanlar da vardır. */
+    fun reached(goal: Goal): List<Int> {
+        if (goal == Goal.FULL || mode == Mode.BINGO) return awards.filter { it.goal == goal }.flatMap { it.winners }
+        val at = HashMap<Int, Int>().apply { for (i in 0 until drawnCount) put(order[i], i) }
+        // Her sıranın dolduğu çekiliş; en erken dolan 1. çinko, ikincisi 2. çinkodur
+        return cards.indices.mapNotNull { c ->
+            val done = cards[c].lines.mapNotNull { l -> l.map { at[cards[c].cells[it]] }.takeIf { null !in it }?.maxOf { it!! } }.sorted()
+            done.getOrNull(goal.ordinal)?.let { c to it }
+        }.sortedBy { it.second }.map { it.first }
+    }
+
     private fun isComplete(card: Card, d: Set<Int>) = when (mode) {
         Mode.TOMBALA -> card.missingTotal(d) == 0
         Mode.BINGO -> card.fullLines(d).isNotEmpty()

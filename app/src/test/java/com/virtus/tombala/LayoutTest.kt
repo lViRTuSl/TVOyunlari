@@ -31,4 +31,23 @@ class LayoutTest {
         val g = CardGeometry(s.w, s.h, Mode.TOMBALA)
         assertTrue("${g.cellW} x ${g.cellH}", g.cellW >= 38 && g.cellH >= 32)
     }
+
+    @Test fun everyNameFitsInTheAwardBoxes() {
+        for (n in 2..20) {
+            val c = boardLayout(n, 1920f, 1080f, Mode.TOMBALA).center
+            for (a in 0..n) for (b in 0..a) for (f in 0..minOf(b, 5)) {
+                val x = AwardBoxes(listOf(a, b, f), n, c.w - 12, c.h > 900)
+                listOf(a, b, f).forEachIndexed { k, count ->
+                    val chips = x.chips(k, count)
+                    assertEquals(count, chips.size)
+                    for (i in chips.indices) {
+                        val s = chips[i]
+                        assertTrue("$n $a $b $f $s", s.w >= 95 && s.h >= 23 && s.right <= x.widths[k] - 6 && s.bottom <= x.height)
+                        for (j in 0 until i) assertTrue(!s.overlaps(chips[j]))
+                    }
+                }
+                assertTrue("$n ${x.height}", c.h - x.height - (if (c.h - x.height < 560f) 180 else if (c.w / c.h > 1.2f) 216 else 360) - 110 >= 200)
+            }
+        }
+    }
 }

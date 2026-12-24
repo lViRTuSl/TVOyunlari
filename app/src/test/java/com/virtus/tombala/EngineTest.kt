@@ -178,4 +178,22 @@ class EngineTest {
             for ((a, b) in s.filter { it.award == null }.zipWithNext()) assertTrue(a.left < b.left && a.rank < b.rank || a.left == b.left && a.rank == b.rank)
         }
     }
+
+    @Test fun everyoneWhoReachesAGoalIsListedInOrder() {
+        for (seed in 1..40) {
+            val r = Random(seed); var g = Game.start(Rules(), CardFactory.create(Mode.TOMBALA, 20, r), r)
+            var one = emptyList<Int>(); var two = emptyList<Int>()
+            while (!g.finished) {
+                g = g.draw().first
+                val a = g.reached(Goal.CINKO1); val b = g.reached(Goal.CINKO2); val f = g.reached(Goal.FULL)
+                fun full(k: Int) = g.cards.indices.filter { g.cards[it].fullLines(g.drawn).size >= k }.toSet()
+                assertEquals(full(1), a.toSet()); assertEquals(full(2), b.toSet()); assertEquals(full(3), f.toSet())
+                assertTrue(a.containsAll(b) && b.containsAll(f))
+                // Listeye giren adın yeri değişmez, yeni gelen sona eklenir
+                assertEquals(one, a.take(one.size)); assertEquals(two, b.take(two.size)); one = a; two = b
+                g.award(Goal.CINKO1)?.let { assertEquals(it.winners, a.take(it.winners.size)) }
+                g.award(Goal.CINKO2)?.let { assertEquals(it.winners, b.take(it.winners.size)) }
+            }
+        }
+    }
 }
