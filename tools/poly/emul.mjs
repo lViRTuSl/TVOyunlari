@@ -11,7 +11,7 @@ try {
   await key('DPAD_CENTER'); await sleep(1500); shot('t3-kurulum'); await key('DPAD_CENTER'); const i1 = await until(async () => { const i = await info(); return i && i.rooms.length ? i : null }, 8000); ok(i1, 'kumandayla oturum kuruldu'); await sleep(1500); shot('t4-bekleme')
   let pin = ''; const cr = await chromium.launch({ channel: 'chrome' }), wk = await webkit.launch().catch(() => cr), id = i1.rooms[0].id
   // Şifre televizyon ekranında yazıyor; QR'dan okunur
-  pin = new URL(execFileSync('zbarimg', ['-q', '--raw', out + '/t4-bekleme.png']).toString().trim()).searchParams.get('p'); ok(/^\d{4}$/.test(pin), 'QR ekrandan okundu')
+  const qr = await until(async () => { shot('t4-bekleme'); try { return execFileSync('zbarimg', ['-q', '--raw', out + '/t4-bekleme.png']).toString().trim() } catch { return null } }, 30000); pin = new URL(qr).searchParams.get('p'); ok(/^\d{4}$/.test(pin), 'QR ekrandan okundu')
   const ps = []; for (const [b, d, n] of [[wk, 'iPhone 14', 'Ayşe'], [cr, 'Pixel 7', 'Can']]) { const p = await (await b.newContext(devices[d])).newPage(); await p.goto(`${U}/?s=${id}&p=${pin}`); await p.waitForSelector('#pname'); await p.fill('#pname', n); await p.click('[data-a=join]'); await p.waitForSelector('#g'); ps.push(p) }
   await sleep(800); shot('t5-iki-oyuncu'); await ps[0].click('[data-a=start]'); await sleep(2500)
   const step = p => p.evaluate(() => V && V.g ? V.g.step : -1), play = async ms => { const t = Date.now(); while (Date.now() - t < ms) { for (const p of ps) { const b = p.locator('#bar .btns .btn.p:not([disabled])').first(); if (await b.count()) await b.click({ timeout: 600 }).catch(() => { }) } await sleep(150) } }
@@ -19,7 +19,7 @@ try {
   await key('MENU'); await key('DPAD_CENTER'); await sleep(1200); shot('t7-menu'); await key('BACK'); await sleep(800)
   await key('HOME'); await sleep(1500); await play(14000); await sleep(3000); const s2 = await step(ps[0]); ok(s2 > s1, `televizyonda Ana ekrana çıkılınca oyun sürüyor (${s1} → ${s2})`); shot('t8-ana-ekran')
   adb('shell', 'am', 'force-stop', P); await sleep(3500); ok(await ps[0].evaluate(() => document.getElementById('net').className == 'on'), 'uygulama kapanınca telefon bağlantıyı arıyor')
-  adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(6000); await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(9000); shot('t9-yarim-oyun'); const bagli = await until(async () => await ps[0].evaluate(() => document.getElementById('net').className == '' && !!V).catch(() => false), 15000); ok(bagli && await step(ps[0]) == s2, 'uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde')
+  adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(6000); await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(9000); shot('t9-yarim-oyun'); const bagli = await until(async () => await ps[0].evaluate(() => document.getElementById('net').className == '' && !!V).catch(() => false), 15000); const s3 = await step(ps[0]); ok(bagli && s3 == s2, `${bagli} ${s2} → ${s3}: ` + 'uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde')
   await key('DPAD_CENTER'); await sleep(4000); shot('t10-devam'); await play(8000); ok(await step(ps[0]) > s2, 'oyun devam ediyor'); shot('t11-devam')
   await key('BACK'); await sleep(1000); shot('t12-geri-sorusu')
 } catch (e) { fail++; note('HATA  ' + e.stack.slice(0, 600)); shot('t99') }

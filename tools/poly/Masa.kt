@@ -9,8 +9,22 @@ fun main(a: Array<String>) {
         { a[4].split(",").filter { it.isNotEmpty() }.map { InetAddress.getByName(it) } }, { ip }, onSnap = { Json.obj(it).s("id") }, onGone = { println("kapandi $it") })
     println("hazir ${n.url}")
     // Uygulamanın köprüsü yerine: "izle <oturum> <adres> <şifre>"
-    while (true) { val l = readLine()?.split(" ") ?: break; if (l[0] == "izle") n.follow(l[1], l[2], pin = l[3]) }
+    while (true) { val l = readLine()?.split(" ") ?: break; if (l[0] == "izle") n.follow(l[1], l[2], pin = l[3]); if (l[0] == "kur") kur(n, l[1], Json.obj(l.drop(2).joinToString(" "))) }
     Thread.sleep(Long.MAX_VALUE)
+}
+
+/** Denemede masayı istenen duruma getirir: boş tahta + [m] içindekiler; "pl" oyuncu değerleri, "zar" sırayla gelecek zarlar. */
+@Suppress("UNCHECKED_CAST")
+fun kur(n: Node, id: String, m: Obj) {
+    val r = (Node::class.java.getDeclaredField("rooms").apply { isAccessible = true }.get(n) as Map<String, Room>).getValue(id)
+    synchronized(r.lock) {
+        val g = r.game!!; val pl = m.o("pl") ?: emptyMap()
+        val base = g.save() + mapOf("owner" to List(40) { -1 }, "level" to List(40) { 0 }, "mort" to List(40) { false }, "turn" to 0, "phase" to "ROLL", "dice" to listOf(0, 0), "doubles" to 0, "again" to false, "card" to -1, "pm" to 0, "debts" to emptyList<Any>(), "aq" to emptyList<Any>(), "au" to null, "offers" to emptyList<Any>(), "over" to false, "ranking" to emptyList<Any>(), "fallen" to emptyList<Any>(), "up" to false) +
+            mapOf("step" to g.step + 1, "decks" to listOf((0 until 16).toList(), (16 until 32).toList()), "players" to g.players.map { q -> mapOf("id" to q.id, "name" to q.name, "color" to q.color, "piece" to q.piece, "cash" to 1500, "pos" to 0, "jail" to 0, "free" to emptyList<Any>(), "out" to false, "lap" to 1) + (pl.o(q.id.toString()) ?: emptyMap()) }) + (m - listOf("pl", "zar"))
+        val z = m.l("zar").map { d -> (d as List<*>).map { (it as Number).toInt() } }.toMutableList()
+        r.game = Engine.load(Json.obj(Json.write(base))).also { e -> if (z.isNotEmpty()) e.fixedDice = { val d = z.removeAt(0); if (z.isEmpty()) e.fixedDice = null; d[0] to d[1] } }
+        Room::class.java.getDeclaredMethod("touch", Boolean::class.java).apply { isAccessible = true }.invoke(r, true)
+    }
 }
 
 /** Ekran denemesi için yarısı oynanmış bir oturum kaydeder: Demo <klasör> <tohum> <adım> <kişi> */

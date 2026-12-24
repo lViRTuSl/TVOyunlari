@@ -11,7 +11,8 @@ class Pl(val id: Int, var name: String, var color: Int, var piece: Int) {
     var lap = 0
 }
 class Debt(val who: Int, val amt: Int, val to: Int, val why: String)
-class Auction(val prop: Int, var high: Int = 0, var by: Int = -1, var passed: Set<Int> = emptySet())
+/** [house]: bankadaki son ev ya da otel için artırma; [prop] ilk isteyenin dikeceği yer. */
+class Auction(val prop: Int, var high: Int = 0, var by: Int = -1, var passed: Set<Int> = emptySet(), val house: Boolean = false)
 class Offer(val id: Int, val from: Int, val to: Int, val gc: Int, val gp: List<Int>, val gj: Int, val wc: Int, val wp: List<Int>, val wj: Int)
 class Ev(val n: Int, val type: String, val text: String, val data: Obj)
 
@@ -65,7 +66,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     fun begin() {
         for (q in players) q.cash = rules["startCash"]
         val first = random.nextInt(players.size); turn = first
-        ev("start", "Oyun başladı. İlk sıra: ${current.name}")
+        ev("start", "Oyun başladı. İlk sıra: ${current.name}", "p" to current.id)
         val n = rules["deal"]
         if (n > 0) {
             val pool = (0 until 40).filter { sq(it).ownable }.shuffled(random).toMutableList()
@@ -165,7 +166,10 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
                 } else if (o != q.id) {
                     if (mort[i]) ev("free_rent", "${s.name} ipotekli, kira yok", "p" to q.id)
                     else if (p(o).jail > 0 && !rules.on("jailRent")) ev("free_rent", "${name(o)} zindanda, kira yok", "p" to q.id)
-                    else charge(q, rent(i, special), o, "Kira, ${s.name}")
+                    else if (special == 2) {
+                        val a = random.nextInt(1, 7); val b = random.nextInt(1, 7); dice = listOf(a, b)
+                        ev("dice", "${q.name} kira için yeniden attı: $a ve $b", "p" to q.id, "d" to dice); charge(q, rent(i, 2), o, "Kira, ${s.name}")
+                    } else charge(q, rent(i, special), o, "Kira, ${s.name}")
                 }
             }
             else -> {}
@@ -247,6 +251,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         if (debts.isNotEmpty()) return "Önce borç kapanacak"
         if (au.by == q.id) return "En yüksek teklif zaten senin"
         if (q.id in au.passed) return "Çekildin"
+        if (au.house && spot(q, au) < 0) return "Şu an dikebileceğin bir yer yok"
         if (v <= au.high) return "Teklif ${money(au.high)} üstünde olmalı"
         if (v > q.cash) return "Paran yetmiyor"
         au.high = v; au.by = q.id; ev("bid", "${q.name}: ${money(v)}", "p" to q.id, "amt" to v, "sq" to au.prop)
@@ -261,9 +266,10 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     }
 
     private fun closeIfDone(au: Auction, now: Boolean = false): Boolean {
-        if (!now && alive.any { it.id != au.by && it.id !in au.passed && it.cash > au.high }) return false
+        if (!now && alive.any { it.id != au.by && it.id !in au.passed && it.cash > au.high && (!au.house || spot(it, au) >= 0) }) return false
         auction = null; step++
-        if (au.by < 0) ev("unsold", "Kimse almadı: ${sq(au.prop).name}", "sq" to au.prop)
+        if (au.house) { val w = au.by.takeIf { it >= 0 }?.let { p(it) }; val i = w?.let { spot(it, au) } ?: -1; if (w != null && i >= 0) { w.cash -= au.high; raiseLevel(w, i, ", artırmada ${money(au.high)}") } }
+        else if (au.by < 0) ev("unsold", "Kimse almadı: ${sq(au.prop).name}", "sq" to au.prop)
         else { p(au.by).cash -= au.high; owner[au.prop] = au.by; ev("sold", "Satıldı! ${sq(au.prop).name}: ${name(au.by)}, ${money(au.high)}", "p" to au.by, "sq" to au.prop, "amt" to au.high) }
         return true
     }
@@ -278,7 +284,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     private fun units(l: Int) = if (l == 5) rules["hotelAt"] + 1 else l
     private fun cost(i: Int) = Board.houseCost[sq(i).group]
 
-    fun buildProblem(q: Pl, i: Int): String? {
+    fun buildProblem(q: Pl, i: Int, pay: Boolean = true): String? {
         if (i !in 0 until 40 || owner[i] != q.id || sq(i).kind != Kind.LAND) return "Buraya ev dikilmez"
         val g = Board.groupOf(i)
         return when {
@@ -288,17 +294,28 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
             rules.on("even") && g.any { units(level[it]) < units(level[i]) } -> "Evler eşit dikilir, önce diğer yerlere dik"
             level[i] == rules["hotelAt"] && hotelsLeft() < 1 -> "Bankada otel kalmadı"
             level[i] < rules["hotelAt"] && housesLeft() < 1 -> "Bankada ev kalmadı"
-            q.cash < cost(i) -> "Paran yetmiyor"
+            pay && q.cash < cost(i) -> "Paran yetmiyor"
             else -> null
         }
     }
 
+    private fun hotelNext(i: Int) = level[i] == rules["hotelAt"]
+    /** Son ev artırmasında [q] oyuncusunun dikeceği yer: isteyen için seçtiği, diğerleri için kurala uyan en değerli yer. */
+    private fun spot(q: Pl, au: Auction): Int = if (owner[au.prop] == q.id) (if (buildProblem(q, au.prop, false) == null) au.prop else -1) else (39 downTo 0).firstOrNull { owner[it] == q.id && hotelNext(it) == hotelNext(au.prop) && buildProblem(q, it, false) == null } ?: -1
+
     private fun build(q: Pl, i: Int): String? {
         if (debts.isNotEmpty() || auction != null) return "Şu an ev dikilmez"
         buildProblem(q, i)?.let { return it }
-        q.cash -= cost(i); level[i] = if (level[i] == rules["hotelAt"]) 5 else level[i] + 1
-        ev("build", "${q.name} ${if (level[i] == 5) "otel" else "ev"} dikti: ${sq(i).name}", "p" to q.id, "sq" to i)
-        return null
+        if (rules.on("limited") && (if (hotelNext(i)) hotelsLeft() else housesLeft()) == 1) {
+            val au = Auction(i, cost(i), q.id, house = true)
+            if (alive.any { it !== q && it.cash > au.high && spot(it, au) >= 0 }) { auction = au; ev("auction", "Bankada son ${if (hotelNext(i)) "otel" else "ev"} kaldı, isteyenler arasında artırma: ${q.name} ${money(au.high)} veriyor", "sq" to i, "p" to q.id); return null }
+        }
+        q.cash -= cost(i); raiseLevel(q, i); return null
+    }
+
+    private fun raiseLevel(q: Pl, i: Int, x: String = "") {
+        level[i] = if (hotelNext(i)) 5 else level[i] + 1
+        ev("build", "${q.name} ${if (level[i] == 5) "otel" else "ev"} dikti: ${sq(i).name}$x", "p" to q.id, "sq" to i)
     }
 
     private fun sell(q: Pl, i: Int): String? {
@@ -344,7 +361,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         q.out = true; fallen = fallen + q.id
         offers.removeAll { it.from == q.id || it.to == q.id }
         ev("broke", if (d == null) "${q.name} oyundan çekildi" else "${q.name} iflas etti", "p" to q.id, "to" to (to ?: BANK))
-        auction?.let { if (it.by == q.id) { auction = Auction(it.prop, passed = it.passed) } }
+        auction?.let { if (it.by == q.id) { auction = if (it.house) null else Auction(it.prop, passed = it.passed) } }
         if (to != null) {
             val c = p(to); c.cash += q.cash; c.free = c.free + q.free
             for (i in mine) { owner[i] = to; if (mort[i]) charge(c, interest(i), BANK, "İpotek faizi, ${sq(i).name}") }
@@ -442,7 +459,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         "rules" to rules.toMap(), "players" to players.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "cash" to it.cash, "pos" to it.pos, "jail" to it.jail, "free" to it.free, "out" to it.out, "lap" to it.lap) },
         "owner" to owner, "level" to level, "mort" to mort, "turn" to turn, "phase" to phase.name, "dice" to dice, "doubles" to doubles, "again" to again, "card" to card, "pot" to pot, "pm" to pendingMove,
         "debts" to debts.map { mapOf("who" to it.who, "amt" to it.amt, "to" to it.to, "why" to it.why) }, "aq" to auctionQueue,
-        "au" to auction?.let { mapOf("prop" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed) },
+        "au" to auction?.let { mapOf("prop" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed, "house" to it.house) },
         "offers" to offers.map { offerMap(it) }, "oid" to offerId, "decks" to decks, "step" to step, "seq" to seq,
         "log" to log.map { evMap(it) }, "over" to over, "ranking" to ranking, "fallen" to fallen, "up" to timeUp,
     )
@@ -456,7 +473,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
             m.ints("owner").forEachIndexed { i, v -> g.owner[i] = v }; m.ints("level").forEachIndexed { i, v -> g.level[i] = v }; m.l("mort").forEachIndexed { i, v -> g.mort[i] = v == true }
             g.turn = m.i("turn"); g.phase = Phase.valueOf(m.s("phase")); g.dice = m.ints("dice"); g.doubles = m.i("doubles"); g.again = m.b("again"); g.card = m.i("card", -1); g.pot = m.i("pot"); g.pendingMove = m.i("pm")
             m.objs("debts").forEach { g.debts += Debt(it.i("who"), it.i("amt"), it.i("to"), it.s("why")) }; g.auctionQueue += m.ints("aq")
-            g.auction = m.o("au")?.let { Auction(it.i("prop"), it.i("high"), it.i("by"), it.ints("passed").toSet()) }
+            g.auction = m.o("au")?.let { Auction(it.i("prop"), it.i("high"), it.i("by"), it.ints("passed").toSet(), it.b("house")) }
             m.objs("offers").forEach { g.offers += Offer(it.i("id"), it.i("from"), it.i("to"), it.i("gc"), it.ints("gp"), it.i("gj"), it.i("wc"), it.ints("wp"), it.i("wj")) }
             g.offerId = m.i("oid"); g.decks = m.l("decks").map { d -> (d as List<*>).map { (it as Number).toInt() } }; g.step = m.i("step"); g.seq = m.i("seq")
             m.objs("log").forEach { e -> g.log += Ev(e.i("n"), e.s("t"), e.s("x"), e - listOf("n", "t", "x")) }
