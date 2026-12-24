@@ -80,8 +80,8 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         }
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
-        if (e.type != KeyEventType.KeyDown) false
-        else if (partyOn && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { m.skipParty(); true }
+        if (partyOn && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { if (e.type == KeyEventType.KeyDown) m.skipParty(); true }
+        else if (e.type != KeyEventType.KeyDown) false
         else if (e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause) { m.mainButton(); true }
         else false
     }) {

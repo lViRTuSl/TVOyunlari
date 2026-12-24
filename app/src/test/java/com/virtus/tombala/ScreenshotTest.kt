@@ -98,7 +98,10 @@ class ScreenshotTest {
     @Test fun rosterEmpty() = shot("kadro0") { w, h -> RosterView(Roster(Mode.TOMBALA), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun roster7() = shot("kadro7") { w, h -> RosterView(roster(7), w, h, true, rememberFocus(), {}, {}, {}, {}) }
     @Test fun roster20() = shot("kadro20") { w, h -> RosterView(roster(20), w, h, true, FocusRequester(), {}, {}, {}, {}) }
-    @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2], true) { _, _ -> } }
+    @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2]) { } }
+    @Test fun ask0() = shot("soru0") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}) }
+    @Test fun ask4() = shot("soru4") { w, h -> RosterView(roster(4), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(4), false, rememberFocus(), {}, {}, {}) }
+    @Test fun ask8() = shot("soru8") { w, h -> RosterView(roster(8), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(8), true, rememberFocus(), {}, {}, {}) }
 
     private fun party(name: String, goal: Goal, winners: List<Int>, c0: Concept = STANDARD) = shot(name, 2600, Themes.byId(c0.themeId)) { w, h ->
         val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA)

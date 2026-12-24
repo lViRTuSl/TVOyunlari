@@ -48,22 +48,21 @@ fun nameCase(s: String): String = buildString {
     for (ch in s) { append(if (start) ch.toString().uppercase(TR) else ch.toString().lowercase(TR)); start = ch == ' ' }
 }
 
-private enum class K { CHAR, SPACE, BACK, CLEAR, OK, NEXT }
+private enum class K { CHAR, SPACE, BACK, CLEAR, OK }
 private class KeyDef(val kind: K, val label: String, val x: Float, val w: Float)
 
 private const val KW = 104f
 private const val KH = 82f
 private const val KG = 10f
 
-private fun keyRows(next: Boolean): List<List<KeyDef>> {
+private fun keyRows(): List<List<KeyDef>> {
     val rows = listOf("1234567890", "QWERTYUIOPĞÜ", "ASDFGHJKLŞİ", "ZXCVBNMÖÇ.-").map { r ->
         val x0 = (12 - r.length) * (KW + KG) / 2
         r.mapIndexed { i, c -> KeyDef(K.CHAR, c.toString(), x0 + i * (KW + KG), KW) }
     }
     val unit = KW + KG
     val fn = listOf(KeyDef(K.CLEAR, "Temizle", 0f, 2 * unit - KG), KeyDef(K.SPACE, "Boşluk", 2 * unit, 8 * unit - KG), KeyDef(K.BACK, "Sil", 10 * unit, 2 * unit - KG))
-    val done = if (next) listOf(KeyDef(K.OK, "Bitti", 0f, 5 * unit - KG), KeyDef(K.NEXT, "Tamam, sıradaki oyuncu", 5 * unit, 7 * unit - KG))
-    else listOf(KeyDef(K.OK, "Tamam", 0f, 12 * unit - KG))
+    val done = listOf(KeyDef(K.OK, "Tamam", 0f, 12 * unit - KG))
     return rows + listOf(fn, done)
 }
 
@@ -73,11 +72,11 @@ private fun keyRows(next: Boolean): List<List<KeyDef>> {
  */
 @Composable
 fun NameKeyboard(
-    title: String, placeholder: String, initial: String, color: Color, showNext: Boolean,
-    onDone: (name: String, next: Boolean) -> Unit,
+    title: String, placeholder: String, initial: String, color: Color,
+    onDone: (name: String) -> Unit,
 ) {
     val t = LocalTheme.current; val pens = LocalPens.current
-    val rows = remember(showNext) { keyRows(showNext) }
+    val rows = remember { keyRows() }
     var text by remember(title) { mutableStateOf(initial) }
     var row by remember { mutableIntStateOf(1) }
     var col by remember { mutableIntStateOf(0) }
@@ -86,7 +85,7 @@ fun NameKeyboard(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     // Geri tuşu yazılanı kaybettirmez
-    androidx.activity.compose.BackHandler { done(text, false) }
+    androidx.activity.compose.BackHandler { done(text) }
 
     fun type(s: String) { if (text.length < MAX_NAME) text = nameCase(text + s) }
     fun press(k: KeyDef) = when (k.kind) {
@@ -94,8 +93,7 @@ fun NameKeyboard(
         K.SPACE -> if (text.isNotEmpty() && !text.endsWith(" ")) type(" ") else Unit
         K.BACK -> text = text.dropLast(1)
         K.CLEAR -> text = ""
-        K.OK -> done(text, false)
-        K.NEXT -> done(text, true)
+        K.OK -> done(text)
     }
     fun vertical(d: Int) {
         val from = rows[row][col]; val cx = from.x + from.w / 2
@@ -115,7 +113,7 @@ fun NameKeyboard(
                         Key.DirectionUp -> { if (down) vertical(-1); true }
                         Key.DirectionDown -> { if (down) vertical(1); true }
                         Key.DirectionCenter, Key.NumPadEnter -> { if (down) press(rows[row][col]); true }
-                        Key.Enter -> { if (down) { if (e.nativeKeyEvent.source and android.view.InputDevice.SOURCE_DPAD == android.view.InputDevice.SOURCE_DPAD) press(rows[row][col]) else done(text, showNext) }; true }
+                        Key.Enter -> { if (down) { if (e.nativeKeyEvent.source and android.view.InputDevice.SOURCE_DPAD == android.view.InputDevice.SOURCE_DPAD) press(rows[row][col]) else done(text) }; true }
                         Key.Backspace -> { if (down) text = text.dropLast(1); true }
                         else -> {
                             val c = e.utf16CodePoint.toChar()
@@ -155,7 +153,7 @@ fun NameKeyboard(
                             keys.forEachIndexed { i, k ->
                                 val sel = r == row && i == col
                                 val a = Area(k.x * d, r * (KH + KG) * d, k.w * d, KH * d)
-                                val main = k.kind == (if (showNext) K.NEXT else K.OK)
+                                val main = k.kind == K.OK
                                 round(a, 18 * d, if (sel) t.focus else if (main) t.accent else t.panelLine.copy(alpha = 0.45f))
                                 if (sel) roundLine(a.inset(-3 * d), 21 * d, Color.White, 4 * d)
                                 pens.bold.draw(this, k.label, a.cx, a.cy, (if (k.kind == K.CHAR) 44f else 34f) * d, if (sel) PAPER_INK else if (main) t.onAccent else t.text)

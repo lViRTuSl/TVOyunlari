@@ -38,6 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -101,6 +106,7 @@ fun Focusable(
     content: @Composable (focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var armed by remember { mutableStateOf(false) }
     val theme = LocalTheme.current
     androidx.compose.foundation.layout.Box(
         modifier
@@ -117,7 +123,13 @@ fun Focusable(
                 }
             }
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { focused = it.isFocused; if (!focused) armed = false }
+            // Tuş başka bir pencerede basılıp burada bırakılmışsa tıklama sayma: kumandada basış 100-200 ms sürer
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) false
+                else if (e.type == KeyEventType.KeyDown) { if (e.nativeKeyEvent.repeatCount == 0) armed = true; false }
+                else if (armed) { armed = false; false } else true
+            }
             .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center, propagateMinConstraints = true,
     ) { content(focused) }

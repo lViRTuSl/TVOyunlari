@@ -78,7 +78,7 @@ private fun Home(m: AppModel, w: Float, h: Float) {
             TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
         }
-        TvButton("Yeni oyun", m::openRoster, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        TvButton("Yeni oyun", m::newGame, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
@@ -152,12 +152,32 @@ fun SettingRow(title: String, value: String, requester: FocusRequester? = null, 
 private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var menu by remember { mutableStateOf<Int?>(null) }
-    val addFocus = rememberFocus(editing == null && menu == null)
-    BackHandler(editing == null && menu == null) { m.go(Screen.HOME) }
+    var sure by remember { mutableStateOf(false) }
     val roster = m.roster
-    RosterView(roster, w, h, active = editing == null && menu == null, addFocus = addFocus,
-        onAdd = { m.addPlayer()?.let { editing = it to true } },
-        onTile = { menu = it }, onStart = m::startGame, onClear = m::clearRoster, onMode = m::switchMode)
+    val asking = m.asking && editing == null && menu == null && !sure
+    val free = editing == null && menu == null && !sure && !asking
+    val addFocus = rememberFocus(free)
+    BackHandler(free) { m.go(Screen.HOME) }
+    fun add() { m.addPlayer()?.let { editing = it to true } }
+    RosterView(roster, w, h, active = free, addFocus = addFocus, onAdd = ::add,
+        onTile = { menu = it }, onStart = { sure = true }, onClear = m::clearRoster, onMode = m::switchMode, onHome = { m.go(Screen.HOME) })
+    if (asking) {
+        // Geri tuşu soruyu kapatır; isim değiştirmek ya da çıkarmak için kartlar seçilebilir olur
+        BackHandler { m.ask(false) }
+        AddQuestion(roster, m.restored, rememberFocus(roster.players.size), ::add, { sure = true }) { m.clearRoster() }
+    }
+    if (sure) {
+        BackHandler { sure = false }
+        val f = rememberFocus(Unit)
+        Dialog("Emin misin?", 1100f) {
+            Label("Oyun ${roster.players.size} oyuncuyla başlayacak.", 40f, LocalTheme.current.text, bold = false)
+            Label("Başladıktan sonra oyuncu eklenemez.", 34f, LocalTheme.current.textDim, Modifier.padding(top = 6.dp, bottom = 34.dp), bold = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                TvButton("Evet, oyunu başlat", { sure = false; m.startGame() }, Modifier.width(480.dp), true, height = 96.dp, size = 42f, requester = f)
+                TvButton("Hayır, geri dön", { sure = false }, Modifier.width(420.dp), height = 96.dp, size = 40f)
+            }
+        }
+    }
     menu?.let { id ->
         val i = roster.players.indexOfFirst { it.id == id }
         if (i < 0) menu = null else {
@@ -176,9 +196,34 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     editing?.let { (id, adding) ->
         val i = roster.players.indexOfFirst { it.id == id }
         if (i < 0) editing = null else {
-            NameKeyboard("Oyuncu ${i + 1} ismini yaz", "Oyuncu ${i + 1}", roster.players[i].name, PLAYER_COLORS[roster.players[i].color], adding && roster.players.size < MAX_PLAYERS) { name, next ->
+            NameKeyboard("Oyuncu ${i + 1} ismini yaz, boş bırakırsan Oyuncu ${i + 1} olur", "Oyuncu ${i + 1}", roster.players[i].name, PLAYER_COLORS[roster.players[i].color]) { name ->
                 m.rename(id, name)
-                editing = if (next) m.addPlayer()?.let { it to true } else null
+                editing = null
+                // Ekleme bitince sıradaki oyuncu sorulur
+                if (adding) m.ask(true)
+            }
+        }
+    }
+}
+
+/** Açılıştaki döngünün sorusu. Kartlar görünsün diye ekranın altında durur. */
+@Composable
+fun AddQuestion(roster: Roster, restored: Boolean, focus: FocusRequester, onAdd: () -> Unit, onFinish: () -> Unit, onClear: () -> Unit) {
+    val t = LocalTheme.current; val n = roster.players.size
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.35f)) }, Alignment.BottomCenter) {
+        Column(Modifier.padding(bottom = 26.dp).width(1500.dp).panel(t.bgTop, t.accent, 40f, 4f).padding(horizontal = 44.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(if (roster.canAdd) "${n + 1}. oyuncuyu eklemek istiyor musun?" else "$MAX_PLAYERS oyuncu tamam", 54f, t.text)
+            Label(
+                when {
+                    n < 2 -> "Oyun için en az 2 oyuncu gerekiyor"
+                    restored -> "Geçen oyundaki $n oyuncu duruyor. Geri tuşuyla kartları düzenleyebilirsin"
+                    else -> "$n oyuncu eklendi. Geri tuşuyla kartları düzenleyebilirsin"
+                }, 32f, t.textDim, Modifier.padding(top = 4.dp, bottom = 24.dp), bold = false,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                if (roster.canAdd) TvButton("Evet, ekle", onAdd, Modifier.width(420.dp), true, height = 92.dp, size = 42f, requester = focus)
+                TvButton("Sonlandır", onFinish, Modifier.width(420.dp), !roster.canAdd, enabled = roster.canStart, height = 92.dp, size = 42f, requester = if (roster.canAdd) null else focus)
+                if (restored && n > 0) TvButton("Listeyi temizle", onClear, Modifier.width(380.dp), height = 92.dp, size = 38f)
             }
         }
     }
@@ -187,7 +232,7 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
 @Composable
 fun RosterView(
     roster: Roster, w: Float, h: Float, active: Boolean, addFocus: FocusRequester?,
-    onAdd: () -> Unit, onTile: (Int) -> Unit, onStart: () -> Unit, onClear: () -> Unit, onMode: () -> Unit = {},
+    onAdd: () -> Unit, onTile: (Int) -> Unit, onStart: () -> Unit, onClear: () -> Unit, onMode: () -> Unit = {}, onHome: () -> Unit = {},
 ) {
     val t = LocalTheme.current
     Backdrop()
@@ -232,6 +277,7 @@ fun RosterView(
                 }, 32f, t.textDim, bold = false,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                TvButton("Ana menü", onHome, active = active, height = 88.dp, size = 34f)
                 if (n > 0) TvButton("Hepsini çıkar", onClear, active = active, height = 88.dp, size = 34f)
                 TvButton("Oyuna başla", onStart, Modifier.width(420.dp), true, enabled = roster.canStart, active = active, height = 88.dp, size = 42f, requester = if (n == MAX_PLAYERS) addFocus else null)
             }

@@ -77,7 +77,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun go(s: Screen) { onStop(); screen = s }
 
+    /** Açılıştaki "eklemek istiyor musun?" döngüsü. */
+    var asking by mutableStateOf(false); private set
+    /** Kadro önceki oyundan geldi, henüz dokunulmadı. */
+    var restored by mutableStateOf(false); private set
+    fun ask(on: Boolean) { asking = on }
+
+    // Yarım kalan oyun yoksa uygulama doğrudan oyuncu eklemeyle açılır
+    init { if (!canResume) newGame() }
+
+    /** Yeni oyun: kadro durur, sırayla yeni oyuncu sorulur. */
+    fun newGame() { openRoster(); asking = true; restored = roster.players.isNotEmpty() }
+
     fun openRoster() {
+        asking = false; restored = false
         // Her el yeni kartlarla. Süren oyun, yeni oyun başlatılana kadar kayıtta kalır.
         onStop(); roster = roster.redeal(random)
         screen = Screen.ROSTER
@@ -96,7 +109,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun resetStats() { stats = emptyList(); store.save(stats) }
     fun clearRoster() = editRoster(roster.clear())
 
-    private fun editRoster(r: Roster) { roster = r; store.save(r) }
+    private fun editRoster(r: Roster) { roster = r; restored = false; store.save(r) }
 
     // Oyun
 
