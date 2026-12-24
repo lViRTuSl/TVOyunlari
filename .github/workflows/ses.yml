@@ -19,7 +19,8 @@ jobs:
           pip install -q -r ses/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
           sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: |
-          mkdir -p /tmp/o; timeout 38m python ses/uret.py ${{ matrix.ses }} /tmp/o/${{ matrix.ses }} ${{ inputs.satir }} 2>&1 | tee /tmp/kayit.txt; grep -v 'it/s\|%|' /tmp/kayit.txt | tail -250 | cut -c1-400 > /tmp/o/log.txt
+          mkdir -p /tmp/o; ${{ matrix.ses == 'dene' && 'timeout 14m python ses/dene.py; exit 0' || '' }}
+          timeout 38m python ses/uret.py ${{ matrix.ses }} /tmp/o/${{ matrix.ses }} ${{ inputs.satir }} 2>&1 | tee /tmp/kayit.txt; grep -v 'it/s\|%|' /tmp/kayit.txt | tail -250 | cut -c1-400 > /tmp/o/log.txt
       - if: always()
         run: |
           mkdir -p /tmp/o && cd /tmp/o && git init -q -b ses-${{ matrix.ses }} && git add -A
