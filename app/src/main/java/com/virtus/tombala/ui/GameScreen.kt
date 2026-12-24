@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.SideEffect
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -333,7 +335,8 @@ private fun DrawScope.medal(pens: Pens, rank: Int, c: Offset, r: Float) {
 /** Oyun sonu: tebrik, ilk üç madalyayla kürsüde, kalanlar altta iki sütunda. */
 @Composable
 fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?, onReplay: () -> Unit, onRoster: () -> Unit, active: Boolean = true, onHome: () -> Unit) {
-    val t = LocalTheme.current; val pens = LocalPens.current
+    // Açık renkli temada altın ve konfeti seçilmez; sonuç hep koyu zeminde gösterilir
+    val t = LocalTheme.current.let { if (it.bgBottom.luminance() > 0.3f) Themes.NEON else it }; val pens = LocalPens.current
     val clock = rememberClock(Unit)
     val rise = remember { derivedStateOf { minOf(clock.longValue, 1800L) } }
     val all = remember(g) { g.standings() }
@@ -341,7 +344,7 @@ fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?,
     fun cinko(i: Int) = listOf(Goal.CINKO1 to "1. çinko", Goal.CINKO2 to "2. çinko").filter { (goal, _) -> g.award(goal)?.winners?.contains(i) == true }.map { it.second }
     val rows = (rest.size + 1) / 2; val rowH = minOf(66f, 500f / maxOf(rows, 1))
     val listY = h - 130f - rows * rowH; val base = listY - 58f
-    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalTheme provides t) { Box(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxSize().drawBehind {
             val d = density; val ms = clock.longValue
             drawRect(t.bgBottom.darker(0.2f).copy(alpha = 0.95f))
@@ -357,17 +360,18 @@ fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?,
             pens.bold.draw(this, "Tebrikler ${namesText(first)}!", w / 2, 64f, 84f * outBack(ms / 600f), t.gold, w - 200f)
             // Kürsü: ortada altın, solda gümüş, sağda bronz. Sırayı paylaşanlar aynı basamağa çıkar.
             val pw = minOf(520f, (w - 160f) / 3); val top = 118f
+            val shift = if (all.none { it.rank == 3 } && all.any { it.rank == 2 }) (pw + 18f) / 2 else 0f
             for (rank in 1..3) {
                 val who = all.filter { it.rank == rank }; if (who.isEmpty()) continue
                 val grow = ease((ms - (3 - rank) * 280) / 700f)
                 val tall = minOf(340f, (base - top) * 0.5f) * (when (rank) { 1 -> 1f; 2 -> 0.78f; else -> 0.6f })
-                val a = Area(w / 2 + (when (rank) { 1 -> 0; 2 -> -1; else -> 1 }) * (pw + 18f) - pw / 2, base - tall * grow, pw, tall * grow)
+                val a = Area(w / 2 + (when (rank) { 1 -> 0; 2 -> -1; else -> 1 }) * (pw + 18f) - pw / 2 + shift, base - tall * grow, pw, tall * grow)
                 drawRoundRect(Brush.verticalGradient(listOf(MEDALS[rank - 1].copy(alpha = 0.55f), MEDALS[rank - 1].copy(alpha = 0.12f)), a.y, base), Offset(a.x, a.y), Size(a.w, a.h), CornerRadius(26f))
                 roundLine(a, 26f, MEDALS[rank - 1], 4f)
                 if (grow < 0.6f) continue
                 medal(pens, rank, Offset(a.cx, a.y + a.h * 0.58f), tall * 0.36f)
                 val info = if (who.size == 1) listOf(who[0].award?.let { "${it.drawIndex + 1}. sayıda bitirdi" } ?: "${who[0].left} sayı kaldı") + cinko(who[0].card)
-                    else listOf(who[0].award?.let { "${it.drawIndex + 1}. sayıda bitirdiler" } ?: "${who[0].left} sayı kaldı") + who.flatMap { s -> cinko(s.card).map { "$it ${roster.label(s.card)}" } }
+                    else listOf(who[0].award?.let { "${it.drawIndex + 1}. sayıda bitirdiler" } ?: "${who[0].left} sayı kaldı")
                 pens.medium.draw(this, info.joinToString(" · "), a.cx, a.y - 24f, 32f, t.text, pw - 10f)
                 val cols = if (who.size == 1) 1 else 2; val lines = (who.size + cols - 1) / cols
                 val ph = minOf(74f, (a.y - 46f - top) / lines); val cw = pw / cols
@@ -376,7 +380,8 @@ fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?,
                     val c = PLAYER_COLORS[roster.players[s.card].color]
                     val p = Area(a.cx - inRow * cw / 2 + (k % cols) * cw, a.y - 46f - (lines - r) * ph, cw, ph).inset(3f)
                     round(p, p.h * 0.4f, c); roundLine(p, p.h * 0.4f, PAPER_INK.copy(alpha = 0.5f), 2f)
-                    pens.bold.draw(this, roster.label(s.card), p.cx, p.cy, p.h * 0.72f, c.ink, p.w - 28f)
+                    val marks = if (who.size > 1) cinko(s.card).joinToString("") { "  " + it.take(2) + "Ç" } else ""
+                    pens.bold.draw(this, roster.label(s.card) + marks, p.cx, p.cy, p.h * 0.72f, c.ink, p.w - 28f)
                 }
             }
             drawContext.canvas.restore()
@@ -405,5 +410,5 @@ fun Results(roster: Roster, g: Game, w: Float, h: Float, focus: FocusRequester?,
             TvButton("Oyuncuları değiştir", onRoster, active = active, height = 84.dp, size = 38f)
             TvButton("Ana ekran", onHome, active = active, height = 84.dp, size = 38f)
         }
-    }
+    } }
 }

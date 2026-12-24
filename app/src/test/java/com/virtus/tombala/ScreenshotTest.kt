@@ -124,19 +124,22 @@ class ScreenshotTest {
     @Test fun partyTwo() = party("kutlama_ikili", Goal.CINKO1, listOf(1, 7))
 
     // Beş kişi aynı sayıyla tamamlıyor
-    private fun tied(n: Int): Pair<Roster, Game> {
+    private fun tied(n: Int, goal: Goal): Pair<Roster, Game> {
         val r = roster(n).let { o -> o.copy(players = o.players.mapIndexed { i, p -> if (i < 5) p.copy(card = o.players[0].card) else p }) }
-        return r to Game.start(Rules(), r.players.map { it.card }, Random(9))
+        return r to (1..500).firstNotNullOf { seed ->
+            var g = Game.start(Rules(), r.players.map { it.card }, Random(seed)); while (g.award(goal) == null) g = g.draw().first
+            g.takeIf { it.award(goal)!!.winners.size == 5 }
+        }
     }
     @Test fun tiedParty3() = party("esit_kutlama3", Goal.CINKO1, listOf(1, 7, 10))
     @Test fun tiedParty5() = party("esit_kutlama5", Goal.FULL, listOf(1, 7, 10, 15, 19))
     @Test fun tiedParty12() = party("esit_kutlama12", Goal.CINKO2, (0..11).toList())
     @Test fun tiedGame() = shot("esit_oyun", 700) { w, h ->
-        val (r, g0) = tied(20); var g = g0; while (g.award(Goal.CINKO1) == null) g = g.draw().first
+        val (r, g) = tied(20, Goal.CINKO1)
         GameView(r, g, null, false, mutableLongStateOf(0), STANDARD, FlameHeat, boardLayout(20, w, h, Mode.TOMBALA), w, h) { Controls(20, false, FocusRequester(), true, false, {}, {}, {}) }
     }
     @Test fun tiedResults() = shot("esit_sonuc", 1600) { w, h ->
-        val (r, g0) = tied(8); var g = g0; while (!g.finished) g = g.draw().first
+        val (r, g0) = tied(8, Goal.FULL); var g = g0; while (!g.finished) g = g.draw().first
         Backdrop(); Results(r, g, w, h, rememberFocus(), {}, {}) {}
     }
     private fun ended(name: String, n: Int, mode: Mode = Mode.TOMBALA, first: Boolean = false, theme: GameTheme = Themes.NEON) = shot(name, 2600, theme) { w, h ->
