@@ -18,6 +18,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-14 }
       - name: Test ve APK
         run: |
           chmod +x gradlew

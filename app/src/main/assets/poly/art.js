@@ -28,7 +28,13 @@ window.ART = (() => {
   const die = d => `<svg class="die" viewBox="0 0 50 50"><rect x="2" y="3" width="46" height="46" rx="11" fill="#C9BDA4"/><rect x="2" y="1" width="46" height="46" rx="11" fill="#FFFDF6"/>${dot(d)}</svg>`
   /** Üç yüzü görünen zar; atılırken gerçekten döner. */
   const pips = d => `<svg viewBox="0 0 50 50">${dot(d)}</svg>`, SIDE = { 1: [2, 3], 2: [6, 3], 3: [2, 6], 4: [5, 1], 5: [4, 6], 6: [5, 4] }
-  const cube = d => { const [t, r] = SIDE[d]; return `<div class="cube"><div class="cb"><i class="f1">${pips(d)}</i><i class="f2">${pips(r)}</i><i class="f3">${pips(t)}</i><i class="f4">${pips(7 - d)}</i><i class="f5">${pips(7 - r)}</i><i class="f6">${pips(7 - t)}</i></div></div>` }
+  /** Üç yüzü görünen zar. Yüzler düz çizime izdüşürülür: her tarayıcıda ve eski televizyonda aynı görünür. */
+  const cube = (d, k = 0) => {
+    const [t, r] = SIDE[d], ay = (k ? 22 : -26) * Math.PI / 180, ax = -23 * Math.PI / 180, S = Math.sin, C = Math.cos, v = (x, y, z) => { const X = x * C(ay) + z * S(ay), Z = z * C(ay) - x * S(ay); return [X, y * C(ax) - Z * S(ax)] }
+    const face = (o, u, w, n, f) => { const O = v(...o), a = v(...u), b = v(...w), m = [a[0], a[1], b[0], b[1], 40 + O[0] * 25, 42 + O[1] * 25].map(x => +x.toFixed(4)); return `<g transform="matrix(${m.join()})"><rect x=".4" y=".4" width="49.2" height="49.2" rx="7" fill="${f}"/>${dot(n)}</g>` }
+    const U = [1, 0, 0], W = [0, 1, 0]
+    return `<div class="cube"><svg viewBox="0 0 80 80">${face([-1, -1, -1], U, [0, 0, 1], t, '#FFFFFF')}${k ? face([-1, -1, -1], [0, 0, 1], W, 7 - r, '#D9CDB4') : face([1, -1, 1], [0, 0, -1], W, r, '#D9CDB4')}${face([-1, -1, 1], U, W, d, '#F6EFDF')}</svg></div>`
+  }
   /** Işıklı ve gölgeli küçük ev (0) ya da otel (1). */
   const build = h => h ? `<svg class="bl" viewBox="0 0 24 24"><path d="M4 6l8-4 8 4v16H4z" fill="#E5484D"/><path d="M12 2l8 4v16h-8z" fill="#B42C36"/><path d="M6.500 8.500h3v3h-3zM6.500 14h3v3h-3zM14.500 8.500h3v3h-3zM14.500 14h3v3h-3z" fill="#FFE6A3"/><path d="M4 6l8-4 8 4" fill="none" stroke="#fff" stroke-width="1.200"/></svg>` : `<svg class="bl" viewBox="0 0 24 24"><path d="M4 12v10h8V7z" fill="#4CC777"/><path d="M12 7v15h8V12z" fill="#2B9553"/><path d="M12 2L1.500 11.500l2 2L12 6z" fill="#D8F7E1"/><path d="M12 2l10.500 9.500-2 2L12 6z" fill="#A5E4B8"/><path d="M7 15h3v3H7z" fill="#FFE6A3"/></svg>`
   /** Tapudaki lale mühür; sahibi varsa onun rengi ve piyonu. */

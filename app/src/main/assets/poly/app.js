@@ -17,7 +17,7 @@ function usePrefs() { store.set('prefs', JSON.stringify(prefs)); document.docume
 
 let SQ = [], COST = [], ws = null, tries = 0, lastMsg = 0, wsOk = false
 let ses = q0.get('s'), pin = q0.get('p') || '', role = q0.get('r') == 'board' ? 'board' : 'play'
-let scr = ses ? 'wait' : 'home', home = null, info = null, V = null, hosts = [], page = 'pl', sheet = null, sent = -1, deadline = 0, turnEnd = 0
+let scr = ses ? 'wait' : 'home', home = null, info = null, V = null, hosts = [], page = 'pl', sheet = null, sent = -1, deadline = 0, turnEnd = 0, gatherEnd = 0
 let setup = null, form = { name: store.get('name') || '', piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, pinText = '', whoTab = null, pickHome = null
 const url = (base, s, p) => `${base}/?s=${s}&d=${dev}${p ? '&p=' + p : ''}${role == 'board' ? '&r=board' : ''}${TV && !N ? '&tv=1' : ''}`
 const setUrl = () => { try { history.replaceState(null, '', ses ? `/?s=${ses}${role == 'board' ? '&r=board' : ''}` : '/') } catch (e) { } }
@@ -73,7 +73,7 @@ function act(a, o) { sent = V.g.step; send({ t: 'act', a, step: V.g.step, ...o }
 let latest = null, pumping = false, seen = 0, seenNote = 0, pos = {}, rolling = false, faces = [0, 0], money = [], hot = -1, joke = null, jokeT = 0
 const me = () => V && V.seats.find(s => s.id == V.me), seat = id => V.seats.find(s => s.id == id), wait = ms => sleep(prefs.speed ? ms / prefs.speed : 0)
 function onView(v) {
-  hosts = v.hosts.length ? v.hosts : hosts; pin = v.pin; if (v.g && v.g.au) deadline = Date.now() + v.g.au.left; turnEnd = v.g && v.g.turnLeft != null ? Date.now() + v.g.turnLeft : 0
+  hosts = v.hosts.length ? v.hosts : hosts; pin = v.pin; if (v.g && v.g.au) deadline = Date.now() + v.g.au.left; turnEnd = v.g && v.g.turnLeft != null ? Date.now() + v.g.turnLeft : 0; gatherEnd = v.gatherLeft != null ? Date.now() + v.gatherLeft : 0
   if (N) N.joined(v.id, location.origin, v.pin, v.me || 0)
   if (scr != 'game') { scr = 'game'; seen = v.g ? Math.max(0, ...v.g.log.map(e => e.n)) : 0; seenNote = Math.max(0, ...v.notes.map(n => n.n)); V = null; if (v.g) resetPos(v); page = role == 'board' || !v.g ? 'bd' : 'pl' }
   for (const n of v.notes) if (n.n > seenNote) { seenNote = n.n; toast(n.x) }
@@ -239,7 +239,7 @@ function todo() {
   const v = V, g = v.g, m = me(), r = v.rules
   if (!g) return v.boss ? { say: v.seats.length < 2 ? 'Başlamak için en az 2 oyuncu gerekiyor' : `${v.seats.length} oyuncu hazır`, b: B('start', 'Oyunu başlat', 'p', v.seats.length < 2 ? 'disabled' : '') } : { say: 'Oyunu kuran başlatınca oyun açılacak' }
   if (g.over) return { say: `Kazanan: ${nm(g.rank[0])}`, b: v.boss ? B('again', 'Aynı kadroyla yeni oyun', 'p') : '' }
-  if (v.gather) { const w = v.seats.filter(s => !s.on && !s.out).map(s => esc(s.name)); return { say: `Beklenen: ${w.join(', ')}`, b: B('go', 'Beklemeden devam et', 'p') } }
+  if (v.gather) { const w = v.seats.filter(s => !s.on && !s.out).map(s => esc(s.name)); return { say: `Beklenen: ${w.join(', ')}${gatherEnd ? '<div class="dim sm" data-ge></div>' : ''}`, b: B('go', 'Beklemeden devam et', 'p') } }
   if (m && m.out) return { say: 'Oyundan çıktın, tahtayı izleyebilirsin' }
   if (g.debt) { const d = g.debt; if (d.who == v.me) return { mine: 1, say: `<span class="badc b">${tl(d.amt)} ödemen gerekiyor</span> (${esc(d.why)}). Eksik: ${tl(d.amt - m.cash)}`, b: B('raise', 'Para bul', 'p') + B('broke', 'İflas et', 'bad') }; return { say: `${nm(d.who)} borcu için para arıyor: ${tl(d.amt)}` } }
   if (g.au) {
@@ -292,7 +292,7 @@ function tile(g, st, o, s, i) {
   const price = s.price && !cor ? (mo ? 'İpotekli' : String(s.price)) : i == 20 && st && st.pot ? tl(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (mo ? 5.4 : 3.3)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5)
   const badge = own ? `<div class="bad" style="width:${bs}px;height:${bs}px;${sd == 1 ? `right:${pad.right + 2}px` : sd == 3 ? `left:${pad.left + 2}px` : 'right:2px'};top:${pad.top + 2}px">${A.piece(own.piece, own.color)}</div>` : ''
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
-    `<div class="${Y.cls(i)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(i)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
+    `<div class="${Y.cls(i)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(i)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
 }
 function drawBoard() {
   const g = geo(); if (!g) return; G = g; const el = $('board'); const k = [g.W, g.H].join()
@@ -318,7 +318,7 @@ function drawTok(sec) {
 }
 function markHot() { document.querySelectorAll('.sq.hot').forEach(e => e.classList.remove('hot')); const h = V && V.g ? V.g.au ? V.g.au.sq : V.g.phase == 'BUY' ? (seat(V.g.turn) || {}).pos : hot : -1; if (h >= 0 && $('q' + h)) $('q' + h).classList.add('hot'); hot = -1 }
 function drawMoney() { const f = $('fl'); if (!f || !G) return; for (const c of Array.from(f.children)) if (c.id && !money.some(m => 'm' + m.k == c.id)) c.remove(); for (const m of money) if (!$('m' + m.k) && m.p != null) { const [x, y, w, h] = G.at(m.p), d = document.createElement('div'); d.className = 'money ' + (m.neg ? 'neg' : ''); d.id = 'm' + m.k; d.textContent = m.txt; d.style.left = clamp(x + w / 2, G.fs * 4, G.W - G.fs * 4) + 'px'; d.style.top = y + h / 2 + 'px'; f.append(d) } }
-const dice = () => `<div class="dice ${rolling ? 'rolling' : ''}">${(faces[0] ? faces : [6, 5]).map(A.cube).join('')}</div>`
+const dice = () => `<div class="dice ${rolling ? 'rolling' : ''}">${(rolling ? [0, 1].map(k => `<div class="tum">${[3, 6, 2, 5].map((_, j, l) => A.cube(l[(j + k) % 4], k)).join('')}</div>`) : (faces[0] ? faces : [6, 5]).map(A.cube)).join('')}</div>`
 /** Kısmet ve Muhtarlık kartı: desenli arka yüzden döner, her kartın kendi çizimi vardır. */
 let flipped = ''
 const kart = c => { const k = c.id + ':' + V.g.step, first = flipped != k; flipped = k; return `<div class="kart3 ${c.deck ? 'mu' : 'ki'} ${first ? 'new' : ''}"><div class="kin"><div class="kf"><div class="kt">${c.deck ? 'Muhtarlık' : 'Kısmet'}</div><div class="kp ${Y.card(c.id)}"></div><div class="kx">${esc(c.x)}</div><div class="kn">MultiPoly</div></div><div class="kb"><span>${A.icon(c.deck ? 'local' : 'luck')}</span></div></div></div>` }
@@ -326,15 +326,15 @@ const podium = () => { const r = V.g.rank, o = [r[1], r[0], r[2]].filter(x => x 
 function drawCtr() {
   if (!$('ctr') || !V) return; const v = V, g = v.g, bd = role == 'board', bub = joke ? `<div class="bub">${esc(joke)}</div>` : ''
   const lgo = '<div class="lgo">Multi<i>Poly</i></div>', mid = !g ? '' : g.over ? podium() : g.card && !rolling ? kart(g.card) : dice()
-  if (!bd) return put('ctr', `${A.skyline()}<div class="in">${g ? `${mid}${bub}${g.over || wide() ? '' : `<div class="lg" style="width:100%">${g.log.slice(-3).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div>`}${wide() || g.over ? '' : lgo}` : `${lgo}<div class="dim">${v.seats.length} oyuncu katıldı</div>`}</div>`), tickers()
+  if (!bd) return put('ctr', `${A.skyline(g && !g.over)}<div class="in">${g ? `${mid}${bub}${g.over || wide() ? '' : `<div class="lg" style="width:100%">${g.log.slice(-3).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div>`}${wide() || g.over ? '' : lgo}` : `${lgo}<div class="dim">${v.seats.length} oyuncu katıldı</div>`}</div>`), tickers()
   const t = todo(), menu = `<div class="row wrap" style="justify-content:center">${t.b || ''}${B('menu', A.icon('menu') + 'Menü', 's')}</div>`
   const inv = `<div class="col" style="gap:.35em"><div class="qrbox" style="width:min(100%,11.5em);margin:0 auto">${QR.svg(link())}</div><div class="mid sm">Okut ve katıl. Şifre <b class="gold" style="letter-spacing:.12em">${v.pin}</b></div></div>`
   if (!g) return put('ctr', `${A.skyline()}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div><div class="mid">Şifre <span class="pinline">${v.pin}</span></div></div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
-  put('ctr', `${A.skyline(1)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
+  put('ctr', `${A.skyline(!g.over)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
 }
 const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(a.sq)}"></div><h3>${A.icon('gavel')}Açık artırma</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
 function tickers() {
-  document.querySelectorAll('[data-cd]').forEach(e => { e.textContent = V && V.g && V.g.au ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' sn' : '' }); document.querySelectorAll('[data-te]').forEach(e => { e.textContent = Math.max(0, Math.ceil((turnEnd - Date.now()) / 1000)) + ' sn' })
+  document.querySelectorAll('[data-cd]').forEach(e => { e.textContent = V && V.g && V.g.au ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' sn' : '' }); document.querySelectorAll('[data-ge]').forEach(e => { e.textContent = `Oyun ${Math.max(0, Math.ceil((gatherEnd - Date.now()) / 1000))} sn sonra kendiliğinden sürer` }); document.querySelectorAll('[data-te]').forEach(e => { e.textContent = Math.max(0, Math.ceil((turnEnd - Date.now()) / 1000)) + ' sn' })
   document.querySelectorAll('[data-clock]').forEach(e => { const m = Math.max(0, Math.ceil(V.rules.minutes - V.ms / 60000)); e.textContent = m ? `${m} dk kaldı` : 'Son tur' })
 }
 setInterval(() => { if (scr == 'game' && V && V.g) tickers() }, 250)

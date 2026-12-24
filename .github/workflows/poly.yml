@@ -41,6 +41,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew; mkdir -p /tmp/o
           ./gradlew --continue testDebugUnitTest --tests '*PolyTest*' --tests '*ScreenshotTest.picker*' --tests '*FlowTest*' assembleRelease assembleDebug > build.log 2>&1 || true

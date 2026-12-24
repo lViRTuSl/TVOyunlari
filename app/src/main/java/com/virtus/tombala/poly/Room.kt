@@ -33,6 +33,8 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     var closed = false
 
     private var waitKey = ""; private var waitAt = now(); private var auctionEnd = 0L; private var auctionKey = ""
+    /** Yarım oyuna ilk dönenin geldiği an; bundan [GATHER_MS] sonra eksikler beklenmeden sürer. */
+    private var gatherAt = 0L
     private var emptyAt = now(); private var lastTick = now()
     /** Yokken yerine oynanan oyuncu: ilk hamleden sonrakiler bekletilmez. */
     private var autoFor = -1
@@ -174,7 +176,13 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         if (g.over) return
         val on = onlineCount
         if (on > 0) emptyAt = t else if (!gathering && t - emptyAt > EMPTY_MS) { gathering = true; touch(false) }
-        if (gathering) { if (on > 0 && living().all { online(it) }) { gathering = false; resetWait(); note("go", "Herkes geldi, oyun devam ediyor"); touch(true) } else waitAt += dt; return }
+        if (gathering) { if (on > 0 && living().all { online(it) }) { gathering = false; resetWait(); note("go", "Herkes geldi, oyun devam ediyor"); touch(true) }
+            else if (on == 0) { gatherAt = 0; waitAt += dt }
+            else if (gatherAt == 0L) { gatherAt = t; touch(false) }
+            else if (t - gatherAt > GATHER_MS) { gathering = false; resetWait(); note("go", "Oyun devam ediyor, gelmeyenler yerine döndüğünde oynar"); touch(true) }
+            else waitAt += dt
+            return }
+        gatherAt = 0
         if (on == 0) { waitAt += dt; auctionEnd += dt; return }
         playedMs += dt
         val limit = rules["minutes"] * 60_000L
@@ -214,7 +222,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     fun view(c: Conn): String {
         val g = game; val me = seatOf(c.dev)?.takeIf { c.role == "play" }; val t = now()
         val m = LinkedHashMap<String, Any?>()
-        m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering
+        m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering; m["gatherLeft"] = if (gathering && gatherAt > 0) (GATHER_MS - (now() - gatherAt)).coerceAtLeast(0) else null
         m["rules"] = rules.toMap(); m["notes"] = notes; m["hosts"] = conns.filter { it.role == "replica" && it.url.isNotEmpty() }.map { it.url }; m["ms"] = playedMs
         m["seats"] = seats.map { s ->
             val q = g?.players?.firstOrNull { it.id == s.id }
@@ -241,7 +249,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     private fun snap() = Json.write(mapOf("t" to "snap", "room" to save(), "hosts" to conns.filter { it.role == "replica" }.map { it.dev }))
 
     companion object {
-        const val NUDGE_MS = 45_000L; const val GONE_MS = 30_000L; const val AWAY_MS = 60_000L; const val EMPTY_MS = 20_000L; const val DEAD_MS = 9_000L
+        const val GATHER_MS = 45_000L; const val NUDGE_MS = 45_000L; const val GONE_MS = 30_000L; const val AWAY_MS = 60_000L; const val EMPTY_MS = 20_000L; const val DEAD_MS = 9_000L
         private const val ID = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         fun newId() = String(CharArray(6) { ID[Random.nextInt(ID.length)] })
         fun newPin() = Random.nextInt(1000, 10000).toString()

@@ -54,8 +54,8 @@ info = await fetch('http://127.0.0.3:8770/info').then(r => r.json()); ok(!info.r
 // Herkes gider, televizyon kapanır, sonra yeniden açılır
 const s3 = a.v.g.step; P.forEach(p => { p.ws.close(); p.down = true }); procs['127.0.0.3'].kill('SIGKILL'); await sleep(600); procs['127.0.0.2'].kill('SIGKILL'); await sleep(300); await node('127.0.0.2', 'tahta'); await sleep(2500)
 await tv.open(TV); tv.s = null; tv.send({ t: 'home', dev: tv.dev }); await tv.until(c => c.last?.t == 'home'); ok(tv.last.rooms[0]?.id == id && tv.last.rooms[0].started, 'yarım oyun açılış listesinde'); await tv.open(TV, id); await tv.until(c => c.v)
-await a.open(TV); await a.until(c => c.v); ok(a.v.gather && a.v.g.step == s3, 'yarım oyun aynı yerden açıldı, diğerleri bekleniyor'); await b.open(TV); await b.until(c => c.v); await sleep(700); ok(b.v.gather, 'bir kişi eksik, bekliyor')
-b.send({ t: 'go' }); await b.until(c => !c.v.gather); ok(!b.v.gather, 'beklemeden devam edildi')
+await a.open(TV); await a.until(c => c.v); ok(a.v.gather && a.v.g.step == s3, 'yarım oyun aynı yerden açıldı, diğerleri bekleniyor'); await b.open(TV); await b.until(c => c.v); await sleep(700); ok(b.v.gather && b.v.gatherLeft > 0, 'bir kişi eksik, geri sayım başladı')
+{ const g0 = Date.now(); while (b.v.gather && Date.now() - g0 < 52000) await sleep(500); ok(!b.v.gather, 'kimse düğmeye basmadan ' + Math.round((Date.now() - g0) / 1000) + ' saniyede oyun sürdü') }
 // Kapatma
 a.send({ t: 'close' }); await sleep(200); ok(a.err, 'kuran olmayan kapatamaz'); tv.send({ t: 'close' }); await a.until(c => c.last.t == 'closed'); ok(a.last.t == 'closed', 'kuran kapattı')
 await node('127.0.0.3', 'telefon'); await sleep(2500); const h = new C('dev127x0x0x3aaaaaaaaaaaa'); await h.open('http://127.0.0.3:8770'); await h.until(c => c.last?.t == 'home'); ok(!h.last.rooms.length, 'kapanan oturum telefondaki kopyadan da silindi')

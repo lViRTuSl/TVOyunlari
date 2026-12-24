@@ -18,7 +18,7 @@ try {
   const link = execFileSync('zbarimg', ['-q', '--raw', `${out}/04-tv-bekleme-bos.png`]).toString().trim(); ok(link.startsWith(U + '/?s='), 'televizyondaki QR okunuyor: ' + link)
   const A = await page(wk, iphone, link.slice(U.length), 'iphone'), B = await page(cr, pixel, link.slice(U.length), 'android'), C = await page(cr, { ...devices['Pixel 7 landscape'] }, link.slice(U.length), 'yatay')
   await A.waitForSelector('#pname'); await shot(A, '05-iphone-katil'); for (const [p, n] of [[A, 'Ayşe'], [B, 'Can'], [C, 'Zeynep']]) { await p.fill('#pname', n); await tap(p, 'join'); await p.waitForSelector('#g') }
-  await shot(A, '06-iphone-bekleme'); await shot(t, '07-tv-bekleme'); ok((await t.locator('.lobby .plr').count()) == 3, 'üç telefon televizyonda görünüyor'); await tap(A, 'start'); await sleep(1500)
+  await shot(A, '06-iphone-bekleme'); await shot(t, '07-tv-bekleme'); ok((await t.locator('.lobby .plr').count()) == 3, 'üç telefon televizyonda görünüyor'); await t.evaluate(() => { prefs.jokes = true; usePrefs(); window.jk = 0; new MutationObserver(() => { if (document.querySelector('.bub')) jk++ }).observe(document.body, { childList: true, subtree: true }) }); await tap(A, 'start'); await sleep(1500)
   // 2. Oynama: herkes yalnız kendi ekranındaki düğmelere basar
   const P = [A, B, C]; let shots = 0, k = 0; const seen = new Set()
   const t0 = Date.now(); for (; Date.now() - t0 < 80000; k++) { let did = false
@@ -26,7 +26,7 @@ try {
       if (!seen.has(kind + p.ad)) { seen.add(kind + p.ad); await p.waitForTimeout(300); await shot(p, `10-${kind}-${p.ad}`); if (kind == 'kart' || kind == 'artirma') await shot(t, `10-${kind}-tv`) }
       if (kind == 'artirma' && Math.random() < .85) await p.locator('#bar [data-v=pass]').click({ timeout: 800 }).catch(() => { }); else if (kind == 'satin-alma' && Math.random() < .1) await p.locator('#bar [data-v=decline]').click({ timeout: 800 }).catch(() => { }); else await b.click({ timeout: 800 }).catch(() => { }); did = true }
     if (!did) await sleep(120); if (k == 25) await shot(t, '11-tv-oyun'); if (Date.now() - t0 > 70000 && seen.size > 9) break }
-  const G = p => p.evaluate(() => ({ step: V.g.step, own: V.g.owner.join(), cash: (V.seats.find(s => s.id == V.me) || {}).cash, log: V.g.log.length, pos: V.seats.map(s => s.pos).join() })); await sleep(2500); const g0 = await G(A); ok(g0.step > 25, `düğmelerle ${g0.step} hamle oynandı`); ok((await G(t)).pos == g0.pos && (await G(C)).own == g0.own, 'bütün ekranlar aynı tahtayı gösteriyor')
+  const G = p => p.evaluate(() => ({ step: V.g.step, own: V.g.owner.join(), cash: (V.seats.find(s => s.id == V.me) || {}).cash, log: V.g.log.length, pos: V.seats.map(s => s.pos).join() })); await sleep(2500); const g0 = await G(A); ok(g0.step > 25, `düğmelerle ${g0.step} hamle oynandı`); ok((await G(t)).pos == g0.pos && (await G(C)).own == g0.own, 'bütün ekranlar aynı tahtayı gösteriyor'); ok(await t.evaluate(() => jk) > 0, 'şakacı mod televizyonda konuşuyor')
   await tap(B, 'page', '[data-v=bd]'); await sleep(1600); await shot(B, '12-android-tahta'); await tap(A, 'page', '[data-v=bd]'); await sleep(1600); await shot(A, '12-iphone-tahta'); await shot(C, '12-yatay'); await tap(A, 'page', '[data-v=pl]')
   // 3. Kopma: sayfa yenilenir, telefon kapanır, sunucu yeniden başlar
   await A.reload(); await A.waitForSelector('#g'); ok((await G(A)).cash == g0.cash, 'iPhone sayfası yenilenince aynı oyuncu'); await A.context().setOffline(true).catch(() => { }); await B.close(); await sleep(1200); await shot(t, '13-tv-kopan')
@@ -44,7 +44,8 @@ try {
   await d.evaluate(() => { prefs.theme = 'erguvan'; usePrefs() }); await shot(d, '31-tv-erguvan'); await d.evaluate(() => { prefs.theme = 'gunduz'; usePrefs() }); await shot(d, '32-tv-gunduz'); await d.keyboard.press('ArrowDown'); await d.keyboard.press('Enter'); await sleep(200); await shot(d, '33-tv-menu')
   // Kart görünümü
   const kartla = (p, id, x) => p.evaluate(([id, x]) => { V.g.card = { id, deck: id >> 4, x }; drawCtr() }, [id, x])
-  await d.keyboard.press('Escape'); await d.evaluate(() => { prefs.theme = 'gece'; usePrefs() }); await kartla(d, 9, 'Martının simidini çaldın, martı şikâyetçi oldu. Doğruca zindana git.'); await sleep(1300); await shot(d, '34-kismet-tv')
+  await d.locator('#sheet .iconb').click(); await d.evaluate(() => { prefs.theme = 'gece'; usePrefs() }); await kartla(d, 9, 'Martının simidini çaldın, martı şikâyetçi oldu. Doğruca zindana git.'); await sleep(1300); await shot(d, '34-kismet-tv')
   await kartla(m[1], 24, 'Bugün doğum günün! Her oyuncudan 10 TL al.'); await m[1].evaluate(() => { prefs.theme = 'gece'; usePrefs() }); await sleep(1300); await shot(m[1], '35-muhtarlik-telefon')
+  for (const [p, n] of [[d, '36-kursu-tv'], [m[0], '37-kursu-telefon']]) { await p.evaluate(() => { V.g.card = null; V.g.over = true; V.g.rank = [4, 1, 6, 2, 3, 5]; V.seats.forEach((s, i) => s.worth = 5200 - i * 640); drawCtr(); confetti(1) }); await sleep(500); await shot(p, n) }
 } catch (e) { fail++; note('HATA  ' + e.stack.slice(0, 700)); let i = 0; for (const b of [cr, wk]) for (const c of b.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${out}/99-hata${i++}.png` }).catch(() => { }) }
 ok(!errs.length, 'sayfada hata yok ' + [...new Set(errs)].slice(0, 12).join('\n')); fs.writeFileSync(out + '/sonuc.txt', lines.join('\n') + '\n'); srv.kill('SIGKILL'); process.exit(fail ? 1 : 0)

@@ -21,6 +21,14 @@ class PolyTest {
     private fun Engine.go(a: String) = act(waiting()!!, mapOf("a" to a, "step" to step))
     private fun Engine.dice(a: Int, b: Int) { fixedDice = { a to b } }
 
+    /** Süreli oyun: süre dolunca tur tamamlanır, en varlıklı oyuncu birinci olur. */
+    @Test fun sureliOyunVarligaGoreBiter() {
+        val g = engine(mapOf("minutes" to 60)); repeat(30) { (g.waiting() ?: return@repeat g.closeAuction()).let { g.auto(it) } }
+        g.timeUp = true; var k = 0
+        while (!g.over && k++ < 60) { val w = g.waiting(); if (w == null) g.closeAuction() else g.auto(w) }
+        assertTrue("süre dolunca bitmedi", g.over); val w = g.ranking.map { g.worth(it) }; assertEquals(w.sortedDescending(), w)
+    }
+
     @Test fun satinAlmaKiraVeGrup() {
         val g = engine(); g.dice(1, 2); g.go("roll"); assertEquals(Engine.Phase.BUY, g.phase); g.go("buy"); assertEquals(1440, g.p(1).cash); g.go("end")
         g.dice(1, 2); g.go("roll"); assertEquals(1500 - 4, g.p(2).cash); assertEquals(1444, g.p(1).cash); g.go("end")
