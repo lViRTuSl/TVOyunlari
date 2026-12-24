@@ -70,8 +70,27 @@ object Themes {
         accent = Color(0xFFE0287D), onAccent = Color.White, accent2 = Color(0xFF7B2FD0),
         focus = Color(0xFFFF7A00), gold = Color(0xFFFFB81C),
     )
+    val XMAS = GameTheme(
+        "xmas", "Yılbaşı", true,
+        bgTop = Color(0xFF0E3B66), bgBottom = Color(0xFF071A36),
+        glowA = Color(0xFF2E9E6B), glowB = Color(0xFFD23B4B),
+        panel = Color(0xCC0A2747), panelLine = Color(0xFF3C77A8),
+        text = Color.White, textDim = Color(0xFFBFD9F0),
+        accent = Color(0xFFD9202E), onAccent = Color.White, accent2 = Color(0xFF7CF5C4),
+        focus = Color(0xFFFFE45C),
+    )
+    val BIRTHDAY = GameTheme(
+        "birthday", "Doğum günü", true,
+        bgTop = Color(0xFF7A2BBF), bgBottom = Color(0xFF2A1466),
+        glowA = Color(0xFFFF6FB5), glowB = Color(0xFF32D6E0),
+        panel = Color(0xCC351470), panelLine = Color(0xFFA36BEA),
+        text = Color.White, textDim = Color(0xFFE6CFFF),
+        accent = Color(0xFFFF4F9A), onAccent = Color.White, accent2 = Color(0xFFFFE45C),
+        focus = Color(0xFF7CF5FF),
+    )
+    /** Tema seçiminde görünenler; konsept renkleri konseptle birlikte gelir. */
     val all = listOf(NEON, CARNIVAL, OCEAN, SUNSET, CANDY)
-    fun byId(id: String) = all.firstOrNull { it.id == id } ?: NEON
+    fun byId(id: String) = (all + XMAS + BIRTHDAY).firstOrNull { it.id == id } ?: NEON
 }
 
 val LocalTheme = staticCompositionLocalOf { Themes.NEON }

@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.virtus.tombala.ui.*
 import kotlin.math.PI
@@ -89,17 +90,7 @@ class BallPit(val count: Int, seed: Int = 7) {
 object GlobeScene : DrawScene {
     override val timing = Timing(spin = 1250, reveal = 750, hold = 450, fly = 650)
 
-    private class Geo(val w: Float, val h: Float) {
-        val r = min(h * 0.385f, w * 0.215f)
-        val c = Offset(w * 0.27f, h * 0.5f - r * 0.16f)
-        val out = Offset(c.x + r * 0.62f, c.y + r * 1.12f)
-        val br = min(h * 0.30f, w * 0.17f)
-        val spot = Offset(w * 0.735f, h * 0.38f)
-        val hist = h * 0.875f
-        val hr = min(h * 0.082f, w * 0.036f)
-    }
-
-    override fun ballSpot(w: Float, h: Float) = Geo(w, h).let { it.spot to it.br }
+    override fun ballSpot(w: Float, h: Float) = StageGeo(w, h).let { it.spot to it.br }
 
     @Composable
     override fun Stage(s: StageState, modifier: Modifier) {
@@ -124,7 +115,7 @@ object GlobeScene : DrawScene {
         Box(modifier) {
             // Gövde ve cam arkası
             Spacer(Modifier.fillMaxSize().drawWithCache {
-                val g = Geo(size.width, size.height); val r = g.r; val c = g.c
+                val g = StageGeo(size.width, size.height); val r = g.r; val c = g.c
                 val leg = Path().apply {
                     moveTo(c.x - r * 0.62f, c.y + r * 1.52f); lineTo(c.x + r * 0.62f, c.y + r * 1.52f)
                     lineTo(c.x + r * 0.40f, c.y + r * 0.84f); lineTo(c.x - r * 0.40f, c.y + r * 0.84f); close()
@@ -144,7 +135,7 @@ object GlobeScene : DrawScene {
             // Toplar ve dönen kafes
             Spacer(Modifier.fillMaxSize().drawBehind {
                 tick.intValue
-                val g = Geo(size.width, size.height)
+                val g = StageGeo(size.width, size.height)
                 val t = s.time()
                 val sp = s.timing.spin.toFloat()
                 for (i in 0 until active) {
@@ -173,7 +164,7 @@ object GlobeScene : DrawScene {
             })
             // Cam parlaması ve halka
             Spacer(Modifier.fillMaxSize().drawWithCache {
-                val g = Geo(size.width, size.height); val r = g.r; val c = g.c
+                val g = StageGeo(size.width, size.height); val r = g.r; val c = g.c
                 val ring = Brush.linearGradient(listOf(theme.gold.lighter(0.5f), theme.gold, theme.gold.darker(0.45f), theme.gold.lighter(0.2f)), Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r))
                 val shine = Path().apply {
                     addOval(androidx.compose.ui.geometry.Rect(Offset(c.x - r * 0.72f, c.y - r * 0.86f), Size(r * 0.85f, r * 0.52f)))
@@ -189,37 +180,52 @@ object GlobeScene : DrawScene {
                     drawLine(Color(0xFF1B1130), Offset(c.x + r * 0.32f, c.y + r * 0.93f), g.out + Offset(0f, r * 0.16f), r * 0.24f, androidx.compose.ui.graphics.StrokeCap.Round)
                 }
             })
-            // Çıkan büyük top ve öncekiler
-            Spacer(Modifier.fillMaxSize().drawBehind {
-                val g = Geo(size.width, size.height); val t = s.time().toFloat(); val tm = s.timing
-                val slide = if (s.busy) ease(t / 420f) else 1f
-                val step = g.hr * 2.35f
-                val x0 = g.spot.x - step * 2
-                // Önceki sayılar: en yenisi solda, yenisi gelirken sağa kayarlar
-                for (i in 0 until min(6, s.history.size)) {
-                    val n = s.history[i]
-                    val pos = i - (1 - slide)
-                    if (i == 0 && slide < 1f) {
-                        val p = Offset(mix(g.spot.x, x0, slide), mix(g.spot.y, g.hist, slide))
-                        bigBall(pens.bold, n, p, mix(g.br, g.hr, slide), ballColor(n, s.mode.max), 0f, ballLetter(n, s.mode.max))
-                    } else {
-                        val a = if (pos > 4f) (5 - pos).coerceIn(0f, 1f) else 1f
-                        if (a > 0.02f) smallBall(pens.narrow, n, Offset(x0 + step * pos, g.hist), g.hr * (0.6f + 0.4f * a), ballColor(n, s.mode.max))
-                    }
-                }
-                val n = s.number ?: return@drawBehind
-                val u = if (s.busy) (t - tm.spin) / tm.reveal else 1f
-                if (u > 0f) {
-                    val e = ease(u)
-                    val mid = Offset((g.out.x + g.spot.x) / 2, g.out.y + g.r * 0.25f)
-                    val p = lerp2(lerp2(g.out, mid, e), lerp2(mid, g.spot, e), e)
-                    val rr = mix(g.r * 0.12f, g.br, outBack(u))
-                    if (u >= 1f || e > 0.6f) drawCircle(ballColor(n, s.mode.max).copy(alpha = 0.18f), rr * 1.18f, p)
-                    bigBall(pens.bold, n, p, rr, ballColor(n, s.mode.max), (1 - e) * 4 * PI.toFloat(), ballLetter(n, s.mode.max))
-                }
-            })
+            Spacer(Modifier.fillMaxSize().drawBehind { ballShow(s, pens, 0f, StageGeo(size.width, size.height).r * 0.12f) { StageGeo(size.width, size.height).out } })
         }
     }
-
-    private fun lerp2(a: Offset, b: Offset, t: Float) = Offset(mix(a.x, b.x, t), mix(a.y, b.y, t))
 }
+
+/** Sahne alanının ölçüleri: solda gösteri, sağda büyük top, altında önceki sayılar. */
+class StageGeo(val w: Float, val h: Float) {
+    val r = min(h * 0.385f, w * 0.215f)
+    val c = Offset(w * 0.27f, h * 0.5f - r * 0.16f)
+    val out = Offset(c.x + r * 0.62f, c.y + r * 1.12f)
+    val br = min(h * 0.30f, w * 0.17f)
+    val spot = Offset(w * 0.735f, h * 0.38f)
+    val hist = h * 0.875f
+    val hr = min(h * 0.082f, w * 0.036f)
+}
+
+
+/** Çıkan büyük top ve önceki sayılar. Top [from] noktasından, çıkış süresinin [launch] oranında yola çıkar. */
+fun DrawScope.ballShow(s: StageState, pens: Pens, launch: Float, r0: Float, from: () -> Offset) {
+    val g = StageGeo(size.width, size.height); val t = s.time().toFloat(); val tm = s.timing
+    val slide = if (s.busy) ease(t / 420f) else 1f
+    val step = g.hr * 2.35f
+    val x0 = g.spot.x - step * 2
+    // Önceki sayılar: en yenisi solda, yenisi gelirken sağa kayarlar
+    for (i in 0 until min(6, s.history.size)) {
+        val n = s.history[i]
+        val pos = i - (1 - slide)
+        if (i == 0 && slide < 1f) {
+            val p = Offset(mix(g.spot.x, x0, slide), mix(g.spot.y, g.hist, slide))
+            bigBall(pens.bold, n, p, mix(g.br, g.hr, slide), ballColor(n, s.mode.max), 0f, ballLetter(n, s.mode.max))
+        } else {
+            val a = if (pos > 4f) (5 - pos).coerceIn(0f, 1f) else 1f
+            if (a > 0.02f) smallBall(pens.narrow, n, Offset(x0 + step * pos, g.hist), g.hr * (0.6f + 0.4f * a), ballColor(n, s.mode.max))
+        }
+    }
+    val n = s.number ?: return
+    val u = if (s.busy) ((t - tm.spin) / tm.reveal - launch) / (1 - launch) else 1f
+    if (u > 0f) {
+        val e = ease(u)
+        val a = from()
+        val mid = Offset((a.x + g.spot.x) / 2, if (launch > 0f) minOf(a.y, g.spot.y) - g.br * 0.4f else a.y + g.r * 0.25f)
+        val p = lerp2(lerp2(a, mid, e), lerp2(mid, g.spot, e), e)
+        val rr = mix(r0, g.br, outBack(u))
+        if (u >= 1f || e > 0.6f) drawCircle(ballColor(n, s.mode.max).copy(alpha = 0.18f), rr * 1.18f, p)
+        bigBall(pens.bold, n, p, rr, ballColor(n, s.mode.max), (1 - e) * 4 * PI.toFloat(), ballLetter(n, s.mode.max))
+    }
+}
+
+private fun lerp2(a: Offset, b: Offset, t: Float) = Offset(mix(a.x, b.x, t), mix(a.y, b.y, t))

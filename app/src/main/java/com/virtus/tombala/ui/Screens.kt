@@ -68,7 +68,7 @@ private fun Home(m: AppModel, w: Float, h: Float) {
     val clock = rememberClock(Unit)
     val first = rememberFocus(settings)
     val t = LocalTheme.current
-    Backdrop(clock)
+    Backdrop(clock, m.concept.home)
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Logo("TOMBALA", clock, Modifier.size(1500.dp, 330.dp))
         Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)

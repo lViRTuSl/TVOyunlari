@@ -18,7 +18,10 @@ import androidx.compose.ui.text.style.TextAlign
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.engine.CardFactory
 import com.virtus.tombala.engine.Mode
+import com.virtus.tombala.scene.CONCEPTS
+import com.virtus.tombala.scene.Concept
 import com.virtus.tombala.scene.HEATS
+import com.virtus.tombala.scene.StageState
 import com.virtus.tombala.scene.HeatEffect
 import kotlin.random.Random
 
@@ -26,7 +29,7 @@ import kotlin.random.Random
 @Composable
 fun LooksScreen(m: AppModel, w: Float, h: Float, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
-    LooksView(m.settings.theme, m.settings.heat, w, h, rememberFocus(Unit), { m.change(m.settings.copy(theme = it)) }, { m.change(m.settings.copy(heat = it)) }, onClose)
+    LooksView(m.settings.theme, m.settings.heat, m.settings.concept, w, h, rememberFocus(Unit), { m.change(m.settings.copy(theme = it)) }, { m.change(m.settings.copy(heat = it)) }, m::chooseConcept, onClose)
 }
 
 private fun row(count: Int, y: Float, hh: Float, w: Float): List<Area> {
@@ -35,19 +38,22 @@ private fun row(count: Int, y: Float, hh: Float, w: Float): List<Area> {
 }
 
 @Composable
-fun LooksView(theme: String, heat: String, w: Float, h: Float, focus: FocusRequester, onTheme: (String) -> Unit, onHeat: (String) -> Unit, onClose: () -> Unit) {
+fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, focus: FocusRequester, onTheme: (String) -> Unit, onHeat: (String) -> Unit, onConcept: (String) -> Unit, onClose: () -> Unit) {
     val t = LocalTheme.current
     Backdrop()
     Box(Modifier.fillMaxSize()) {
-        Label("Tema", 52f, t.text, Modifier.place(Area(64f, 40f, 900f, 70f)))
-        val rows = row(Themes.all.size, 128f, 280f, w)
-        Themes.all.forEachIndexed { i, th ->
-            Choice(rows[i], th.title, th.id == theme, if (th.id == theme) focus else null, { onTheme(th.id) }) { ThemeSample(th) }
-        }
-        Label("Çinkoya ya da tombalaya 1 kalan kart", 52f, t.text, Modifier.place(Area(64f, 470f, 1500f, 70f)))
-        val er = row(HEATS.size, 566f, 310f, w)
-        HEATS.forEachIndexed { i, e -> Choice(er[i], e.title, e.id == heat, null, { onHeat(e.id) }) { HeatSample(e, er[i].w, er[i].h - 74f, i) } }
-        TvButton("Tamam", onClose, Modifier.place(Area(w / 2 - 210f, h - 134f, 420f, 90f)), true, size = 40f, height = androidx.compose.ui.unit.Dp(90f))
+        fun head(text: String, y: Float) = Area(64f, y, 1700f, 54f) to text
+        @Composable fun Head(p: Pair<Area, String>) = Label(p.second, 42f, t.text, Modifier.place(p.first))
+        Head(head("Konsept", 22f))
+        val cr = row(CONCEPTS.size, 84f, 262f, w)
+        CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { ConceptSample(c) } }
+        Head(head("Tema renkleri", 362f))
+        val rows = row(Themes.all.size, 424f, 206f, w)
+        Themes.all.forEachIndexed { i, th -> Choice(rows[i], th.title, th.id == theme, null, { onTheme(th.id) }) { ThemeSample(th) } }
+        Head(head("Çinkoya ya da tombalaya 1 kalan kart", 646f))
+        val er = row(HEATS.size, 708f, 246f, w)
+        HEATS.forEachIndexed { i, e -> Choice(er[i], e.title, e.id == heat, null, { onHeat(e.id) }) { HeatSample(e, er[i].w, er[i].h - 60f, i) } }
+        TvButton("Tamam", onClose, Modifier.place(Area(w / 2 - 210f, h - 104f, 420f, 80f)), true, size = 38f, height = androidx.compose.ui.unit.Dp(80f))
     }
 }
 
@@ -56,8 +62,8 @@ private fun Choice(a: Area, title: String, selected: Boolean, focus: FocusReques
     val t = LocalTheme.current
     Focusable(onClick, Modifier.place(a), radius = 28f, grow = 1.04f, requester = focus) {
         Box(Modifier.fillMaxSize().panel(t.panel, if (selected) t.accent else t.panelLine, 28f, if (selected) 7f else 2f)) {
-            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 74f))) { sample() }
-            Label((if (selected) "✓ " else "") + title, 36f, if (selected) t.accent2 else t.text, Modifier.place(Area(0f, a.h - 64f, a.w, 54f)), align = TextAlign.Center)
+            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 60f))) { sample() }
+            Label((if (selected) "✓ " else "") + title, 32f, if (selected) t.accent2 else t.text, Modifier.place(Area(0f, a.h - 54f, a.w, 48f)), align = TextAlign.Center)
         }
     }
 }
@@ -87,6 +93,18 @@ private fun HeatSample(e: HeatEffect, w: Float, h: Float, i: Int) {
         val card = CardFactory.create(Mode.TOMBALA, 1, Random(11 + i)).single()
         CardLook(i + 1, listOf("Ayşe", "Mehmet", "Zeynep", "Can")[i], listOf(1, 3, 4, 6)[i], card, card.numbers.drop(1).toSet(), left = 1)
     }
-    val cw = w - 90f; val ch = minOf(h - 74f, cw * 0.5f)
-    HotCard(look, Area((w - cw) / 2, (h - ch) / 2 + 12f, cw, ch), 2, e, i)
+    val ch = h - 62f; val cw = minOf(w - 90f, ch * 2.4f)
+    HotCard(look, Area((w - cw) / 2, (h - ch) / 2 + 8f, cw, ch), 2, e, i)
+}
+
+@Composable
+private fun ConceptSample(c: Concept) {
+    val th = Themes.byId(c.themeId)
+    androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides th) {
+        Spacer(Modifier.fillMaxSize().drawBehind {
+            val d = density; val p = 12 * d
+            drawRoundRect(Brush.verticalGradient(listOf(th.bgTop, th.bgBottom)), Offset(p, p), androidx.compose.ui.geometry.Size(size.width - 2 * p, size.height - p), CornerRadius(18 * d))
+        })
+        c.scene.Stage(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(70f, 16f, 430f, 182f)))
+    }
 }

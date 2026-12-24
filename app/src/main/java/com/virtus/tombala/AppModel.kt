@@ -28,6 +28,7 @@ data class Settings(
     val stopAtFirst: Boolean = false,
     val theme: String = "neon",
     val heat: String = "flame",
+    val concept: String = "standard",
     val effects: Boolean = true,
     val voice: Boolean = true,
 ) {
@@ -53,7 +54,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var party by mutableStateOf<PartyEvent?>(null); private set
     var results by mutableStateOf(false); private set
     var stats by mutableStateOf(store.stats()); private set
-    var concept by mutableStateOf(STANDARD); private set
+    val concept get() = conceptById(settings.concept)
 
     /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
     var slotOf: (Int) -> com.virtus.tombala.ui.Area = { com.virtus.tombala.ui.Area(860f, 480f, 200f, 100f) }
@@ -172,6 +173,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (voiceOn) sound?.number(41)
     }
 
+    /** Konsept kendi renkleriyle gelir. */
+    fun chooseConcept(id: String) = change(settings.copy(concept = id, theme = if (id == "standard" && settings.theme !in listOf("xmas", "birthday")) settings.theme else conceptById(id).themeId))
+
     fun preview(fx: Fx) { sound?.play(fx) }
 
     override fun onCleared() { sound?.release() }
@@ -185,7 +189,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val timing = base.scaled(((sec * 1000f - 250) / base.total).coerceIn(0.5f, 1.2f))
         busy = true
         anim = DrawAnim(++ids, res.number, res.hits, timing)
-        sound?.play(Fx.SPIN, concept.scene.timing.spin / timing.spin.toFloat())
+        sound?.play(concept.spinFx, concept.scene.timing.spin / timing.spin.toFloat())
         delay(timing.spin.toLong())
         sound?.play(Fx.OUT)
         delay(timing.reveal * 6L / 10)
@@ -202,8 +206,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         for (a in res.awards) {
             skip = CompletableDeferred()
             party = PartyEvent(++ids, a.goal, a.place, a.winners.map { look(it, next) }, a.winners.map { slotOf(it) })
-            sound?.play(if (a.goal == Goal.FULL) Fx.TOMBALA else Fx.CINKO)
-            sound?.award(a.goal, next.mode, a.winners.joinToString(" ve ") { roster.label(it) })
+            sound?.play(if (a.goal != Goal.FULL) Fx.CINKO else if (a.place == 1) concept.fullFx else Fx.TOMBALA)
+            sound?.award(a.goal, next.mode, concept.cheer, a.winners.joinToString(" ve ") { roster.label(it) })
             withTimeoutOrNull(concept.party.duration(a.goal).toLong()) { skip.await() }
             party = null
             delay(250)
@@ -234,10 +238,10 @@ class Store(context: Context) {
 
     fun settings() = Settings(
         p.getInt("interval", 4), p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
-        p.getString("heat", "flame")!!, p.getBoolean("effects", true), p.getBoolean("voice", true),
+        p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true),
     )
     fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
-        .putString("heat", s.heat).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
+        .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
 
     fun stats(): List<Stat> = runCatching {
         val a = JSONArray(p.getString("stats", "[]"))

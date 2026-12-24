@@ -38,7 +38,7 @@ object FlameHeat : HeatEffect {
 
     private fun DrawScope.tongues(level: Int, w: Float, h: Float, ms: Long, seed: Int, scale: Float, color: Color) {
         path.reset()
-        val hh = (if (level == 2) 30f else 13f) * scale * (0.8f + h / 700f)
+        val hh = (7f + h * 0.05f) * scale
         fun tongue(x: Float, y: Float, bw: Float, i: Int, lean: Float) {
             val t = ms / 1000f
             val k = 0.55f + 0.45f * sin(t * (7f + 5f * hash(i, seed)) + i * 1.9f)
@@ -54,7 +54,7 @@ object FlameHeat : HeatEffect {
         for (i in 0..n) {
             val x = w * i / n
             tongue(x, 5f, bw, i, 0f)
-            tongue(x, h + 7f, bw, i + 50, 0f)
+            tongue(x, h + 13f, bw, i + 50, 0f)
         }
         val m = (h / 19f).toInt()
         for (i in 1..m) {

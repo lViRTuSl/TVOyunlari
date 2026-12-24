@@ -16,6 +16,7 @@ fun numberWords(n: Int) = "${ON[n / 10]} ${BIR[n % 10]}".trim()
 enum class Fx(val res: Int, val volume: Float) {
     SPIN(R.raw.karisma, 0.55f), OUT(R.raw.cikis, 0.7f), LAND(R.raw.konma, 0.6f), HEAT(R.raw.alev, 0.6f),
     CINKO(R.raw.cinko, 0.9f), TOMBALA(R.raw.tombala, 1f), START(R.raw.basla, 0.7f),
+    JINGLE(R.raw.zil, 0.6f), XMAS(R.raw.yilbasi, 1f), BIRTHDAY(R.raw.dogumgunu, 1f),
 }
 
 /** Ses efektleri ve televizyonun kendi konuşma motoruyla Türkçe sayı okuma. */
@@ -54,8 +55,8 @@ class SoundBox(context: Context) {
 
     fun number(n: Int) = say(numberWords(n))
 
-    fun award(goal: Goal, mode: Mode, names: String) = say(
-        when (goal) {
+    fun award(goal: Goal, mode: Mode, cheer: String, names: String) = say(
+        "$cheer " + when (goal) {
             Goal.CINKO1 -> "Birinci çinko! $names"
             Goal.CINKO2 -> "İkinci çinko! $names"
             Goal.FULL -> (if (mode == Mode.BINGO) "Bingo! " else "Tombala! ") + names

@@ -62,3 +62,19 @@ save('tombala',fan([(o,[67,72],E8,.7),(o+E8,[67,72],E8,.7),(o+2*E8,[67,72],E8,.7
 b=np.zeros(int(SR*1.4))
 for i,m in enumerate([72,76,79,84]): put(b,bell(N(m),.9),i*.1,.8)
 save('basla',rev(b,.7,.2),.6)
+
+# Yılbaşı: çıngırak
+b=np.zeros(int(SR*1.6))
+for i,a in enumerate(np.arange(0,1.4,.155)):
+    for f in (5200,6100,7350,8400): t=T(.16); put(b,np.sin(2*np.pi*f*R.uniform(.98,1.02)*t)*np.exp(-t/.035),a+R.uniform(0,.012),.5+.4*(i%2==0))
+save('zil',b,.45)
+def tune(notes,beat,bass,total,cl):
+    b=np.zeros(int(SR*total)); at=0
+    for m,l in notes:
+        put(b,brass(N(m),l*beat*.94),at,.55); put(b,bell(N(m+12),min(1.4,l*beat+.5)),at,.5); put(b,brass(N(m-5) if m-5 else 0,l*beat*.9),at,.16); at+=l*beat
+    for a,m in bass: put(b,brass(N(m),beat*1.6),a*beat,.5); put(b,kick(),a*beat,.8)
+    b=rev(b,1.,.2); put(b,clap(*cl[1:]),cl[0],.3); return b
+# "Jingle Bells" nakaratı (J. Pierpont, 1857, kamu malı), kendi düzenlememiz
+save('yilbasi',tune([(76,1),(76,1),(76,2),(76,1),(76,1),(76,2),(76,1),(79,1),(72,1.5),(74,.5),(76,4),(77,1),(77,1),(77,1.5),(77,.5),(77,1),(76,1),(76,1),(76,.5),(76,.5),(79,1),(79,1),(77,1),(74,1),(72,4)],.235,[(0,48),(2,48),(4,48),(6,48),(8,48),(10,48),(12,48),(14,52),(16,53),(18,53),(20,48),(22,48),(24,55),(26,55),(28,48),(30,36)],8.2,(.6,7.0,900)))
+# "Good Morning to All" ezgisi (Hill kardeşler, 1893, kamu malı), kendi düzenlememiz
+save('dogumgunu',tune([(67,.75),(67,.25),(69,1),(67,1),(72,1),(71,2),(67,.75),(67,.25),(69,1),(67,1),(74,1),(72,2),(67,.75),(67,.25),(79,1),(76,1),(72,1),(71,1),(69,1),(77,.75),(77,.25),(76,1),(72,1),(74,1),(72,3)],.33,[(1,48),(4,55),(7,55),(10,48),(13,48),(16,53),(19,48),(21,55),(22,48)],8.9,(.6,7.6,900)))

@@ -61,12 +61,12 @@ fun VirtualScreen(content: @Composable (w: Float, h: Float) -> Unit) {
 
 /** Bileşen ekranda kaldıkça akan süre (ms). [key] değişince sıfırlanır. [running] kapalıyken kare istemez. */
 @Composable
-fun rememberClock(key: Any?, running: Boolean = true): LongState {
+fun rememberClock(key: Any?, running: Boolean = true, /** En sık yenileme aralığı; süs animasyonlarında zayıf cihazı yormamak için. */ stepMs: Int = 0): LongState {
     val t = remember(key) { mutableLongStateOf(0L) }
     LaunchedEffect(key, running) {
         if (!running) return@LaunchedEffect
         val start = withFrameMillis { it } - t.longValue
-        while (true) withFrameMillis { t.longValue = it - start }
+        while (true) withFrameMillis { val n = it - start; if (n - t.longValue >= stepMs) t.longValue = n }
     }
     return t
 }
@@ -150,7 +150,7 @@ fun TvButton(
 
 /** Sabit arka plan. [clock] verilirse yavaşça süzülen toplar da çizer (açılış ekranı). */
 @Composable
-fun Backdrop(clock: LongState? = null) {
+fun Backdrop(clock: LongState? = null, decor: (androidx.compose.ui.graphics.drawscope.DrawScope.(Long, Float, Float) -> Unit)? = null) {
     val t = LocalTheme.current
     Spacer(Modifier.fillMaxSize().drawWithCache {
         val w = size.width; val h = size.height
@@ -159,7 +159,12 @@ fun Backdrop(clock: LongState? = null) {
         val b = Brush.radialGradient(listOf(t.glowB.copy(alpha = 0.30f), Color.Transparent), Offset(w * 0.86f, h * 0.9f), w * 0.55f)
         onDrawBehind { drawRect(base); drawRect(a); drawRect(b) }
     })
-    if (clock != null) Spacer(Modifier.fillMaxSize().drawBehind {
+    if (clock != null && decor != null) Spacer(Modifier.fillMaxSize().drawBehind {
+        val d = density
+        drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
+        decor(clock.longValue, size.width / d, size.height / d)
+        drawContext.canvas.restore()
+    }) else if (clock != null) Spacer(Modifier.fillMaxSize().drawBehind {
         val ms = clock.longValue
         for (i in 0 until 26) {
             val s = (i * 7919 % 100) / 100f

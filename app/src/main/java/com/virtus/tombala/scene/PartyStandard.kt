@@ -61,7 +61,11 @@ fun DrawScope.confetti(ms: Long, count: Int, w: Float, h: Float, burst: Boolean)
 }
 
 /** Standart kutlama: kazanan kart yerinden kalkıp ortada büyür, arkasında ışınlar döner, konfeti patlar. */
-object StandardParty : PartyScene {
+class CardParty(
+    /** Kartların arkasına ve önüne çizilen konsept süsleri. */
+    private val back: DrawScope.(ms: Long, w: Float, h: Float, goal: Goal) -> Unit,
+    private val front: DrawScope.(ms: Long, w: Float, h: Float, goal: Goal) -> Unit,
+) : PartyScene {
     override fun duration(goal: Goal) = if (goal == Goal.FULL) 7000 else 5000
 
     @Composable
@@ -88,6 +92,7 @@ object StandardParty : PartyScene {
                     drawContext.transform.rotate(ms * 0.012f, Offset.Zero)
                     drawPath(ray, theme.gold.copy(alpha = 0.16f * o))
                     drawContext.canvas.restore()
+                    if (o > 0.5f) { val d = density; drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero); back(ms, w, h, e.goal); drawContext.canvas.restore() }
                 }
             })
             val n = e.winners.size
@@ -114,6 +119,10 @@ object StandardParty : PartyScene {
             Spacer(Modifier.fillMaxSize().drawBehind {
                 val ms = time(); val o = open(ms); val d = density
                 drawContext.canvas.save(); drawContext.transform.scale(d, d, Offset.Zero)
+                // Süsler aşağıdan yükselir
+                drawContext.canvas.save(); drawContext.transform.translate(0f, (1 - o) * h * 0.5f)
+                if (o > 0f) front(ms, w, h, e.goal)
+                drawContext.canvas.restore()
                 val text = goalTitle(e.goal, e.place, mode)
                 val fs = 170f
                 val widths = text.map { pens.bold.width(it.toString(), fs) }
@@ -129,11 +138,11 @@ object StandardParty : PartyScene {
                     x += widths[i]
                 }
                 if (e.winners.size > 1 && o > 0.9f) pens.medium.draw(this, "Aynı sayıyla tamamladılar, ödül paylaşılıyor", w / 2, h * 0.965f, 38f, Color.White)
-                confetti(ms - 300, if (e.goal == Goal.FULL) 170 else 110, w, h, burst = true)
                 drawContext.canvas.restore()
             })
         }
     }
 }
 
+val StandardParty = CardParty({ _, _, _, _ -> }, { ms, w, h, goal -> confetti(ms - 300, if (goal == Goal.FULL) 170 else 110, w, h, burst = true) })
 val STANDARD = Concept("standard", "Standart", GlobeScene, StandardParty)

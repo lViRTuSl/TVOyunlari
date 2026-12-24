@@ -128,7 +128,8 @@ fun GameView(
     roster: Roster, g: Game, anim: DrawAnim?, busy: Boolean, clock: LongState, concept: Concept, heat: HeatEffect,
     board: Board, w: Float, h: Float, controls: @Composable () -> Unit,
 ) {
-    Backdrop()
+    val ambient = rememberClock(concept.id, concept.ambient != null, 40)
+    Backdrop(if (concept.ambient != null) ambient else null, concept.ambient)
     Box(Modifier.fillMaxSize()) {
         // Kartlar
         for (i in roster.players.indices) {

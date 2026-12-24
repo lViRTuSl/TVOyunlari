@@ -48,15 +48,15 @@ class ScreenshotTest {
         }
     }
 
-    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA, theme: GameTheme = Themes.NEON, heat: HeatEffect = FlameHeat) {
+    private fun game(n: Int, draws: Int, at: Long, name: String, seed: Int = 5, mode: Mode = Mode.TOMBALA, theme: GameTheme = Themes.NEON, heat: HeatEffect = FlameHeat, concept: Concept = STANDARD) {
         val r = roster(n, seed, mode); var g = Game.start(Rules(mode), r.players.map { it.card }, Random(seed))
         repeat(draws) { if (!g.finished) g = g.draw().first }
         val (after, res) = g.draw()
-        val tm = GlobeScene.timing
+        val tm = concept.scene.timing
         val landed = at >= tm.total
         val clock = mutableLongStateOf(at)
         shot(name, 700, theme) { w, h ->
-            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, STANDARD, heat, boardLayout(n, w, h, mode), w, h) {
+            GameView(r, if (landed) after else g, DrawAnim(1, res.number, res.hits, tm), !landed, clock, concept, heat, boardLayout(n, w, h, mode), w, h) {
                 TvButton("Duraklat", {}, primary = true)
             }
         }
@@ -69,8 +69,8 @@ class ScreenshotTest {
     @Test fun ocean() = game(16, 48, 2200, "tema_okyanus", theme = Themes.OCEAN, heat = ElectricHeat)
     @Test fun sunset() = game(8, 48, 1500, "tema_gunbatimi", theme = Themes.SUNSET)
     @Test fun candy() = game(20, 48, 2200, "tema_seker", theme = Themes.CANDY)
-    @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", w, h, rememberFocus(), {}, {}, {}) }
-    @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", w, h, rememberFocus(), {}, {}, {}) }
+    @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", "standard", w, h, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", "xmas", w, h, rememberFocus(), {}, {}, {}, {}) }
     @Test fun rosterCandy() = shot("kadro_seker", 0, Themes.CANDY) { w, h -> RosterView(roster(5), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun bingo20() = game(20, 14, 2800, "bingo20", mode = Mode.BINGO)
     @Test fun bingo8() = game(8, 14, 3300, "bingo8", mode = Mode.BINGO, heat = ElectricHeat)
@@ -81,6 +81,15 @@ class ScreenshotTest {
         StatsView(s, w, h, true, rememberFocus(), {}, {})
     }
     @Test fun rosterBingo() = shot("kadro_bingo") { w, h -> RosterView(roster(9, mode = Mode.BINGO), w, h, true, FocusRequester(), {}, {}, {}, {}) }
+    @Test fun santaSpin() = game(20, 25, 900, "yilbasi20", theme = Themes.XMAS, concept = XMAS)
+    @Test fun santaUp() = game(8, 40, 2100, "yilbasi8", theme = Themes.XMAS, concept = XMAS)
+    @Test fun santaFly() = game(3, 40, 2900, "yilbasi3", theme = Themes.XMAS, concept = XMAS)
+    @Test fun gift16() = game(16, 25, 1850, "dogumgunu16", theme = Themes.BIRTHDAY, concept = BIRTHDAY)
+    @Test fun gift6() = game(6, 40, 700, "dogumgunu6", theme = Themes.BIRTHDAY, concept = BIRTHDAY)
+    @Test fun partyXmas() = party("kutlama_yilbasi", Goal.FULL, listOf(4), XMAS)
+    @Test fun partyBirthday() = party("kutlama_dogumgunu", Goal.FULL, listOf(6), BIRTHDAY)
+    @Test fun homes() = shot("acilis_yilbasi", 1500, Themes.XMAS) { _, _ -> val c = rememberClock(Unit); Backdrop(c, XMAS.home); androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.place(Area(210f, 60f, 1500f, 330f))) { Logo("TOMBALA", c, androidx.compose.ui.Modifier.place(Area(0f, 0f, 1500f, 330f))) } }
+    @Test fun homeBirthday() = shot("acilis_dogumgunu", 1500, Themes.BIRTHDAY) { _, _ -> val c = rememberClock(Unit); Backdrop(c, BIRTHDAY.home) }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")
@@ -91,12 +100,12 @@ class ScreenshotTest {
     @Test fun roster20() = shot("kadro20") { w, h -> RosterView(roster(20), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2], true) { _, _ -> } }
 
-    private fun party(name: String, goal: Goal, winners: List<Int>) = shot(name, 1700) { w, h ->
+    private fun party(name: String, goal: Goal, winners: List<Int>, c0: Concept = STANDARD) = shot(name, 2600, Themes.byId(c0.themeId)) { w, h ->
         val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA)
         var g = Game.start(Rules(), r.players.map { it.card }, Random(5)); repeat(80) { if (!g.finished) g = g.draw().first }
         Backdrop()
         val c = rememberClock(Unit)
-        StandardParty.Show(PartyEvent(1, goal, 1, winners.map { AppModel.lookOf(r, g, it) }, winners.map { b.slots[it] }), { c.longValue }, w, h)
+        c0.party.Show(PartyEvent(1, goal, 1, winners.map { AppModel.lookOf(r, g, it) }, winners.map { b.slots[it] }), { c.longValue }, w, h)
     }
     @Test fun partyOne() = party("kutlama_tombala", Goal.FULL, listOf(4))
     @Test fun partyTwo() = party("kutlama_ikili", Goal.CINKO1, listOf(1, 7))

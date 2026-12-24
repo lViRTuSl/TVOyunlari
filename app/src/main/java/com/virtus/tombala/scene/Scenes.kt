@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.virtus.tombala.Fx
 import com.virtus.tombala.engine.Goal
 import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.ui.CardColors
@@ -14,7 +15,19 @@ import com.virtus.tombala.ui.Area
  * Değiştirilebilir görsellik. Oyun motoru bunların hiçbirini bilmez; bir konsept (standart, Yılbaşı, doğum günü)
  * bu parçaları bir araya getirir. Yeni konsept eklemek için yeni bir [Concept] yazıp listeye koymak yeter.
  */
-class Concept(val id: String, val title: String, val scene: DrawScene, val party: PartyScene)
+class Concept(
+    val id: String, val title: String, val scene: DrawScene, val party: PartyScene,
+    /** Konsept seçilince gelen renkler; kullanıcı sonra başka tema seçebilir. */
+    val themeId: String = "neon",
+    val spinFx: Fx = Fx.SPIN,
+    val fullFx: Fx = Fx.TOMBALA,
+    /** Kazanan okunmadan önce söylenen söz. */
+    val cheer: String = "",
+    /** Kartların arkasındaki hareketli süs. */
+    val ambient: (DrawScope.(ms: Long, w: Float, h: Float) -> Unit)? = null,
+    /** Açılış ekranının süsü. */
+    val home: (DrawScope.(ms: Long, w: Float, h: Float) -> Unit)? = null,
+)
 
 /** Bir çekilişin süreleri (ms). Sırayla: karışma, topun çıkışı, sayının okunması, kartlara uçuş. */
 data class Timing(val spin: Int, val reveal: Int, val hold: Int, val fly: Int) {
