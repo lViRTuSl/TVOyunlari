@@ -1,0 +1,12 @@
+Performing Streamed Install
+Success
+TAMAM televizyondaki sunucu cevap veriyor
+TAMAM kumandayla oturum kuruldu
+TAMAM QR ekrandan okundu
+TAMAM televizyonda 11 hamle oynandı
+HATA  televizyonda Ana ekrana çıkılınca oyun sürüyor (11 → 11)
+TAMAM uygulama kapanınca telefon bağlantıyı arıyor
+HATA  null 11 → 11: uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde
+HATA  oyun devam ediyor
+cihaz: List of devices attached
+
