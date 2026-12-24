@@ -4,10 +4,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.virtus.tombala.ui.*
 import kotlin.math.abs
 import kotlin.math.cos
@@ -35,15 +42,39 @@ object FlameHeat : HeatEffect {
     override val id = "flame"
     override val title = "Alev"
     private val path = Path()
+    private const val LOOP = 1200f
+    private const val FRAMES = 18
+    private const val PAD = 44f
+    private var key = Triple(0f, 0f, 0f)
+    private val frames = arrayOfNulls<ImageBitmap>(FRAMES)
+
+    /** Alev kareleri kart ölçüsüne göre bir kez hazırlanır; bütün kartlar aynı kareleri farklı anlardan oynatır. */
+    private fun DrawScope.flame(w: Float, h: Float, ms: Long) {
+        val k = minOf(1f, 900f / w)
+        if (key != Triple(w, h, k)) { key = Triple(w, h, k); frames.fill(null) }
+        val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt()
+        val img = frames[i] ?: ImageBitmap(((w + 2 * PAD) * k).toInt(), ((h + 2 * PAD) * k).toInt()).also { b ->
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(b.width.toFloat(), b.height.toFloat())) {
+                drawContext.transform.scale(k, k, Offset.Zero); drawContext.transform.translate(PAD, PAD)
+                val t = (i * LOOP / FRAMES).toLong()
+                tongues(2, w, h, t, 3, 1.15f, Color(0xFFE8290B).copy(alpha = 0.88f))
+                tongues(2, w, h, t + 340, 3, 0.80f, Color(0xFFFF8A00))
+                tongues(2, w, h, t + 720, 3, 0.46f, Color(0xFFFFE680))
+            }
+            frames[i] = b
+        }
+        drawImage(img, dstOffset = IntOffset(-PAD.toInt(), -PAD.toInt()), dstSize = IntSize((w + 2 * PAD).toInt(), (h + 2 * PAD).toInt()))
+    }
 
     private fun DrawScope.tongues(level: Int, w: Float, h: Float, ms: Long, seed: Int, scale: Float, color: Color) {
         path.reset()
         val hh = (7f + h * 0.05f) * scale
         fun tongue(x: Float, y: Float, bw: Float, i: Int, lean: Float) {
-            val t = ms / 1000f
-            val k = 0.55f + 0.45f * sin(t * (7f + 5f * hash(i, seed)) + i * 1.9f)
+            // Döngü LOOP ms'de kapanır, böylece kareler önbellekten tekrar oynatılabilir
+            val t = ms / LOOP * 2 * Math.PI.toFloat()
+            val k = 0.55f + 0.45f * sin(t * (1 + (hash(i, seed) * 3).toInt()) + i * 1.9f)
             val tip = hh * (0.6f + 0.7f * hash(i, 3)) * (0.55f + 0.65f * k)
-            val sway = sin(t * 5.3f + i * 2.4f) * bw * 0.35f + lean
+            val sway = sin(t + i * 2.4f) * bw * 0.35f + lean
             path.moveTo(x - bw / 2, y)
             path.quadraticTo(x - bw * 0.42f + sway * 0.2f, y - tip * 0.5f, x + sway, y - tip)
             path.quadraticTo(x + bw * 0.46f + sway * 0.2f, y - tip * 0.45f, x + bw / 2, y)
@@ -73,9 +104,7 @@ object FlameHeat : HeatEffect {
             roundLine(Area(0f, 0f, w, h), r, Color(0xFFFFC23C).copy(alpha = 0.55f + 0.45f * p), 4f)
         } else {
             halo(w, h, Color(0xFFFF3D00), 0.45f + 0.3f * p, 4)
-            tongues(level, w, h, ms, seed, 1.15f, Color(0xFFE8290B).copy(alpha = 0.88f))
-            tongues(level, w, h, ms + 340, seed, 0.80f, Color(0xFFFF8A00))
-            tongues(level, w, h, ms + 720, seed, 0.46f, Color(0xFFFFE680))
+            flame(w, h, ms + seed * 217L)
         }
         // Kıvılcımlar
         val n = if (level == 2) 12 else 4

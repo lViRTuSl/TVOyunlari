@@ -49,6 +49,8 @@ class StageState(
     val time: () -> Long,
     val drawId: Int,
     val busy: Boolean,
+    /** false: tek kare, süs animasyonu yok (örnek kutuları). */
+    val alive: Boolean = true,
 )
 
 /** Çekilişin yapıldığı sahne. */

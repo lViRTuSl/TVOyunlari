@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -267,7 +268,7 @@ private fun AwardStrip(roster: Roster, g: Game, modifier: Modifier) {
 @Composable
 private fun NumberBoard(g: Game, cols: Int, modifier: Modifier) {
     val t = LocalTheme.current; val pens = LocalPens.current
-    Spacer(modifier.drawBehind {
+    Spacer(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
         val rows = g.mode.max / cols
         val ch = size.height / rows; val side = if (g.mode == Mode.BINGO) ch * 0.95f else 0f
         val cw = minOf((size.width - side) / cols, ch * 1.75f); val x0 = (size.width - cw * cols + side) / 2

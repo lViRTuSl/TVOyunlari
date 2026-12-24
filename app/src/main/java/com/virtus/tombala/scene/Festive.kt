@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -40,10 +41,11 @@ abstract class ActorScene : DrawScene {
     @Composable
     override fun Stage(s: StageState, modifier: Modifier) {
         val pens = LocalPens.current
-        val idle = rememberClock(Unit, stepMs = 30)
+        val idle = rememberClock(Unit, s.alive, 30)
         Box(modifier) {
             Spacer(Modifier.fillMaxSize().drawBehind {
-                val ms = idle.longValue; val t = s.time().toFloat(); val tm = s.timing
+                // Süre buradan izlenmez: karakter saniyede 30 kare çizilir, zayıf cihazı yormaz
+                val ms = idle.longValue; val t = Snapshot.withoutReadObservation { s.time() }.toFloat(); val tm = s.timing
                 behind(ms, size.width, size.height)
                 val spin = if (s.busy && t < tm.spin) t / tm.spin else null
                 val u = (t - tm.spin) / tm.reveal

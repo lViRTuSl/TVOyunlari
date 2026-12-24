@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -152,7 +153,7 @@ fun TvButton(
 @Composable
 fun Backdrop(clock: LongState? = null, decor: (androidx.compose.ui.graphics.drawscope.DrawScope.(Long, Float, Float) -> Unit)? = null) {
     val t = LocalTheme.current
-    Spacer(Modifier.fillMaxSize().drawWithCache {
+    Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
         val w = size.width; val h = size.height
         val base = Brush.verticalGradient(listOf(t.bgTop, t.bgBottom))
         val a = Brush.radialGradient(listOf(t.glowA.copy(alpha = 0.38f), Color.Transparent), Offset(w * 0.18f, h * 0.12f), w * 0.5f)

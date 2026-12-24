@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import com.virtus.tombala.engine.Card
 import com.virtus.tombala.engine.Mode
@@ -29,7 +31,8 @@ data class Medal(val text: String, val gold: Boolean)
 fun CardFace(look: CardLook, modifier: Modifier) {
     val pens = LocalPens.current
     val theme = LocalTheme.current
-    Spacer(modifier.drawWithCache {
+    // Kart, içeriği değişene kadar hazır doku olarak kalır; arkada animasyon oynarken yeniden çizilmez.
+    Spacer(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
         val g = CardGeometry(size.width, size.height, look.card.mode)
         val col = CARD_COLORS[look.color]
         val outer = Area(0f, 0f, g.w, g.h)

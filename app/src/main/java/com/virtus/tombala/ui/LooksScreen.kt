@@ -46,7 +46,7 @@ fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, 
         @Composable fun Head(p: Pair<Area, String>) = Label(p.second, 42f, t.text, Modifier.place(p.first))
         Head(head("Konsept", 22f))
         val cr = row(CONCEPTS.size, 84f, 262f, w)
-        CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { ConceptSample(c) } }
+        CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { on -> ConceptSample(c, on) } }
         Head(head("Tema renkleri", 362f))
         val rows = row(Themes.all.size, 424f, 206f, w)
         Themes.all.forEachIndexed { i, th -> Choice(rows[i], th.title, th.id == theme, null, { onTheme(th.id) }) { ThemeSample(th) } }
@@ -58,11 +58,11 @@ fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, 
 }
 
 @Composable
-private fun Choice(a: Area, title: String, selected: Boolean, focus: FocusRequester?, onClick: () -> Unit, sample: @Composable () -> Unit) {
+private fun Choice(a: Area, title: String, selected: Boolean, focus: FocusRequester?, onClick: () -> Unit, sample: @Composable (Boolean) -> Unit) {
     val t = LocalTheme.current
-    Focusable(onClick, Modifier.place(a), radius = 28f, grow = 1.04f, requester = focus) {
+    Focusable(onClick, Modifier.place(a), radius = 28f, grow = 1.04f, requester = focus) { focused ->
         Box(Modifier.fillMaxSize().panel(t.panel, if (selected) t.accent else t.panelLine, 28f, if (selected) 7f else 2f)) {
-            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 60f))) { sample() }
+            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 60f))) { sample(focused) }
             Label((if (selected) "✓ " else "") + title, 32f, if (selected) t.accent2 else t.text, Modifier.place(Area(0f, a.h - 54f, a.w, 48f)), align = TextAlign.Center)
         }
     }
@@ -98,13 +98,13 @@ private fun HeatSample(e: HeatEffect, w: Float, h: Float, i: Int) {
 }
 
 @Composable
-private fun ConceptSample(c: Concept) {
+private fun ConceptSample(c: Concept, alive: Boolean) {
     val th = Themes.byId(c.themeId)
     androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides th) {
         Spacer(Modifier.fillMaxSize().drawBehind {
             val d = density; val p = 12 * d
             drawRoundRect(Brush.verticalGradient(listOf(th.bgTop, th.bgBottom)), Offset(p, p), androidx.compose.ui.geometry.Size(size.width - 2 * p, size.height - p), CornerRadius(18 * d))
         })
-        c.scene.Stage(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(70f, 16f, 430f, 182f)))
+        c.scene.Stage(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false, alive), Modifier.place(Area(70f, 16f, 430f, 182f)))
     }
 }
