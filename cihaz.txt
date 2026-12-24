@@ -1,0 +1,6 @@
+adb: no devices/emulators found
+Android  api 28 ram 1024 gpu swiftshader_indirect
+adb: no devices/emulators found
+adb: no devices/emulators found
+adb: no devices/emulators found
+adb: no devices/emulators found

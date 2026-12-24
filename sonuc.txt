@@ -1,0 +1,7 @@
+
+HATA  televizyondaki sunucu cevap veriyor
+HATA  kumandayla oturum kuruldu
+HATA  TypeError: Cannot read properties of null (reading 'rooms')
+    at file:///home/runner/work/TombalaTV/TombalaTV/tools/poly/emul.mjs:12:126
+cihaz: List of devices attached
+
