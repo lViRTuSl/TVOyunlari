@@ -1,22 +1,32 @@
 #!/bin/bash
-# 1.1.0'ın üstüne kurar, sonra çekilişi kumandayla dener: tek basış, basılı tutma, 10 saniyede bir, elle.
+# 1.1.0'ın üstüne kurar; çekilişi, Geri tuşunu, arka plandan dönüşü ve oyun sonunu kumandayla dener.
 O=/tmp/o/tv; mkdir -p $O; P=com.virtus.tombala; n=0
 k(){ for c in "$@"; do adb shell input keyevent $c; sleep 0.5; done; }
-s(){ adb get-state >/dev/null 2>&1 || exit 0; n=$((n+1)); adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; echo "$(adb shell date +%T.%N | cut -c1-10) $1" >> $O/log.txt; }
+pref(){ adb shell "cat /data/data/$P/shared_prefs/tombala.xml" 2>/dev/null; }
+drawn(){ pref | grep -o 'drawn&quot;:[0-9]*' | grep -o '[0-9]*$'; }
+s(){ adb get-state >/dev/null 2>&1 || exit 0; n=$((n+1)); adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; echo "$(date +%T) $1 cekilen=$(drawn) $(pref | grep -oE '"(screen|cekilis|interval)".*' | tr -d '\n' | cut -c1-120)" >> $O/log.txt; }
 hold(){ adb shell input keyevent --longpress ENTER; sleep 1.5; }
-adb install /tmp/apk/eski.apk; adb logcat -c
-adb shell am start -W -n $P/.MainActivity > $O/log.txt; sleep 5
-# Eski sürümde iki oyuncuyla otomatik oyun başlat, birkaç sayı çekilsin
-k DPAD_CENTER; sleep 3; for i in 1 2; do k DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 1; done; s eski_soru
-k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 14; s eski_oyun
-adb install -r /tmp/apk/app-release.apk >> $O/log.txt
-adb shell am start -W -n $P/.MainActivity >> $O/log.txt; sleep 5; s yeni_acilis
-k DPAD_CENTER; sleep 3; s devam; sleep 15; s kendiliginden_cekmedi
-k DPAD_CENTER; sleep 8; s tek_basis; sleep 12; s hala_ayni
-hold; s secenekler; k BACK; sleep 1; s geri; sleep 6; s basili_tutma_cekmedi
-hold; k DPAD_CENTER; sleep 8; s oto1; sleep 10; s oto2; sleep 10; s oto3
-k DPAD_CENTER; sleep 6; s durdu; hold; s secenekler2; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 14; s elle
-k DPAD_CENTER; sleep 7; s elle_tek
-k DPAD_RIGHT; k DPAD_CENTER; sleep 1; s menu
-adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -20 >> $O/log.txt
+ac(){ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; }
+adb root; sleep 3; adb wait-for-device
+adb install /tmp/apk/eski.apk; adb logcat -c; ac
+# Eski sürümde iki oyuncuyla otomatik oyun
+k DPAD_CENTER; sleep 3; for i in 1 2; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done; s eski_soru
+k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 14; s eski_oyun
+adb install -r /tmp/apk/app-release.apk >> $O/log.txt; ac; s yeni_acilis
+k DPAD_CENTER; sleep 3; s devam; sleep 14; s kendiliginden_cekmedi
+k DPAD_CENTER; sleep 7; s tek_basis; sleep 11; s hala_ayni
+hold; s secenekler; k BACK; sleep 6; s basili_tutma_cekmedi
+hold; k DPAD_CENTER; sleep 8; s oto1; sleep 9; s oto2; sleep 9; s oto3
+k BACK; sleep 5; s geri_soru; sleep 12; s soruda_bekliyor; k BACK; sleep 7; s oyunda_kaldi
+k HOME; sleep 14; echo "arka planda cekilen=$(drawn)" >> $O/log.txt; ac; s geri_geldi
+hold; s secenekler2; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 13; s elle
+k DPAD_CENTER; sleep 1; k HOME; sleep 2; adb shell am kill $P; adb shell am force-stop $P; echo "kapatildi, surec: [$(adb shell pidof $P)]" >> $O/log.txt; ac; s kapanip_acildi
+k DPAD_CENTER; sleep 6; s kapanma_sonrasi_cekti
+k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; s ana_ekran; k BACK; sleep 1; s ana_cikis_sorusu; k BACK; sleep 1; k DPAD_CENTER; sleep 3; s devam2
+# Oyun sonuna kadar elle
+for i in $(seq 1 100); do pref | grep -q 'name="stats"' && break; k DPAD_CENTER; sleep 4.2; done
+sleep 9; s sonuc1; sleep 6; s sonuc2; k BACK; sleep 1; s sonuc_cikis; k BACK; sleep 1; k HOME; sleep 2; adb shell am force-stop $P; ac; s sonuc_kapanip_acildi
+k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; k DPAD_CENTER; sleep 4; k BACK; sleep 1; k BACK; sleep 1; s kadro_cikis_sorusu
+k BACK; sleep 1; k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 3; s uygulamadan_cikti
+adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -20 >> $O/log.txt
 true
