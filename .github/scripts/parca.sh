@@ -1,12 +1,11 @@
 #!/bin/bash
-# Açılış döngüsünü kumandayla dener; Enter'ı gerçek bir basış gibi 200 ms tutar.
+# Açılış döngüsünü kumandayla dener; Enter'ı gerçek bir basış gibi basılı tutar (tekrar olayıyla).
 O=/tmp/o/tv; mkdir -p $O; P=com.virtus.tombala; n=0
-adb root; sleep 4; adb wait-for-device; adb install -r /tmp/apk/app-release.apk; adb logcat -c
+adb install -r /tmp/apk/app-release.apk; adb logcat -c
 k(){ for c in "$@"; do adb shell input keyevent $c; sleep 0.5; done; }
 s(){ adb get-state >/dev/null 2>&1 || exit 0; n=$((n+1)); adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; }
-D=$(adb shell getevent -pl | awk '/add device/{d=$4} /KEY_ENTER/{print d; exit}'); echo "aygit $D" | tee $O/log.txt
-hold(){ adb shell "sendevent $D 1 28 1; sendevent $D 0 0 0; sleep 0.2; sendevent $D 1 28 0; sendevent $D 0 0 0"; sleep 1.2; }
-adb shell am start -W -n $P/.MainActivity >> $O/log.txt; sleep 5; s acilis
+hold(){ adb shell input keyevent --longpress ENTER; sleep 1.2; }
+adb shell am start -W -n $P/.MainActivity > $O/log.txt; sleep 5; s acilis
 k DPAD_DOWN DPAD_CENTER; sleep 2; s kural1; for i in 2 3 4 5 6; do hold; done; s kural6; hold; s acilis2
 hold; sleep 3; s soru1; hold; s klavye1; adb shell input text Ayse; hold; s soru2; hold; hold; s soru3_bos_isim
 k DPAD_CENTER; sleep 1; adb shell input text Can; k DPAD_UP DPAD_UP; s tamam_sec; k DPAD_CENTER; sleep 1; s soru4
