@@ -19,6 +19,17 @@ if [ "$2" = 2 ]; then
   k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 3; s cikti
   adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -20 >> $O/log.txt; exit 0
 fi
+if [ "$2" = 3 ]; then
+  # Şakacı mod ve gömülü ses: önce normal, sonra Noel Baba
+  ses(){ echo "   ses: $(adb shell dumpsys audio | grep -E 'CONTENT_TYPE_SPEECH' | grep -c 'state:started') $1" >> $O/log.txt; }
+  adb install /tmp/apk/app-release.apk; adb logcat -c; ac
+  k DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 1; s ayarlar; k BACK; sleep 1; k DPAD_UP DPAD_UP DPAD_UP
+  k DPAD_CENTER; sleep 3; for i in 1 2 3; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done
+  k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 2.5; ses baslangic; s baslangic; sleep 27; ses bekleme; s bekleme
+  for i in $(seq 1 22); do k DPAD_CENTER; sleep 2.6; ses "cekilis $i"; sleep 2; [ $((i%2)) = 0 ] && s cekilis$i; done
+  k BACK; sleep 1; ses cikis; s cikis; k DPAD_RIGHT DPAD_CENTER; sleep 2; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 3; s temalar
+  adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in|MediaPlayer.*rror" | head -20 >> $O/log.txt; exit 0
+fi
 adb install /tmp/apk/eski.apk; adb logcat -c; ac
 # Eski sürümde iki oyuncuyla otomatik oyun
 k DPAD_CENTER; sleep 3; for i in 1 2; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done; s eski_soru
