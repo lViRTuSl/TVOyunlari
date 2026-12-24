@@ -306,9 +306,15 @@ function tile(g, st, o, s, i) {
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
     `<div class="${Y.cls(i)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(i)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
 }
-/** Yavaş televizyonda süslemeler kendiliğinden azalır; Ayarlar'da "Tam" seçilirse karışılmaz. */
+/** Televizyon sade başlar; akıcıysa süslemeler açılır, yavaşlarsa geri kapanır. Ayarlar'da "Tam" seçilirse karışılmaz. */
 let measured = false
-function measure() { if (measured || prefs.full || !prefs.fancy) return; measured = true; setTimeout(() => { let n = 0, on = true; const f = () => { n++; if (on) requestAnimationFrame(f) }; requestAnimationFrame(f); setTimeout(() => { on = false; if (n < 24 && !document.hidden) document.documentElement.classList.add('lite') }, 2000) }, 4000) }
+const lite = on => document.documentElement.classList.toggle('lite', on || !prefs.fancy)
+const frames = ms => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < ms) requestAnimationFrame(f); else r(n * 1000 / (performance.now() - t)) }; requestAnimationFrame(f) })
+async function measure() {
+  if (measured || prefs.full || !prefs.fancy) return; measured = true
+  if (TV) { lite(true); await sleep(5000); if (await frames(1500) < 25) return; lite(false) }
+  await sleep(3000); if (!document.hidden && await frames(2000) < 14) lite(true)
+}
 function drawBoard() {
   const g = geo(); if (!g) return; G = g; measure(); const el = $('board'); const k = [g.W, g.H].join()
   if (k != geoKey) { geoKey = k; el.style.width = g.W + 'px'; el.style.height = g.H + 'px'; el.style.setProperty('--u', g.u + 'px'); el.style.setProperty('--fs', g.fs + 'px'); el.style.setProperty('--ts', wide() ? .74 : .86); const c = $('ctr'), m = g.gap * 1.5; Object.assign(c.style, { left: g.cw + m + 'px', top: g.ch + m + 'px', width: g.W - 2 * g.cw - 2 * m + 'px', height: g.H - 2 * g.ch - 2 * m + 'px' }); c.style.setProperty('--cf', (role == 'board' ? clamp((g.H - 2 * g.ch) / 31, 9, 30) : clamp(Math.min((g.W - 2 * g.cw) / 19, (g.H - 2 * g.ch) / 17), 9, 24)) + 'px') }

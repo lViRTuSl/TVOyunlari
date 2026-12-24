@@ -23,4 +23,4 @@ try {
   await key('DPAD_CENTER'); await sleep(4000); shot('t10-devam'); await play(8000); ok(await step(ps[0]) > s2, 'oyun devam ediyor'); shot('t11-devam')
   await key('BACK'); await sleep(1000); shot('t12-geri-sorusu')
 } catch (e) { fail++; note('HATA  ' + e.stack.slice(0, 600)); shot('t99') }
-note(adb('shell', 'logcat', '-d').toString().split('\n').filter(l => /FATAL|AndroidRuntime|ANR in|chromium.*(Uncaught|Error)/.test(l)).slice(0, 25).join('\n')); process.exit(0)
+note('cihaz: ' + adb('devices').toString().trim().replace(/\s+/g, ' ')); note(adb('shell', 'logcat', '-d').toString().split('\n').filter(l => /FATAL|AndroidRuntime|lowmemory|has died|Fatal signal|Killing \d+|ANR in|chromium.*(Uncaught|Error)/.test(l)).slice(0, 25).join('\n')); process.exit(0)
