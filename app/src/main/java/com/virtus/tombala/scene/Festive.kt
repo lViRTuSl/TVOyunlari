@@ -38,10 +38,17 @@ abstract class ActorScene : DrawScene {
 
     override fun ballSpot(w: Float, h: Float) = StageGeo(w, h).let { it.spot to it.br }
 
+    override fun DrawScope.still(s: StageState, pens: Pens, theme: GameTheme) {
+        behind(1000L, size.width, size.height)
+        val (o, k) = origin(size.width, size.height)
+        placed(o, k) { actor(1000L, null, 0f, null) }
+        ballShow(s, pens, launch, 1f) { Offset.Zero }
+    }
+
     @Composable
     override fun Stage(s: StageState, modifier: Modifier) {
         val pens = LocalPens.current
-        val idle = rememberClock(Unit, s.alive, 30)
+        val idle = rememberClock(Unit, stepMs = 30)
         Box(modifier) {
             Spacer(Modifier.fillMaxSize().drawBehind {
                 // Süre buradan izlenmez: karakter saniyede 30 kare çizilir, zayıf cihazı yormaz

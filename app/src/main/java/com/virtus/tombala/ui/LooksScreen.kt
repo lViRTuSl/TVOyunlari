@@ -8,11 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import com.virtus.tombala.AppModel
@@ -46,7 +50,7 @@ fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, 
         @Composable fun Head(p: Pair<Area, String>) = Label(p.second, 42f, t.text, Modifier.place(p.first))
         Head(head("Konsept", 22f))
         val cr = row(CONCEPTS.size, 84f, 262f, w)
-        if (only != "themes" && only != "heats") CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { on -> ConceptSample(c, on) } }
+        if (only != "themes" && only != "heats") CONCEPTS.forEachIndexed { i, c -> Choice(cr[i], c.title, c.id == concept, if (c.id == concept) focus else null, { onConcept(c.id) }) { ConceptSample(c) } }
         Head(head("Tema renkleri", 362f))
         val rows = row(Themes.all.size, 424f, 206f, w)
         if (only != "concepts" && only != "heats") Themes.all.forEachIndexed { i, th -> Choice(rows[i], th.title, th.id == theme, null, { onTheme(th.id) }) { ThemeSample(th) } }
@@ -58,11 +62,11 @@ fun LooksView(theme: String, heat: String, concept: String, w: Float, h: Float, 
 }
 
 @Composable
-private fun Choice(a: Area, title: String, selected: Boolean, focus: FocusRequester?, onClick: () -> Unit, sample: @Composable (Boolean) -> Unit) {
+private fun Choice(a: Area, title: String, selected: Boolean, focus: FocusRequester?, onClick: () -> Unit, sample: @Composable () -> Unit) {
     val t = LocalTheme.current
-    Focusable(onClick, Modifier.place(a), radius = 28f, grow = 1.04f, requester = focus) { focused ->
+    Focusable(onClick, Modifier.place(a), radius = 28f, grow = 1.04f, requester = focus) {
         Box(Modifier.fillMaxSize().panel(t.panel, if (selected) t.accent else t.panelLine, 28f, if (selected) 7f else 2f)) {
-            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 60f))) { sample(focused) }
+            Box(Modifier.place(Area(0f, 0f, a.w, a.h - 60f))) { sample() }
             Label((if (selected) "✓ " else "") + title, 32f, if (selected) t.accent2 else t.text, Modifier.place(Area(0f, a.h - 54f, a.w, 48f)), align = TextAlign.Center)
         }
     }
@@ -98,15 +102,22 @@ private fun HeatSample(e: HeatEffect, w: Float, h: Float, i: Int) {
 }
 
 @Composable
-private fun ConceptSample(c: Concept, alive: Boolean) {
-    val th = Themes.byId(c.themeId)
-    androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides th) {
-        Spacer(Modifier.fillMaxSize().drawBehind {
-            val d = density; val p = 12 * d
-            drawRoundRect(Brush.verticalGradient(listOf(th.bgTop, th.bgBottom)), Offset(p, p), androidx.compose.ui.geometry.Size(size.width - 2 * p, size.height - p), CornerRadius(18 * d))
-        })
-        c.scene.Stage(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false, alive), Modifier.place(Area(70f, 16f, 430f, 182f)))
-    }
+private fun ConceptSample(c: Concept) {
+    val th = Themes.byId(c.themeId); val pens = LocalPens.current
+    Spacer(Modifier.fillMaxSize().drawWithCache {
+        val d = density; val p = 12 * d; val r = CornerRadius(18 * d)
+        val sky = Brush.verticalGradient(listOf(th.bgTop, th.bgBottom))
+        // Sahne bir kez resme çizilir; ekran odak gezerken yalnız resmi basar
+        val w = 430f * d; val h = minOf(182f * d, size.height - p)
+        val img = ImageBitmap(w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1))
+        CanvasDrawScope().draw(this, layoutDirection, Canvas(img), androidx.compose.ui.geometry.Size(w, h)) {
+            with(c.scene) { still(StageState(Mode.TOMBALA, 41, emptyList(), 80, c.scene.timing, { 99999L }, 0, false), pens, th) }
+        }
+        onDrawBehind {
+            drawRoundRect(sky, Offset(p, p), androidx.compose.ui.geometry.Size(size.width - 2 * p, size.height - p), r)
+            drawImage(img, Offset((size.width - w) / 2, 16 * d))
+        }
+    })
 }
 
 /** Yalnız deneme derlemesinde: tek bir görsel parçayı büyük gösterir. */
@@ -116,8 +127,9 @@ fun Demo(name: String) = androidx.compose.runtime.CompositionLocalProvider(Local
         Backdrop()
         val part = name.removePrefix("looks-").takeIf { name.startsWith("looks") }
         if (part != null) LooksView("neon", "flame", "standard", w, 1080f, rememberFocus(Unit), {}, {}, {}, {}, part)
-        CONCEPTS.firstOrNull { it.id == name }?.let { c ->
-            c.scene.Stage(StageState(Mode.TOMBALA, 41, listOf(5, 17, 90), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(300f, 200f, 1200f, 420f)))
+        CONCEPTS.firstOrNull { it.id == name.removePrefix("s-") }?.let { c ->
+            val k = if (name.startsWith("s-")) 430f / 1200f else 1f
+            c.scene.Stage(StageState(Mode.TOMBALA, 41, listOf(5, 17, 90), 80, c.scene.timing, { 99999L }, 0, false), Modifier.place(Area(300f, 200f, 1200f * k, 420f * k + (1 - k) * 50f)))
         }
         HEATS.indexOfFirst { it.id == name }.takeIf { it >= 0 }?.let { i -> Box(Modifier.place(Area(500f, 300f, 700f, 400f))) { HeatSample(HEATS[i], 700f, 400f, i) } }
     }

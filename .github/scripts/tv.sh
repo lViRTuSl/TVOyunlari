@@ -17,6 +17,7 @@ k DPAD_RIGHT DPAD_CENTER DPAD_CENTER DPAD_CENTER DPAD_CENTER DPAD_CENTER; s hiz;
 for i in $(seq 1 24); do sleep 7; s sure$i; done
 k DPAD_CENTER; sleep 3; s son1; k DPAD_CENTER; sleep 3; s son2
 k BACK; sleep 1; k BACK; sleep 2; s son3
+adb get-state >/dev/null 2>&1 || exit 0
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|percentile" | head -8 >> $O/tv/log.txt
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" >> $O/tv/log.txt
 adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -40 >> $O/tv/log.txt

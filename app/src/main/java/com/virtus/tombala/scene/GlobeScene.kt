@@ -92,6 +92,11 @@ object GlobeScene : DrawScene {
 
     override fun ballSpot(w: Float, h: Float) = StageGeo(w, h).let { it.spot to it.br }
 
+    override fun DrawScope.still(s: StageState, pens: Pens, theme: GameTheme) {
+        with(GlobePaint(size.width, size.height, theme)) { base(); globeBalls(s, BallPit(30), 26, theme); glass() }
+        ballShow(s, pens, 0f, 1f) { Offset.Zero }
+    }
+
     @Composable
     override fun Stage(s: StageState, modifier: Modifier) {
         val theme = LocalTheme.current; val pens = LocalPens.current
@@ -113,73 +118,10 @@ object GlobeScene : DrawScene {
             }
         }
         Box(modifier) {
-            // Gövde ve cam arkası
-            Spacer(Modifier.fillMaxSize().drawWithCache {
-                val g = StageGeo(size.width, size.height); val r = g.r; val c = g.c
-                val leg = Path().apply {
-                    moveTo(c.x - r * 0.62f, c.y + r * 1.52f); lineTo(c.x + r * 0.62f, c.y + r * 1.52f)
-                    lineTo(c.x + r * 0.40f, c.y + r * 0.84f); lineTo(c.x - r * 0.40f, c.y + r * 0.84f); close()
-                }
-                val metal = Brush.horizontalGradient(listOf(theme.gold.darker(0.45f), theme.gold.lighter(0.35f), theme.gold, theme.gold.darker(0.5f)), c.x - r * 0.7f, c.x + r * 0.7f)
-                val glass = Brush.radialGradient(0f to theme.accent2.copy(alpha = 0.10f), 0.75f to theme.accent2.copy(alpha = 0.14f), 1f to theme.accent2.copy(alpha = 0.42f), center = c, radius = r * 1.03f)
-                val halo = Brush.radialGradient(listOf(theme.accent2.copy(alpha = 0.35f), Color.Transparent), c, r * 1.5f)
-                onDrawBehind {
-                    drawCircle(halo, r * 1.5f, c)
-                    drawOval(Color.Black.copy(alpha = 0.35f), Offset(c.x - r * 0.95f, c.y + r * 1.47f), Size(r * 1.9f, r * 0.2f))
-                    drawPath(leg, metal)
-                    drawRoundRect(metal, Offset(c.x - r * 0.75f, c.y + r * 1.42f), Size(r * 1.5f, r * 0.16f), CornerRadius(r * 0.08f))
-                    drawCircle(Color.Black.copy(alpha = 0.25f), r * 1.03f, c)
-                    drawCircle(glass, r * 1.03f, c)
-                }
-            })
-            // Toplar ve dönen kafes
-            Spacer(Modifier.fillMaxSize().drawBehind {
-                tick.intValue
-                val g = StageGeo(size.width, size.height)
-                val t = s.time()
-                val sp = s.timing.spin.toFloat()
-                for (i in 0 until active) {
-                    val p = g.c + Offset(pit.x[i] * g.r, pit.y[i] * g.r); val br = pit.r * g.r
-                    val col = BALL_COLORS[pit.color[i]]
-                    drawCircle(col.darker(0.32f), br, p)
-                    drawCircle(col, br * 0.9f, p + Offset(-br * 0.05f, -br * 0.08f))
-                    drawCircle(Color.White.copy(alpha = 0.92f), br * 0.42f, p)
-                    drawCircle(Color.White.copy(alpha = 0.55f), br * 0.16f, p + Offset(-br * 0.42f, -br * 0.5f))
-                }
-                // Kafes: meridyenler döndükçe genişliği değişen elipsler
-                val rot = s.drawId * 1.3f + if (s.busy) ease(t / sp) * 2.6f * PI.toFloat() else 2.6f * PI.toFloat()
-                val wire = Stroke(g.r * 0.018f)
-                for (i in 0 until 4) {
-                    val k = cos(rot + i * PI.toFloat() / 4)
-                    val hw = g.r * kotlin.math.abs(k)
-                    drawOval(theme.gold.copy(alpha = 0.30f + 0.25f * kotlin.math.abs(sin(rot + i * PI.toFloat() / 4))), Offset(g.c.x - hw, g.c.y - g.r), Size(hw * 2, g.r * 2), style = wire)
-                }
-                // Kol
-                val a = rot * 1.5f
-                val hub = g.c + Offset(g.r * 1.13f, 0f); val grip = hub + Offset(cos(a), sin(a)) * (g.r * 0.24f)
-                drawLine(theme.gold.darker(0.25f), g.c + Offset(g.r, 0f), hub, g.r * 0.07f)
-                drawLine(theme.gold, hub, grip, g.r * 0.05f)
-                drawCircle(theme.gold.darker(0.2f), g.r * 0.06f, hub)
-                drawCircle(theme.accent, g.r * 0.075f, grip)
-            })
-            // Cam parlaması ve halka
-            Spacer(Modifier.fillMaxSize().drawWithCache {
-                val g = StageGeo(size.width, size.height); val r = g.r; val c = g.c
-                val ring = Brush.linearGradient(listOf(theme.gold.lighter(0.5f), theme.gold, theme.gold.darker(0.45f), theme.gold.lighter(0.2f)), Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r))
-                val shine = Path().apply {
-                    addOval(androidx.compose.ui.geometry.Rect(Offset(c.x - r * 0.72f, c.y - r * 0.86f), Size(r * 0.85f, r * 0.52f)))
-                }
-                val shineBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.02f)), c.y - r * 0.86f, c.y - r * 0.3f)
-                onDrawBehind {
-                    drawCircle(ring, r * 1.03f, c, style = Stroke(r * 0.055f))
-                    drawPath(shine, shineBrush)
-                    drawArc(Color.White.copy(alpha = 0.25f), 20f, 60f, false, Offset(c.x - r * 0.88f, c.y - r * 0.88f), Size(r * 1.76f, r * 1.76f), style = Stroke(r * 0.04f))
-                    drawRoundRect(ring, Offset(c.x - r * 0.16f, c.y - r * 1.17f), Size(r * 0.32f, r * 0.18f), CornerRadius(r * 0.06f))
-                    // Topun çıktığı oluk
-                    drawLine(theme.gold.darker(0.3f), Offset(c.x + r * 0.30f, c.y + r * 0.92f), g.out + Offset(0f, r * 0.16f), r * 0.34f, androidx.compose.ui.graphics.StrokeCap.Round)
-                    drawLine(Color(0xFF1B1130), Offset(c.x + r * 0.32f, c.y + r * 0.93f), g.out + Offset(0f, r * 0.16f), r * 0.24f, androidx.compose.ui.graphics.StrokeCap.Round)
-                }
-            })
+            // Gövde ve cam arkası, toplar ve kafes, cam parlaması: ilk ve sonuncusu değişmez, önbellekten çizilir
+            Spacer(Modifier.fillMaxSize().drawWithCache { val p = GlobePaint(size.width, size.height, theme); onDrawBehind { with(p) { base() } } })
+            Spacer(Modifier.fillMaxSize().drawBehind { tick.intValue; globeBalls(s, pit, active, theme) })
+            Spacer(Modifier.fillMaxSize().drawWithCache { val p = GlobePaint(size.width, size.height, theme); onDrawBehind { with(p) { glass() } } })
             Spacer(Modifier.fillMaxSize().drawBehind { ballShow(s, pens, 0f, StageGeo(size.width, size.height).r * 0.12f) { StageGeo(size.width, size.height).out } })
         }
     }
@@ -229,3 +171,68 @@ fun DrawScope.ballShow(s: StageState, pens: Pens, launch: Float, r0: Float, from
 }
 
 private fun lerp2(a: Offset, b: Offset, t: Float) = Offset(mix(a.x, b.x, t), mix(a.y, b.y, t))
+
+/** Kürenin değişmeyen parçaları. */
+private class GlobePaint(w: Float, h: Float, val theme: GameTheme) {
+    val g = StageGeo(w, h); val r = g.r; val c = g.c
+        val leg = Path().apply {
+        moveTo(c.x - r * 0.62f, c.y + r * 1.52f); lineTo(c.x + r * 0.62f, c.y + r * 1.52f)
+        lineTo(c.x + r * 0.40f, c.y + r * 0.84f); lineTo(c.x - r * 0.40f, c.y + r * 0.84f); close()
+    }
+    val metal = Brush.horizontalGradient(listOf(theme.gold.darker(0.45f), theme.gold.lighter(0.35f), theme.gold, theme.gold.darker(0.5f)), c.x - r * 0.7f, c.x + r * 0.7f)
+    val glass = Brush.radialGradient(0f to theme.accent2.copy(alpha = 0.10f), 0.75f to theme.accent2.copy(alpha = 0.14f), 1f to theme.accent2.copy(alpha = 0.42f), center = c, radius = r * 1.03f)
+    val halo = Brush.radialGradient(listOf(theme.accent2.copy(alpha = 0.35f), Color.Transparent), c, r * 1.5f)
+    val ring = Brush.linearGradient(listOf(theme.gold.lighter(0.5f), theme.gold, theme.gold.darker(0.45f), theme.gold.lighter(0.2f)), Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r))
+    val shine = Path().apply {
+        addOval(androidx.compose.ui.geometry.Rect(Offset(c.x - r * 0.72f, c.y - r * 0.86f), Size(r * 0.85f, r * 0.52f)))
+    }
+    val shineBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.02f)), c.y - r * 0.86f, c.y - r * 0.3f)
+
+    fun DrawScope.base() {
+        drawCircle(halo, r * 1.5f, c)
+        drawOval(Color.Black.copy(alpha = 0.35f), Offset(c.x - r * 0.95f, c.y + r * 1.47f), Size(r * 1.9f, r * 0.2f))
+        drawPath(leg, metal)
+        drawRoundRect(metal, Offset(c.x - r * 0.75f, c.y + r * 1.42f), Size(r * 1.5f, r * 0.16f), CornerRadius(r * 0.08f))
+        drawCircle(Color.Black.copy(alpha = 0.25f), r * 1.03f, c)
+        drawCircle(glass, r * 1.03f, c)
+    }
+
+    fun DrawScope.glass() {
+        drawCircle(ring, r * 1.03f, c, style = Stroke(r * 0.055f))
+        drawPath(shine, shineBrush)
+        drawArc(Color.White.copy(alpha = 0.25f), 20f, 60f, false, Offset(c.x - r * 0.88f, c.y - r * 0.88f), Size(r * 1.76f, r * 1.76f), style = Stroke(r * 0.04f))
+        drawRoundRect(ring, Offset(c.x - r * 0.16f, c.y - r * 1.17f), Size(r * 0.32f, r * 0.18f), CornerRadius(r * 0.06f))
+        // Topun çıktığı oluk
+        drawLine(theme.gold.darker(0.3f), Offset(c.x + r * 0.30f, c.y + r * 0.92f), g.out + Offset(0f, r * 0.16f), r * 0.34f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFF1B1130), Offset(c.x + r * 0.32f, c.y + r * 0.93f), g.out + Offset(0f, r * 0.16f), r * 0.24f, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.globeBalls(s: StageState, pit: BallPit, active: Int, theme: GameTheme) {
+    val g = StageGeo(size.width, size.height)
+    val t = s.time()
+    val sp = s.timing.spin.toFloat()
+    for (i in 0 until active) {
+        val p = g.c + Offset(pit.x[i] * g.r, pit.y[i] * g.r); val br = pit.r * g.r
+        val col = BALL_COLORS[pit.color[i]]
+        drawCircle(col.darker(0.32f), br, p)
+        drawCircle(col, br * 0.9f, p + Offset(-br * 0.05f, -br * 0.08f))
+        drawCircle(Color.White.copy(alpha = 0.92f), br * 0.42f, p)
+        drawCircle(Color.White.copy(alpha = 0.55f), br * 0.16f, p + Offset(-br * 0.42f, -br * 0.5f))
+    }
+    // Kafes: meridyenler döndükçe genişliği değişen elipsler
+    val rot = s.drawId * 1.3f + if (s.busy) ease(t / sp) * 2.6f * PI.toFloat() else 2.6f * PI.toFloat()
+    val wire = Stroke(g.r * 0.018f)
+    for (i in 0 until 4) {
+        val k = cos(rot + i * PI.toFloat() / 4)
+        val hw = g.r * kotlin.math.abs(k)
+        drawOval(theme.gold.copy(alpha = 0.30f + 0.25f * kotlin.math.abs(sin(rot + i * PI.toFloat() / 4))), Offset(g.c.x - hw, g.c.y - g.r), Size(hw * 2, g.r * 2), style = wire)
+    }
+    // Kol
+    val a = rot * 1.5f
+    val hub = g.c + Offset(g.r * 1.13f, 0f); val grip = hub + Offset(cos(a), sin(a)) * (g.r * 0.24f)
+    drawLine(theme.gold.darker(0.25f), g.c + Offset(g.r, 0f), hub, g.r * 0.07f)
+    drawLine(theme.gold, hub, grip, g.r * 0.05f)
+    drawCircle(theme.gold.darker(0.2f), g.r * 0.06f, hub)
+    drawCircle(theme.accent, g.r * 0.075f, grip)
+}

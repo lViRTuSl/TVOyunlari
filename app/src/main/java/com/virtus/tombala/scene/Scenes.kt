@@ -10,6 +10,8 @@ import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.ui.CardColors
 import com.virtus.tombala.ui.CardLook
 import com.virtus.tombala.ui.Area
+import com.virtus.tombala.ui.GameTheme
+import com.virtus.tombala.ui.Pens
 
 /**
  * Değiştirilebilir görsellik. Oyun motoru bunların hiçbirini bilmez; bir konsept (standart, Yılbaşı, doğum günü)
@@ -49,8 +51,6 @@ class StageState(
     val time: () -> Long,
     val drawId: Int,
     val busy: Boolean,
-    /** false: tek kare, süs animasyonu yok (örnek kutuları). */
-    val alive: Boolean = true,
 )
 
 /** Çekilişin yapıldığı sahne. */
@@ -59,6 +59,8 @@ interface DrawScene {
     /** Sahne alanı içinde, kartlara uçacak topun merkezi ve yarıçapı. */
     fun ballSpot(w: Float, h: Float): Pair<Offset, Float>
     @Composable fun Stage(s: StageState, modifier: Modifier)
+    /** Sahnenin duran tek karesi; seçim ekranındaki örnek için. */
+    fun DrawScope.still(s: StageState, pens: Pens, theme: GameTheme)
 }
 
 data class PartyEvent(val id: Int, val goal: Goal, val place: Int, val winners: List<CardLook>, val slots: List<Area>)
