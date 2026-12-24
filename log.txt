@@ -1,0 +1,10 @@
+[   495s] model hazır
+[   587s] kadin1 6.7 sn, 92 sn sürdü
+[   676s] kadin2 6.4 sn, 88 sn sürdü
+[   749s] erkek1 6.5 sn, 73 sn sürdü
+[   833s] erkek2 7.4 sn, 83 sn sürdü
+[   963s] noel1 11.2 sn, 130 sn sürdü
+[  1044s] noel2 7.2 sn, 81 sn sürdü
+[  1130s] noel3 7.7 sn, 86 sn sürdü
+[  1154s] kulak hazır
+[  1242s] bitti
