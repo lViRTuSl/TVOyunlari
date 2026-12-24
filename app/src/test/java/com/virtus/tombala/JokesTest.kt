@@ -38,4 +38,14 @@ class JokesTest {
         for (m in listOf(Moment.ONE, Moment.NEAR, Moment.ALONE, Moment.LAST, Moment.MISS)) assertTrue("$m", (seen[m] ?: 0) > 10)
         println(seen.mapValues { it.value / 240f })
     }
+
+    @Test fun everyLineIsRecordedInBothVoices() {
+        val root = listOf("src/main/assets/ses", "app/src/main/assets/ses").map(::File).first { it.exists() }
+        val stage = listOf("cinko1", "cinko2", "tam1", "tam2", "tam3", "yap1", "yap2", "yap3", "tebrik") + (1..90).map { "s$it" }
+        val lines = Jokes(file, rnd).all.map { it.id }
+        for (x in stage + lines) {
+            assertTrue("noel/$x", File(root, "noel/$x.ogg").length() > 2000)
+            if (!x.startsWith("noel_")) assertTrue("normal/$x", File(root, "normal/$x.ogg").length() > 2000)
+        }
+    }
 }
