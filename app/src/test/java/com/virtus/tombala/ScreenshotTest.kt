@@ -72,6 +72,15 @@ class ScreenshotTest {
     @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", w, h, rememberFocus(), {}, {}, {}) }
     @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", w, h, rememberFocus(), {}, {}, {}) }
     @Test fun rosterCandy() = shot("kadro_seker", 0, Themes.CANDY) { w, h -> RosterView(roster(5), w, h, true, FocusRequester(), {}, {}, {}, {}) }
+    @Test fun bingo20() = game(20, 14, 2800, "bingo20", mode = Mode.BINGO)
+    @Test fun bingo8() = game(8, 14, 3300, "bingo8", mode = Mode.BINGO, heat = ElectricHeat)
+    @Test fun bingo4() = game(4, 18, 2200, "bingo4", mode = Mode.BINGO)
+    @Test fun stats() = shot("istatistik") { w, h ->
+        val r = Random(4); val n = names.filter { it.isNotEmpty() }.take(11); var s = emptyList<Stat>()
+        repeat(14) { var g = Game.start(Rules(), CardFactory.create(Mode.TOMBALA, 11, r), r); while (!g.finished) g = g.draw().first; s = Stats.add(s, n, g) }
+        StatsView(s, w, h, true, rememberFocus(), {}, {})
+    }
+    @Test fun rosterBingo() = shot("kadro_bingo") { w, h -> RosterView(roster(9, mode = Mode.BINGO), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")

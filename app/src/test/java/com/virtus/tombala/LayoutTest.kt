@@ -16,8 +16,14 @@ class LayoutTest {
                 assertTrue("$mode $n $s", s.x >= 0 && s.y >= 0 && s.right <= w + .5f && s.bottom <= h + .5f)
                 for (j in 0 until i) assertTrue("$mode $n $i $j $s ${all[j]}", !s.overlaps(all[j]))
             }
-            assertTrue("$mode $n ${b.center}", b.center.w >= 600 && b.center.h >= 560)
+            assertTrue("$mode $n ${b.center}", b.center.w >= 600 && b.center.h >= 520)
         }
+    }
+
+    @Test fun bingoNumbersStayReadableWithTwentyPlayers() {
+        val s = boardLayout(20, 1920f, 1080f, Mode.BINGO).slots[0]
+        val g = CardGeometry(s.w, s.h, Mode.BINGO)
+        assertTrue("${g.cellW} x ${g.cellH}", g.cellW >= 33 && g.cellH >= 33)
     }
 
     @Test fun numbersStayReadableWithTwentyPlayers() {

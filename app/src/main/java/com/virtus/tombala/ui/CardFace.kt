@@ -38,6 +38,7 @@ fun CardFace(look: CardLook, modifier: Modifier) {
         val lineCells = full.flatMap { look.card.lines[it] }.toSet()
         onDrawBehind {
             round(outer, g.radius, head)
+            if (g.letters > 0) for (i in 0 until 5) pens.bold.draw(this, "BINGO"[i].toString(), g.cell(i).cx, g.header + g.letters * 0.46f, g.letters * 1.05f, col.headerInk)
             round(g.grid, g.radius * 0.6f, col.panel)
             val cellR = minOf(g.cellW, g.cellH) * 0.16f
             val big = look.card.mode == Mode.BINGO

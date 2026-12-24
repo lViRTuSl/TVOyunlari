@@ -76,7 +76,7 @@ fun DrawScope.roundLine(b: Area, r: Float, color: Color, width: Float) =
 fun Area.inset(d: Float) = Area(x + d, y + d, w - 2 * d, h - 2 * d)
 
 /** Büyük, parlak tombala topu. [spin] radyan: sayı yüzü topla birlikte döner. */
-fun DrawScope.bigBall(pen: Pen, number: Int?, c: Offset, r: Float, color: Color, spin: Float = 0f) {
+fun DrawScope.bigBall(pen: Pen, number: Int?, c: Offset, r: Float, color: Color, spin: Float = 0f, letter: String? = null) {
     drawCircle(Color.Black.copy(alpha = 0.28f), r * 1.02f, c + Offset(r * 0.06f, r * 0.12f))
     drawCircle(
         Brush.radialGradient(
@@ -91,7 +91,8 @@ fun DrawScope.bigBall(pen: Pen, number: Int?, c: Offset, r: Float, color: Color,
         drawOval(color.darker(0.25f), Offset(c.x - face * k, c.y - face), Size(face * 2 * k, face * 2), style = Stroke(r * 0.05f))
         if (k > 0.35f) drawContext.transform.let {
             it.scale(k, 1f, c)
-            pen.draw(this, number.toString(), c.x, c.y, r * 0.86f, PAPER_INK)
+            if (letter == null) pen.draw(this, number.toString(), c.x, c.y, r * 0.86f, PAPER_INK)
+            else { pen.draw(this, letter, c.x, c.y - r * 0.32f, r * 0.38f, color.darker(0.3f)); pen.draw(this, number.toString(), c.x, c.y + r * 0.14f, r * 0.72f, PAPER_INK) }
             it.scale(1f / k, 1f, c)
         }
     }
@@ -107,26 +108,4 @@ fun DrawScope.smallBall(pen: Pen, number: Int?, c: Offset, r: Float, color: Colo
         pen.draw(this, number.toString(), c.x, c.y, r * 0.92f, PAPER_INK, r * 1.2f)
     } else drawCircle(Color.White.copy(alpha = 0.9f), r * 0.42f, c)
     drawCircle(Color.White.copy(alpha = 0.6f), r * 0.16f, c + Offset(-r * 0.45f, -r * 0.55f))
-}
-
-fun ease(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-fun outBack(t: Float): Float { val x = t.coerceIn(0f, 1f) - 1; return 1 + 2.4f * x * x * x + 1.4f * x * x }
-fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
-
-private val starPath = androidx.compose.ui.graphics.Path().apply {
-    for (i in 0 until 10) {
-        val a = Math.PI * i / 5 - Math.PI / 2; val r = if (i % 2 == 0) 1.0 else 0.45
-        val x = (Math.cos(a) * r).toFloat(); val y = (Math.sin(a) * r).toFloat()
-        if (i == 0) moveTo(x, y) else lineTo(x, y)
-    }
-    close()
-}
-
-fun DrawScope.star(c: Offset, r: Float, color: Color, angle: Float = 0f) {
-    drawContext.canvas.save()
-    drawContext.transform.translate(c.x, c.y)
-    if (angle != 0f) drawContext.transform.rotate(angle, Offset.Zero)
-    drawContext.transform.scale(r, r, Offset.Zero)
-    drawPath(starPath, color)
-    drawContext.canvas.restore()
 }

@@ -137,16 +137,20 @@ fun GameView(
             val level = g.distance(i)?.let { if (it == 1) 2 else if (it == 2) 1 else 0 } ?: 0
             HotCard(look, s, level, heat, i)
         }
-        // Orta alan
-        val c = board.center
+        // Orta alan. Çok geniş orta alanda (bingo) sahne solda, tablo ve tuşlar sağda durur.
+        val full = board.center
+        val split = full.w / full.h > 2.4f
+        val c = if (split) Area(full.x + full.w * 0.5f, full.y, full.w * 0.5f, full.h) else full
         val wide = c.w / c.h > 1.2f
         val stripH = if (c.h > 900) 108f else 86f
-        val gridCols = if (g.mode == Mode.BINGO) 15 else if (wide) 15 else 10
+        val gridCols = if (split) 15 else if (g.mode == Mode.BINGO) (if (wide) 15 else 10).let { if (g.mode.max % it == 0) it else 15 } else if (wide) 15 else 10
         val gridRows = g.mode.max / gridCols
-        val cell = minOf((c.w - 40) / gridCols, if (wide) 36f else 40f, 66f)
+        val cell = minOf((c.w - 40) / gridCols, if (split) 58f else if (wide) 36f else 40f, 66f)
         val gridH = gridRows * cell
         val ctlH = 84f
-        val stage = Area(c.x + 6, c.y + stripH + 6, c.w - 12, c.h - stripH - gridH - ctlH - 26)
+        val rest = c.h - stripH - gridH - ctlH - 26
+        val stage = if (split) Area(full.x, full.y, full.w * 0.5f, full.h) else Area(c.x + 6, c.y + stripH + 6, c.w - 12, rest)
+        val gridY = if (split) c.y + stripH + 6 + rest / 2 else stage.bottom + 6
         AwardStrip(roster, g, Modifier.place(Area(c.x + 6, c.y, c.w - 12, stripH)))
         val history = remember(g, anim) {
             val cur = anim?.number
@@ -156,7 +160,7 @@ fun GameView(
             StageState(g.mode, anim?.number ?: g.last, history, g.order.size - g.drawnCount, anim?.timing ?: concept.scene.timing, { clock.longValue }, anim?.id ?: 0, busy),
             Modifier.place(stage),
         )
-        NumberBoard(g, gridCols, Modifier.place(Area(c.x + 6, stage.bottom + 6, c.w - 12, gridH)))
+        NumberBoard(g, gridCols, Modifier.place(Area(c.x + 6, gridY, c.w - 12, gridH)))
         Box(Modifier.place(Area(c.x, c.bottom - ctlH, c.w, ctlH)), Alignment.Center) { controls() }
         // Topun kartlara uçuşu ve göze konuşu
         if (anim != null) FlyLayer(roster, anim, clock, concept, stage, board, g.mode)
@@ -265,11 +269,13 @@ private fun NumberBoard(g: Game, cols: Int, modifier: Modifier) {
     Spacer(modifier.drawBehind {
         val rows = g.mode.max / cols
         val ch = size.height / rows; val cw = minOf(size.width / cols, ch * 1.75f); val x0 = (size.width - cw * cols) / 2
+        val letters = g.mode == Mode.BINGO && cols == 15
         for (n in 1..g.mode.max) {
             val a = Area(x0 + (n - 1) % cols * cw, (n - 1) / cols * ch, cw, ch).inset(ch * 0.05f)
             val on = n in g.drawn
             val col = ballColor(n, g.mode.max)
             round(a, ch * 0.24f, if (on) col else t.panel)
+            if (letters && n % 15 == 1 && x0 > ch * 0.8f) pens.bold.draw(this, "BINGO"[n / 15].toString(), x0 - ch * 0.5f, a.cy, ch * 0.8f, col)
             if (n == g.last) roundLine(a, ch * 0.24f, Color.White, ch * 0.10f)
             pens.narrow.draw(this, n.toString(), a.cx, a.cy, ch * 0.66f, if (on) PAPER_INK else t.textDim.copy(alpha = 0.55f))
         }

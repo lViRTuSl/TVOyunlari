@@ -2,7 +2,6 @@ package com.virtus.tombala.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /** Bir görünüm teması. Oyuncu kart renkleri temadan bağımsızdır, böylece kimin kartı olduğu hiç değişmez. */
@@ -85,8 +84,6 @@ val PLAYER_COLORS = listOf(
     0xFF7CF5C4, 0xFF8D1B3D, 0xFFC09A3E, 0xFF455A64, 0xFFF4F1EA,
 ).map { Color(it) }
 
-fun Color.darker(f: Float) = lerp(this, Color.Black, f)
-fun Color.lighter(f: Float) = lerp(this, Color.White, f)
 fun contrast(a: Color, b: Color): Float {
     val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f
     return if (x > y) x / y else y / x
@@ -110,4 +107,6 @@ val CARD_COLORS = PLAYER_COLORS.map { CardColors(it) }
 val BALL_COLORS = listOf(
     0xFFFF5252, 0xFFFF9800, 0xFFFFD600, 0xFF4CD964, 0xFF1DD3C5, 0xFF3D9BFF, 0xFF7C5CFF, 0xFFE554E0, 0xFFFF5C9E,
 ).map { Color(it) }
-fun ballColor(n: Int, max: Int) = BALL_COLORS[((n - 1) * 9 / max).coerceIn(0, 8)]
+/** Tombalada onluğa, 75'lik bingoda harfe göre. */
+fun ballColor(n: Int, max: Int) = if (max == 75) BALL_COLORS[(n - 1) / 15 * 2] else BALL_COLORS[((n - 1) * 9 / max).coerceIn(0, 8)]
+fun ballLetter(n: Int, max: Int) = if (max == 75) "BINGO"[(n - 1) / 15].toString() else null

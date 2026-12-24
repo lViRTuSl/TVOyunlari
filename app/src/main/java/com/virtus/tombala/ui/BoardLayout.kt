@@ -18,11 +18,18 @@ data class Board(val slots: List<Area>, val center: Area)
 /** Kartları ekranın çevresine dizer, ortayı çekilişe bırakır. Oyuncu azaldıkça kartlar büyür. */
 fun boardLayout(n: Int, w: Float, h: Float, mode: Mode): Board {
     val gap = 8f
+    if (mode == Mode.BINGO && n > 6) {
+        // Bingo kartı dikine: üstte ve altta iki sıra, ortada geniş alan
+        val top = (n + 1) / 2
+        val ch = h * 0.24f; val cw = min(ch * 0.98f, (w - gap) / top - gap)
+        fun line(y: Float, count: Int) = List(count) { Area((w - count * (cw + gap) + gap) / 2 + it * (cw + gap), y, cw, ch) }
+        return Board(line(gap, top) + line(h - gap - ch, n - top), Area(gap, ch + 2 * gap, w - 2 * gap, h - 2 * ch - 4 * gap))
+    }
     if (n <= 12) {
         // İki yan sütun
         val rows = maxOf(1, ceil(n / 2f).toInt())
         val rowH = (h - gap) / rows
-        val aspect = if (mode == Mode.TOMBALA) 2.75f else 1.45f
+        val aspect = if (mode == Mode.TOMBALA) 2.75f else 0.98f
         val maxW = w * (if (rows <= 2) 0.325f else 0.31f)
         val cw = min(maxW, maxOf((rowH - gap) * aspect, if (mode == Mode.TOMBALA) w * 0.262f else w * 0.13f))
         val ch = min(rowH - gap, cw / (if (mode == Mode.TOMBALA) 1.6f else 0.95f))
@@ -56,9 +63,11 @@ fun boardLayout(n: Int, w: Float, h: Float, mode: Mode): Board {
 /** Bir kartın iç ölçüleri. */
 class CardGeometry(val w: Float, val h: Float, val mode: Mode) {
     val pad = min(w, h) * 0.028f
-    val header = h * (if (mode == Mode.TOMBALA) 0.21f else 0.17f)
+    val header = h * (if (mode == Mode.TOMBALA) 0.21f else 0.155f)
+    /** Bingoda sütun harflerinin şeridi. */
+    val letters = if (mode == Mode.BINGO) h * 0.095f else 0f
     val radius = min(w, h) * 0.09f
-    val grid = Area(pad, header, w - 2 * pad, h - header - pad)
+    val grid = Area(pad, header + letters, w - 2 * pad, h - header - letters - pad)
     val gap = grid.w * 0.006f
     val cellW = (grid.w - gap * (mode.cols + 1)) / mode.cols
     val cellH = (grid.h - gap * (mode.rows + 1)) / mode.rows

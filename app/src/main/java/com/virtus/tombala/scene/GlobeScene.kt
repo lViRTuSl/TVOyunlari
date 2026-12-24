@@ -201,7 +201,7 @@ object GlobeScene : DrawScene {
                     val pos = i - (1 - slide)
                     if (i == 0 && slide < 1f) {
                         val p = Offset(mix(g.spot.x, x0, slide), mix(g.spot.y, g.hist, slide))
-                        bigBall(pens.bold, n, p, mix(g.br, g.hr, slide), ballColor(n, s.mode.max))
+                        bigBall(pens.bold, n, p, mix(g.br, g.hr, slide), ballColor(n, s.mode.max), 0f, ballLetter(n, s.mode.max))
                     } else {
                         val a = if (pos > 4f) (5 - pos).coerceIn(0f, 1f) else 1f
                         if (a > 0.02f) smallBall(pens.narrow, n, Offset(x0 + step * pos, g.hist), g.hr * (0.6f + 0.4f * a), ballColor(n, s.mode.max))
@@ -215,7 +215,7 @@ object GlobeScene : DrawScene {
                     val p = lerp2(lerp2(g.out, mid, e), lerp2(mid, g.spot, e), e)
                     val rr = mix(g.r * 0.12f, g.br, outBack(u))
                     if (u >= 1f || e > 0.6f) drawCircle(ballColor(n, s.mode.max).copy(alpha = 0.18f), rr * 1.18f, p)
-                    bigBall(pens.bold, n, p, rr, ballColor(n, s.mode.max), (1 - e) * 4 * PI.toFloat())
+                    bigBall(pens.bold, n, p, rr, ballColor(n, s.mode.max), (1 - e) * 4 * PI.toFloat(), ballLetter(n, s.mode.max))
                 }
             })
         }

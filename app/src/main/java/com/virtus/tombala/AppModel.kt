@@ -52,6 +52,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var running by mutableStateOf(false); private set
     var party by mutableStateOf<PartyEvent?>(null); private set
     var results by mutableStateOf(false); private set
+    var stats by mutableStateOf(store.stats()); private set
     var concept by mutableStateOf(STANDARD); private set
 
     /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
@@ -89,6 +90,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(id: Int, name: String) = editRoster(roster.rename(id, name))
     fun removePlayer(id: Int) = editRoster(roster.remove(id))
+    /** Tombala ve 75'lik bingo arasında geçer; kişiler kalır, kartlar yenilenir. */
+    fun switchMode() = editRoster(roster.redeal(random, if (roster.mode == Mode.TOMBALA) Mode.BINGO else Mode.TOMBALA))
+    fun resetStats() { stats = emptyList(); store.save(stats) }
     fun clearRoster() = editRoster(roster.clear())
 
     private fun editRoster(r: Roster) { roster = r; store.save(r) }
@@ -191,6 +195,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         game = next
         store.save(next)
         busy = false
+        if (next.finished) { stats = Stats.add(stats, roster.players.indices.map { roster.label(it) }, next); store.save(stats) }
         if (res.hits.isNotEmpty()) sound?.play(Fx.LAND)
         if (heating && settings.heat != "off") sound?.play(Fx.HEAT)
         if (res.awards.isNotEmpty()) delay(500)
@@ -233,6 +238,12 @@ class Store(context: Context) {
     )
     fun save(s: Settings) = p.edit().putInt("interval", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
         .putString("heat", s.heat).putBoolean("effects", s.effects).putBoolean("voice", s.voice).apply()
+
+    fun stats(): List<Stat> = runCatching {
+        val a = JSONArray(p.getString("stats", "[]"))
+        List(a.length()) { i -> a.getJSONArray(i).let { Stat(it.getString(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4), it.getInt(5), it.getInt(6)) } }
+    }.getOrDefault(emptyList())
+    @JvmName("saveStats") fun save(s: List<Stat>) = p.edit().putString("stats", JSONArray(s.map { JSONArray(listOf(it.name, it.games, it.first, it.second, it.third, it.cinko1, it.cinko2)) }).toString()).apply()
 
     fun save(r: Roster) = p.edit().putString("roster", encode(r)).apply()
 

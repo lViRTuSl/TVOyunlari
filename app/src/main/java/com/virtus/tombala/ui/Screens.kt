@@ -34,6 +34,7 @@ import com.virtus.tombala.AppModel
 import com.virtus.tombala.Screen
 import com.virtus.tombala.Settings
 import com.virtus.tombala.engine.MAX_PLAYERS
+import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.engine.Roster
 import kotlin.math.sin
 
@@ -61,6 +62,8 @@ fun rememberFocus(vararg keys: Any?): FocusRequester {
 private fun Home(m: AppModel, w: Float, h: Float) {
     var settings by remember { mutableStateOf(false) }
     var looks by remember { mutableStateOf(false) }
+    var stats by remember { mutableStateOf(false) }
+    if (stats) { StatsScreen(m, w, h) { stats = false }; return }
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
     val first = rememberFocus(settings)
@@ -70,7 +73,7 @@ private fun Home(m: AppModel, w: Float, h: Float) {
         Logo("TOMBALA", clock, Modifier.size(1500.dp, 330.dp))
         Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)
         Spacer(Modifier.height(60.dp))
-        val b = Modifier.width(620.dp)
+        val b = Modifier.width(942.dp)
         if (m.canResume) {
             TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
@@ -78,6 +81,7 @@ private fun Home(m: AppModel, w: Float, h: Float) {
         TvButton("Yeni oyun", m::openRoster, b, primary = !m.canResume, active = !settings, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
             TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
             TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings, height = 96.dp, size = 42f)
         }
@@ -153,7 +157,7 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
     val roster = m.roster
     RosterView(roster, w, h, active = editing == null && menu == null, addFocus = addFocus,
         onAdd = { m.addPlayer()?.let { editing = it to true } },
-        onTile = { menu = it }, onStart = m::startGame, onClear = m::clearRoster)
+        onTile = { menu = it }, onStart = m::startGame, onClear = m::clearRoster, onMode = m::switchMode)
     menu?.let { id ->
         val i = roster.players.indexOfFirst { it.id == id }
         if (i < 0) menu = null else {
@@ -184,7 +188,7 @@ private fun RosterScreen(m: AppModel, w: Float, h: Float) {
 @Composable
 fun RosterView(
     roster: Roster, w: Float, h: Float, active: Boolean, addFocus: FocusRequester?,
-    onAdd: () -> Unit, onTile: (Int) -> Unit, onStart: () -> Unit, onClear: () -> Unit,
+    onAdd: () -> Unit, onTile: (Int) -> Unit, onStart: () -> Unit, onClear: () -> Unit, onMode: () -> Unit = {},
 ) {
     val t = LocalTheme.current
     Backdrop()
@@ -193,13 +197,14 @@ fun RosterView(
     val cols = if (tiles <= 6) 3 else if (tiles <= 12) 4 else 5
     val rows = maxOf(if (cols == 3) 2 else if (cols == 4) 3 else 4, (tiles + cols - 1) / cols)
     val top = 130f; val bottom = 136f; val side = 50f; val gap = 24f
-    val cw = minOf((w - 2 * side - (cols - 1) * gap) / cols, ((h - top - bottom - (rows - 1) * gap) / rows) * 2.1f)
+    val cw = minOf((w - 2 * side - (cols - 1) * gap) / cols, ((h - top - bottom - (rows - 1) * gap) / rows) * (if (roster.mode == Mode.BINGO) 1.35f else 2.1f))
     val ch = (h - top - bottom - (rows - 1) * gap) / rows
     val x0 = if (n == 0) (w - cw) / 2 else (w - cols * cw - (cols - 1) * gap) / 2
     fun slot(i: Int) = Area(x0 + (i % cols) * (cw + gap), top + (i / cols) * (ch + gap), cw, ch)
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(top.dp).padding(horizontal = side.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Label("Oyuncular", 60f, t.text)
+            TvButton(if (roster.mode == Mode.TOMBALA) "Oyun: Tombala, 90 sayı" else "Oyun: Bingo, 75 sayı", onMode, Modifier.width(560.dp), active = active, height = 80.dp, size = 36f)
             Label("$n / $MAX_PLAYERS", 52f, t.accent2)
         }
         roster.players.forEachIndexed { i, p ->
