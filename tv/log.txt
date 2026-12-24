@@ -1,0 +1,11 @@
+   surum: versionName=0.9.0 once
+19:24:52 soru cekilen= 
+19:25:05 izin cekilen= 
+   [izin] text="Tombala TV" text="For your security, your TV currently isn’t allowed to install unknown apps from this source. You can change this in Settings." text="Settings" text="Cancel" 
+19:25:16 izin_verildi cekilen= 
+   [izin_verildi] text="Tombala TV" text="Do you want to update this app?" text="Update" text="Cancel" 
+19:25:34 kuruldu cekilen= 
+   [kuruldu] text="com.virtus.tombala" text="App installed." text="DONE" text="OPEN" 
+   surum: versionName=1.5.0 son
+19:25:48 yeni_surum cekilen= 
+19:26:02 ayarlar cekilen= 
