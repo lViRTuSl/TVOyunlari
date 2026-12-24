@@ -5,11 +5,13 @@ API=$1 T=$2 ABI=$3 RAM=$4 GPU=$5 PRO=$6; shift 7
 O=/tmp/o; mkdir -p $O; S=${ANDROID_HOME:-/usr/local/lib/android/sdk}; export PATH=$S/platform-tools:$S/emulator:$S/cmdline-tools/latest/bin:$PATH
 I="system-images;android-$API;$T;$ABI"
 yes | sdkmanager --install platform-tools emulator "$I" >/tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
+export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME
 echo no | avdmanager create avd -f -n a -k "$I" -d "$PRO" >/tmp/avd.txt 2>&1 || cat /tmp/avd.txt
-C=$HOME/.android/avd/a.avd/config.ini; [ -f $C ] || C=$(find $HOME -name config.ini -path '*a.avd*' 2>/dev/null | head -1)
+C=/tmp/avd/a.avd/config.ini
 sed -i '/hw.ramSize\|vm.heapSize\|disk.dataPartition.size\|hw.keyboard=/d' $C; printf 'hw.ramSize=%s\ndisk.dataPartition.size=2048M\nhw.keyboard=yes\n' $RAM >> $C
 sudo sysctl -qw kernel.core_pattern=/tmp/core.%e.%p; sudo apt-get install -y -qq gdb >/dev/null 2>&1; ulimit -c unlimited
 { $S/emulator/emulator -avd a -port 5554 -no-window -gpu $GPU -no-snapshot -noaudio -no-boot-anim -no-metrics -memory $RAM -cores ${CORES:-4}; echo "CIKIS $? $(date +%T)"; } > $O/emu.txt 2>&1 &
+sleep 5; grep -q "^CIKIS" $O/emu.txt && { echo "SONUC açılmadı" >> $O/emu.txt; exit 0; }
 timeout 280 adb wait-for-device; for i in $(seq 1 140); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 8
 { echo "Android $(adb shell getprop ro.build.version.release | tr -d '\r') api $API ram $RAM gpu $GPU"; adb shell cat /proc/meminfo | head -3; adb shell getprop ro.config.low_ram; adb shell getprop dalvik.vm.heapgrowthlimit; adb shell dumpsys webviewupdate 2>/dev/null | grep -i current; adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName; } > $O/cihaz.txt 2>&1
 adb logcat -v time > $O/logcat.txt 2>/dev/null &
