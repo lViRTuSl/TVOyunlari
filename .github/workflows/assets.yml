@@ -1,0 +1,29 @@
+name: assets
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/assets.yml']
+permissions:
+  contents: write
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q fonttools
+          B=https://raw.githubusercontent.com/google/fonts/main/ofl/fredoka
+          curl -fsSL "$B/Fredoka%5Bwdth%2Cwght%5D.ttf" -o /tmp/f.ttf
+          mkdir -p app/src/main/res/font licenses
+          curl -fsSL "$B/OFL.txt" -o licenses/Fredoka-OFL.txt
+          fonttools varLib.instancer /tmp/f.ttf wght=700 wdth=100 -o app/src/main/res/font/fredoka_bold.ttf
+          fonttools varLib.instancer /tmp/f.ttf wght=500 wdth=100 -o app/src/main/res/font/fredoka_medium.ttf
+          fonttools varLib.instancer /tmp/f.ttf wght=700 wdth=82 -o app/src/main/res/font/fredoka_narrow.ttf
+          python - <<'P'
+          from fontTools.ttLib import TTFont
+          f=TTFont('app/src/main/res/font/fredoka_bold.ttf'); c=f.getBestCmap()
+          print('missing', [x for x in 'ĞÜŞİÖÇğüşıöçI0123456789₺' if ord(x) not in c])
+          P
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "Yazı tipleri (Fredoka, OFL)"; git pull -q --rebase; git push
