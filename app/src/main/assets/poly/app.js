@@ -329,9 +329,11 @@ function tile(g, st, o, s, i) {
 /** Televizyon sade başlar; akıcıysa süslemeler açılır, yavaşlarsa geri kapanır. Ayarlar'da "Tam" seçilirse karışılmaz. */
 let measured = false
 const lite = on => document.documentElement.classList.toggle('lite', on || !prefs.fancy)
+/** Eski tarayıcı ya da az bellekli cihaz: süslemeler baştan kapalı. */
+const weak = !!window.eski || !!(N && N.weak && N.weak()); if (weak) lite(true)
 const frames = ms => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < ms) requestAnimationFrame(f); else r(n * 1000 / (performance.now() - t)) }; requestAnimationFrame(f) })
 async function measure() {
-  if (measured || prefs.full || !prefs.fancy) return; measured = true
+  if (measured || prefs.full || !prefs.fancy) return; measured = true; if (weak) return lite(true)
   if (TV) { lite(true); await sleep(5000); if (await frames(1500) < 25) return; lite(false) }
   await sleep(3000); if (!document.hidden && await frames(2000) < 14) lite(true)
 }
@@ -340,7 +342,7 @@ function drawBoard() {
   if (k != geoKey) { geoKey = k; el.style.width = g.W + 'px'; el.style.height = g.H + 'px'; el.style.setProperty('--u', g.u + 'px'); el.style.setProperty('--fs', g.fs + 'px'); el.style.setProperty('--ts', wide() ? .74 : .86); const c = $('ctr'), m = g.gap * 1.5; Object.assign(c.style, { left: g.cw + m + 'px', top: g.ch + m + 'px', width: g.W - 2 * g.cw - 2 * m + 'px', height: g.H - 2 * g.ch - 2 * m + 'px' }); c.style.setProperty('--cf', (role == 'board' ? clamp((g.H - 2 * g.ch) / 31, 9, 30) : clamp(Math.min((g.W - 2 * g.cw) / 19, (g.H - 2 * g.ch) / 17), 9, 24)) + 'px') }
   const st = V.g, o = st ? st.owner : null
   const box = $('sqs'); if (box.children.length != 40) { box.innerHTML = SQ.map((_, i) => `<div data-a="sq" data-id="${i}" id="q${i}"></div>`).join(''); sqMemo = [] }
-  SQ.forEach((s, i) => { const [style, cls, html] = tile(g, st, o, s, i), k = style + cls + html; if (sqMemo[i] === k) return; sqMemo[i] = k; const e = $('q' + i); e.style.cssText = style; e.className = 'sq ' + cls; e.innerHTML = html })
+  SQ.forEach((s, i) => { const [style, cls, html] = tile(g, st, o, s, i), k = style + cls + html; if (sqMemo[i] === k) return; sqMemo[i] = k; const e = $('q' + i); e.setAttribute('style', style); e.className = 'sq ' + cls; e.innerHTML = html })
   markHot(); drawTok(); drawCtr(); drawMoney()
 }
 /** Piyonlar yer adını kapatmasın diye karenin iç kenarında durur; kalabalıkta ortaya doğru dizilir. */

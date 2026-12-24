@@ -1,5 +1,6 @@
 package com.virtus.tombala.scene
 
+import com.virtus.tombala.Weak
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -44,15 +45,18 @@ object FlameHeat : HeatEffect {
     private val path = Path()
     private const val LOOP = 1200f
     private const val FRAMES = 18
+    /** Zayıf cihazda kare sayısı yarıya, kare alanı en çok dörtte bire iner; 18 tam kare 40 MB tutabiliyordu. */
+    private val step get() = if (Weak.on) 2 else 1
     private const val PAD = 44f
     private var key = Triple(0f, 0f, 0f)
     private val frames = arrayOfNulls<ImageBitmap>(FRAMES)
+    fun trim() = frames.fill(null)
 
     /** Alev kareleri kart ölçüsüne göre bir kez hazırlanır; bütün kartlar aynı kareleri farklı anlardan oynatır. */
     private fun DrawScope.flame(w: Float, h: Float, ms: Long) {
-        val k = minOf(1f, 900f / w)
+        val k = minOf(1f, (if (Weak.on) 420f else 900f) / w)
         if (key != Triple(w, h, k)) { key = Triple(w, h, k); frames.fill(null) }
-        val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt()
+        val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt() / step * step
         val img = frames[i] ?: ImageBitmap(((w + 2 * PAD) * k).toInt(), ((h + 2 * PAD) * k).toInt()).also { b ->
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(b.width.toFloat(), b.height.toFloat())) {
                 drawContext.transform.scale(k, k, Offset.Zero); drawContext.transform.translate(PAD, PAD)

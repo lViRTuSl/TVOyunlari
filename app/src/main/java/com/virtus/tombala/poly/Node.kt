@@ -8,6 +8,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentMap
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
@@ -33,12 +34,13 @@ class Node(
     private class Copy(@Volatile var json: String, @Volatile var url: String, @Volatile var rank: Int = 0) { val room get() = Json.obj(json) }
 
     private val now = { System.nanoTime() / 1_000_000 }
-    private val rooms = ConcurrentHashMap<String, Room>()
-    private val copies = ConcurrentHashMap<String, Copy>()
+    // Tür olarak arayüz yazılır: sınıfın kendi keySet() imzası eski Android'de yoktur
+    private val rooms: ConcurrentMap<String, Room> = ConcurrentHashMap()
+    private val copies: ConcurrentMap<String, Copy> = ConcurrentHashMap()
     private val dead = java.util.Collections.synchronizedMap(LinkedHashMap<String, Boolean>())
-    private val found = ConcurrentHashMap<String, Found>()
-    private val homes = ConcurrentHashMap<Conn, String>()
-    private val follows = ConcurrentHashMap<String, Follow>()
+    private val found: ConcurrentMap<String, Found> = ConcurrentHashMap()
+    private val homes: ConcurrentMap<Conn, String> = ConcurrentHashMap()
+    private val follows: ConcurrentMap<String, Follow> = ConcurrentHashMap()
     @Volatile private var stop = false
     /** Diskten yeni okunan oturumlar: ağda daha yenisi olabilir. */
     private val fresh = HashSet<Room>()

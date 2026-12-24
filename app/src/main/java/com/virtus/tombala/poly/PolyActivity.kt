@@ -36,6 +36,9 @@ class PolyActivity : ComponentActivity() {
     private val tv by lazy { isTv(this) }
     private val home get() = "http://127.0.0.1:${PolyHost.node(this).port}/"
     private var asked = false
+    /** Açık olan sayfa: sistem bellek için sayfayı ya da uygulamayı kapatırsa aynı oyuna dönülür. */
+    private var at = ""
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("adres", at) }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         r.data?.getStringExtra("kod")?.let { web?.evaluateJavascript("scanned(${Json.write(it)})", null) }
@@ -52,7 +55,8 @@ class PolyActivity : ComponentActivity() {
             val w = web ?: return finish()
             w.evaluateJavascript("window.appBack ? appBack() : false") { if (it != "true") finish() }
         } })
-        show(target(intent) ?: home)
+        com.virtus.tombala.Weak.check(this)
+        show(b?.getString("adres")?.takeIf(::local) ?: target(intent) ?: home)
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); target(i)?.let { web?.loadUrl(it) } }
@@ -76,8 +80,13 @@ class PolyActivity : ComponentActivity() {
             // Yalnız yerel ağdaki oyun sayfaları açılır
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !local(r.url.toString())
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) v.postDelayed({ if (r.url.toString() != home) v.loadUrl(home) else v.reload() }, 800) }
-            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { web = null; v.destroy(); if (!isFinishing) show(home); return true }
+            override fun doUpdateVisitedHistory(v: WebView, u: String, r: Boolean) { at = u }
+            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
+                android.util.Log.w("MultiPoly", "Sayfa süreci gitti, çökme: ${Build.VERSION.SDK_INT >= 26 && d.didCrash()}")
+                web = null; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy(); if (!isFinishing) show(at.takeIf(::local) ?: home); return true
+            }
         }
+        if (Build.VERSION.SDK_INT >= 26) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
         if (com.virtus.tombala.BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         setContentView(w)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(w) { v, i -> val s = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()); v.setPadding(0, 0, 0, 0)
@@ -96,6 +105,7 @@ class PolyActivity : ComponentActivity() {
     /** Sayfanın kullandığı uygulama işlevleri. */
     private inner class Bridge {
         @JavascriptInterface fun kind() = if (tv) "tv" else "telefon"
+        @JavascriptInterface fun weak() = com.virtus.tombala.Weak.on
         @JavascriptInterface fun dev() = PolyHost.dev(this@PolyActivity)
         @JavascriptInterface fun home() = this@PolyActivity.home
         @JavascriptInterface fun lan() = PolyHost.node(this@PolyActivity).url

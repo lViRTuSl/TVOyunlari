@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); Weak.check(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -27,4 +27,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() { super.onStop(); model.onStop() }
+    @Deprecated("Deprecated in Java") override fun onLowMemory() { super.onLowMemory(); com.virtus.tombala.scene.FlameHeat.trim() }
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_CRITICAL) com.virtus.tombala.scene.FlameHeat.trim() }
 }

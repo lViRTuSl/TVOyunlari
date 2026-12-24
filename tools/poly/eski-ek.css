@@ -1,0 +1,11 @@
+/* Izgara yerine esnek kutu */
+.pick2, .give, .tv3, .lobby { display: flex } .pick2 > *, .give > * { flex: 1 1 0; width: 0; min-width: 0 } .pick2 > * + * { margin-left: .8em } .give > * + * { margin-left: .6em }
+.tv3 > * { flex: 1.02 1 0; width: 0 } .tv3 > *:nth-child(2) { flex-grow: 1.25 } .tv3 > *:nth-child(3) { flex-grow: .95 } .tv3 > * + * { margin-left: 1.1em } .lobby { align-items: center } .lobby > * + * { flex: 1; margin-left: 1.6em; min-width: 0 }
+.pcs, .keys, .deeds, .mpre, [style*="display:grid"] { display: flex !important; flex-wrap: wrap }
+.pcs { margin: -.3em } .pcs > * { width: 25%; border: .3em solid transparent; background-clip: padding-box !important } .cols > * { width: 12.5% }
+.keys > * { width: 31.33%; margin: .25em 1% } .mpre > * { width: 23%; margin: 0 1% } .deeds > * { width: 31.33%; margin: .25em 1% } [style*="display:grid"] > * { width: 48%; margin: 0 1% .5em }
+.right .deeds > *, .sh .deeds > * { width: 31.33% }
+[style*="gap:3em"] > * + * { margin-left: 3em } [style*="gap:.3em"] > * + *, [style*="gap:.35em"] > * + * { margin-top: .35em } [style*="gap:.4em"] > * + * { margin-left: .4em } [style*="min(100%"] { max-width: 11.5em }
+/* Sayfa yakalama olmadığından tahta ve oyuncu yalnız düğmeyle değişir */
+.pages { overflow: hidden }
+.mrow small, .btn small { margin: 0 !important }

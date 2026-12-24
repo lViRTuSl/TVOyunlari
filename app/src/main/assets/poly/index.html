@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#0A2236"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MultiPoly"><meta name="format-detection" content="telephone=no">
 <title>MultiPoly</title>
-<link rel="stylesheet" href="app.css">
 </head>
 <body>
+<script>
+// Eski tarayıcı (Chrome 84, Safari 14.1 öncesi) aynı sayfanın eski dile çevrilmiş hâlini alır: tools/poly/eski.mjs
+var eski = false
+try { new Function('a', 'return a?.b ?? 1'); eski = localStorage.getItem('mp.eski') == '1' } catch (x) { eski = true }
+if (!eski) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:1px'; d.innerHTML = '<i></i><i></i>'; document.body.appendChild(d); eski = d.scrollHeight != 1; document.body.removeChild(d) }
+document.write('<link rel="stylesheet" href="' + (eski ? 'eski' : 'app') + '.css">')
+</script>
 <div id="app"></div><div id="sheet"></div><div id="toasts"></div><div id="net"></div>
-<script src="qr.js"></script><script src="art.js"></script><script src="yer.js"></script><script src="sound.js"></script><script src="app.js"></script>
+<script>
+(eski ? ['eski'] : ['qr', 'art', 'yer', 'sound', 'app']).forEach(function (f) { document.write('<script src="' + f + '.js"><\/script>') })
+</script>
+
 </body>
 </html>

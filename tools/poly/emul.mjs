@@ -22,5 +22,7 @@ try {
   adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(6000); await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(9000); shot('t9-yarim-oyun'); const bagli = await until(async () => await ps[0].evaluate(() => document.getElementById('net').className == '' && !!V).catch(() => false), 15000); const s3 = await step(ps[0]); ok(bagli && s3 == s2, `${bagli} ${s2} → ${s3}: ` + 'uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde')
   await key('DPAD_CENTER'); await sleep(4000); shot('t10-devam'); await play(8000); ok(await step(ps[0]) > s2, 'oyun devam ediyor'); shot('t11-devam')
   await key('BACK'); await sleep(1000); shot('t12-geri-sorusu')
+  // Aynı cihaz bir de oyuncu olarak bağlanır: eski WebView'de oyuncu sayfası
+  await ps[1].close(); await sleep(1500); adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'multipoly://127.0.0.1:8770/?s=${id}&p=${pin}'`, P); await sleep(5000); shot('t13-katil'); await key('DPAD_CENTER'); await sleep(2500); shot('t14-kim'); await key('DPAD_CENTER'); await sleep(4000); shot('t15-oyuncu')
 } catch (e) { fail++; note('HATA  ' + e.stack.slice(0, 600)); shot('t99') }
 note('cihaz: ' + adb('devices').toString().trim().replace(/\s+/g, ' ')); note(adb('shell', 'logcat', '-d').toString().split('\n').filter(l => /FATAL|AndroidRuntime|lowmemory|has died|Fatal signal|Killing \d+|ANR in|chromium.*(Uncaught|Error)/.test(l)).slice(0, 25).join('\n')); process.exit(0)

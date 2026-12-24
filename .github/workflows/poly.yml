@@ -32,6 +32,25 @@ jobs:
         run: |
           cd /tmp/o && git init -q -b poly-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-out
+  # Aynı ekran denemesi, sayfanın eski tarayıcılar için üretilen hâliyle
+  eski:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
+          mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 typescript@6.0.3 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; wait
+      - run: |
+          ln -s /tmp/pw/node_modules node_modules
+          node tools/poly/eski.mjs && git diff --exit-code --stat app/src/main/assets/poly && echo 'TAMAM eski sayfa güncel' > /tmp/o/uretim.txt || echo 'HATA  eski.js ya da eski.css güncel değil' > /tmp/o/uretim.txt
+          ESKI=1 timeout 420 node tools/poly/ekran.mjs /tmp/o java -cp /tmp/mp.jar > /tmp/o/ekran.txt 2>&1 || echo HATA >> /tmp/o/ekran.txt; cat /tmp/o/*.txt
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q -b poly-eski && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-eski
   senaryo:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -64,6 +83,7 @@ jobs:
           chmod +x gradlew; mkdir -p /tmp/o
           ./gradlew --continue testDebugUnitTest --tests '*PolyTest*' --tests '*ScreenshotTest.picker*' --tests '*FlowTest*' assembleRelease assembleDebug > build.log 2>&1 || true
           grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
+          ./gradlew lintRelease > lint.log 2>&1 || true; grep -hE "NewApi" app/build/reports/lint-results-release.txt lint.log 2>/dev/null | sort -u | head -40 > /tmp/o/lint.txt; tail -3 lint.log >> /tmp/o/lint.txt
           cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk /tmp/o/ 2>/dev/null || true
           cd /tmp/o && git init -q -b poly-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-apk

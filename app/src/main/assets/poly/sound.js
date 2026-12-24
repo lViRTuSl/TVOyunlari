@@ -1,7 +1,7 @@
 // Sesler tarayıcıda üretilir. Telefonlar ilk dokunuşa kadar ses çalmaz.
 window.SND = (() => {
   let c = null, on = true
-  const ctx = () => { if (!c) { const A = window.AudioContext || window.webkitAudioContext; if (A) c = new A() } if (c && c.state != 'running') c.resume().catch(() => { }); return c }
+  const ctx = () => { if (!c) { const A = window.AudioContext || window.webkitAudioContext; if (A) c = new A() } if (c && c.resume && c.state != 'running') { const p = c.resume(); if (p) p.catch(() => { }) } return c }
   addEventListener('pointerdown', () => { if (on) ctx() }, { passive: true }); addEventListener('keydown', () => { if (on) ctx() })
   const tone = (f, t, d, v = .16, type = 'triangle', to) => { const a = c.currentTime + t, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, a); if (to) o.frequency.exponentialRampToValueAtTime(to, a + d); g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(v, a + .012); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g); g.connect(c.destination); o.start(a); o.stop(a + d + .03) }
   const noise = (t, d, v, f) => { const a = c.currentTime + t, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 1.4; s.buffer = b; g.gain.value = v; s.connect(q); q.connect(g); g.connect(c.destination); s.start(a) }
