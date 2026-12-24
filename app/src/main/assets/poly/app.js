@@ -167,8 +167,8 @@ const memo = {}
 function put(id, html) {
   const el = $(id); if (!el) return
   if (memo[id] && memo[id].el === el && memo[id].html === html) return
-  const f = document.activeElement, k = f && el.contains(f) ? f.dataset.k || f.dataset.a : null, sc = el.scrollTop, inp = f && f.tagName == 'INPUT' && el.contains(f) ? [f.value, f.selectionStart] : null
-  el.innerHTML = html; memo[id] = { el, html }; el.scrollTop = sc
+  const f = document.activeElement, k = f && el.contains(f) ? f.dataset.k || f.dataset.a : null, sc = el.scrollTop, ic = el.querySelector('.scroll'), ist = ic ? ic.scrollTop : 0, iid = ic ? ic.id : '', inp = f && f.tagName == 'INPUT' && el.contains(f) ? [f.value, f.selectionStart] : null
+  el.innerHTML = html; memo[id] = { el, html }; el.scrollTop = sc; if (ist && iid) { const n = el.querySelector('.scroll'); if (n && n.id == iid) n.scrollTop = ist }
   if (k) { const n = el.querySelector(`[data-k="${k}"],[data-a="${k}"]`); if (n) { n.focus({ preventScroll: true }); if (inp) { n.value = inp[0]; try { n.setSelectionRange(inp[1], inp[1]) } catch (e) { } } } }
 }
 const B = (a, t, cls = '', d = '') => `<button class="btn f ${cls}" data-a="${a}" ${d}>${t}</button>`
