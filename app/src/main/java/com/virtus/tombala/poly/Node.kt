@@ -35,7 +35,7 @@ class Node(
     private val now = { System.nanoTime() / 1_000_000 }
     private val rooms = ConcurrentHashMap<String, Room>()
     private val copies = ConcurrentHashMap<String, Copy>()
-    private val dead = ConcurrentHashMap<String, Boolean>()
+    private val dead = java.util.Collections.synchronizedMap(LinkedHashMap<String, Boolean>())
     private val found = ConcurrentHashMap<String, Found>()
     private val homes = ConcurrentHashMap<Conn, String>()
     private val follows = ConcurrentHashMap<String, Follow>()
@@ -92,6 +92,7 @@ class Node(
         when (r.path) {
             "/info" -> return Response(200, "application/json", Json.write(info()).toByteArray(), any)
             "/tahta.json" -> return Response(200, "application/json", BOARD, any)
+            "/sil" -> return Response(200, "text/plain", when (erase(r.query["s"].orEmpty(), r.query["d"].orEmpty())) { null -> "tamam"; NOT_YOURS -> "yok"; else -> "ulasilamadi" }.toByteArray(), any)
             "/snap" -> {
                 val x = rooms[r.query["s"]] ?: return Response(404, "text/plain", ByteArray(0))
                 if (r.query["pin"] != x.pin) return Response(403, "text/plain", ByteArray(0))
@@ -113,7 +114,7 @@ class Node(
         return Response(200, type, b, h)
     }
 
-    private fun info(): Obj = mapOf("app" to "multipoly", "node" to dev.hashCode(), "port" to port, "title" to title, "board" to board, "rooms" to rooms.values.map { it.info() }, "closed" to dead.keys.toList().takeLast(20))
+    private fun info(): Obj = mapOf("app" to "multipoly", "node" to dev.hashCode(), "port" to port, "title" to title, "board" to board, "rooms" to rooms.values.map { it.info() }, "closed" to synchronized(dead) { dead.keys.toList().takeLast(60) })
 
     private fun socket(ws: Ws, req: Request) {
         val c = Conn(ws) { ws.send(it) }; var room: Room? = null
@@ -131,6 +132,7 @@ class Node(
                             // Telefondan kurulan oyunun tahtası, listede bekleyen televizyonda kendiliğinden açılır
                             if (board && !here) homes.keys.firstOrNull { it.local }?.let { tv -> homes.remove(tv); tv.out(Json.write(mapOf("t" to "opened", "s" to n.id, "role" to "board"))) }
                         }
+                        "del" -> { val e = erase(m.s("id"), c.dev); c.out(Json.write(if (e == null) mapOf("t" to "deleted") else mapOf("t" to "err", "x" to e))); homeText(c).let { homes[c] = it; c.out(it) } }
                         "open" -> open(c, m, here)
                         "hello" -> {
                             val id = m.s("s"); val r = rooms[id]
@@ -153,8 +155,8 @@ class Node(
     private fun homeList(d: String): List<Obj> {
         val l = LinkedHashMap<String, Obj>()
         for (r in rooms.values) l[r.id] = r.info() + mapOf("where" to "here", "mine" to (r.owner == d), "seat" to (r.seatOf(d) != null))
-        for ((id, f) in found) if (id !in l && !dead.containsKey(id)) l[id] = f.info + mapOf("where" to "net", "url" to f.url, "board" to f.board)
-        for ((id, k) in copies) if (id !in l && !dead.containsKey(id)) k.room.let { m -> l[id] = mapOf("id" to id, "name" to m.s("name"), "names" to m.objs("seats").map { it.s("name") }, "started" to (m["game"] != null), "over" to (m.o("game")?.b("over") == true), "on" to 0, "at" to m.n("updated"), "where" to "copy") }
+        for ((id, f) in found) if (id !in l && !dead.containsKey(id)) l[id] = f.info + mapOf("where" to "net", "url" to f.url, "board" to f.board, "mine" to (f.info.i("own") == d.hashCode()))
+        for ((id, k) in copies) if (id !in l && !dead.containsKey(id)) k.room.let { m -> l[id] = mapOf("id" to id, "name" to m.s("name"), "names" to m.objs("seats").map { it.s("name") }, "started" to (m["game"] != null), "over" to (m.o("game")?.b("over") == true), "on" to 0, "at" to m.n("updated"), "where" to "copy", "mine" to (d.isNotEmpty() && m.s("owner") == d)) }
         return l.values.sortedByDescending { it.n("at") }
     }
     private fun homeText(c: Conn): String { val u = url; return Json.write(mapOf("t" to "home", "rooms" to homeList(c.dev), "url" to u, "title" to title, "board" to board, "spec" to Rules.spec)) }
@@ -181,6 +183,18 @@ class Node(
             here && copies.containsKey(id) -> { adopt(copies.getValue(id).json, true); ok() }
             else -> c.out("{\"t\":\"none\"}")
         }
+    }
+
+    /** Oturumu açılış listesinden siler; yalnız kuran cihaz silebilir. Bağlı herkes listeye döner. Olmadıysa nedenini verir. */
+    private fun erase(id: String, d: String): String? {
+        if (d.isEmpty()) return NOT_YOURS
+        rooms[id]?.let { r -> return synchronized(r.lock) { if (r.owner != d) NOT_YOURS else { if (!r.closed) r.close(); null } } }
+        found[id]?.let { f ->
+            if (f.info.i("own") != d.hashCode()) return NOT_YOURS
+            return when (runCatching { httpGet("${f.url}/sil?s=$id&d=$d", bind) }.getOrNull()) { "tamam" -> { found.remove(id); bury(id); null } "yok" -> NOT_YOURS; else -> "Oyunu yürüten cihaza ulaşılamadı, biraz sonra yeniden dene" }
+        }
+        copies[id]?.let { k -> if (k.room.s("owner") != d) return NOT_YOURS; bury(id) }
+        return null
     }
 
     // El değiştirme
@@ -307,6 +321,7 @@ class Node(
         private val BOARD: ByteArray by lazy {
             Json.write(mapOf("market" to Market(Rules()).toMap(), "spec" to Rules.spec)).toByteArray()
         }
+        private const val NOT_YOURS = "Oyunu yalnız kuran silebilir"
         const val TAKE_MS = 15_000L; const val SETTLE_MS = 3_000L
         private const val HEX = "0123456789abcdef"
         fun newDev() = String(CharArray(32) { HEX[Random.nextInt(16)] })

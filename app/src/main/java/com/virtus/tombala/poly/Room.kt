@@ -248,7 +248,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         return Json.write(m)
     }
 
-    fun info(): Obj = synchronized(lock) { mapOf("id" to id, "name" to name, "epoch" to epoch, "rev" to rev, "on" to onlineCount, "names" to seats.map { it.name }, "started" to (game != null), "over" to (game?.over == true), "at" to updated) }
+    fun info(): Obj = synchronized(lock) { mapOf("id" to id, "name" to name, "epoch" to epoch, "rev" to rev, "on" to onlineCount, "names" to seats.map { it.name }, "started" to (game != null), "over" to (game?.over == true), "at" to updated, "own" to owner.hashCode()) }
 
     fun save(): Obj = mapOf("id" to id, "name" to name, "pin" to pin, "owner" to owner, "created" to created, "updated" to updated, "epoch" to epoch, "rev" to rev, "rules" to rules.toMap(), "ms" to playedMs,
         "seats" to seats.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "dev" to it.dev) }, "game" to game?.save())

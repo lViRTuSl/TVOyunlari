@@ -58,6 +58,7 @@ function on(m) {
     case 'price': if (scr == 'setup') { useMarket(m.market); draw() } break
     case 'home': home = m; if (scr == 'home' || scr == 'setup') draw(); break
     case 'opened': if (m.role) role = m.role; enter(m.s); break
+    case 'deleted': toast('Oyun silindi'); break
     case 'go': location.href = url(m.url, m.s, pin); break
     case 'needpin': pickHome = m.id; scr = 'pin'; info = { bad: m.bad }; pinText = ''; draw(); break
     case 'pin': scr = 'pin'; info = m; pinText = ''; draw(); break
@@ -185,7 +186,7 @@ const back = (a, t) => `<div class="row"><button class="iconb f" data-a="${a}" a
 
 function Home() {
   const rs = home ? home.rooms : null, msg = store.get('msg'); if (msg) { store.set('msg', ''); setTimeout(() => toast(msg), 50) }
-  const item = r => `<button class="sess f" data-a="open" data-id="${r.id}" data-k="r${r.id}"><div class="grow"><div class="b big cut">${esc(r.name)}</div><div class="dim sm cut">${r.names.length ? esc(r.names.join(', ')) : 'Henüz oyuncu yok'}</div></div><span class="st">${r.where == 'copy' ? 'Kayıtlı' : r.over ? 'Bitti' : r.started ? (r.on ? `${r.on} kişi oynuyor` : 'Yarım kaldı') : 'Oyuncu bekliyor'}</span></button>`
+  const item = r => `<div class="srow"><button class="sess f" data-a="open" data-id="${r.id}" data-k="r${r.id}"><div class="grow"><div class="b big cut">${esc(r.name)}</div><div class="dim sm cut">${r.names.length ? esc(r.names.join(', ')) : 'Henüz oyuncu yok'}</div></div><span class="st">${r.where == 'copy' ? 'Kayıtlı' : r.over ? 'Bitti' : r.started ? (r.on ? `${r.on} kişi oynuyor` : 'Yarım kaldı') : 'Oyuncu bekliyor'}</span></button>${r.mine ? B('del', 'Sil', 's bad', `data-id="${r.id}" data-k="x${r.id}"`) : ''}</div>`
   const list = !rs ? '<div class="spin"></div>' : rs.length ? `<h3 class="dim">Açık oyunlar</h3>${rs.map(item).join('')}` : '<div class="card mid dim">Açık oyun yok. Yeni bir oyun kurabilirsin.</div>'
   const btns = B('new', 'Yeni oyun kur', 'p w', 'data-k="new"') + (N && N.canScan() ? B('scan', A.icon('qr') + 'QR kod okut', 'w') : '')
   const qr = home && home.url && (TV || (N && wide())) ? `<div class="col" style="width:15em;flex:none"><div class="qrbox">${QR.svg(home.url + '/')}</div><div class="mid dim sm">Telefonunla okut, oyunu telefondan da kurabilirsin</div></div>` : ''
@@ -459,13 +460,13 @@ const SH = {
   rules: () => { const g = V.g, e = V.boss && !g; return ['Kurallar', `${g ? '<p class="dim">Oyun başladığı için kurallar kilitli.</p>' : e ? '' : '<p class="dim">Kuralları oyunu kuran değiştirebilir.</p>'}${market(V.rules, !e)}<div class="card">${ruleList(V.rules, 'rset', !e)}</div>${e && home0().some(r => V.rules[r.key] != r.def) ? B('rclassic', 'Klasiğe dön') : ''}`] },
   prefs: () => ['Ayarlar', `<div class="card"><div class="rule"><h3>Ses</h3>${seg('pref', 'sound', [[1, 'Açık'], [0, 'Kapalı']], prefs.sound ? 1 : 0)}</div><div class="rule"><h3>Animasyon hızı</h3>${seg('pref', 'speed', [[.7, 'Yavaş'], [1, 'Normal'], [1.8, 'Hızlı'], [0, 'Kapalı']], prefs.speed)}</div><div class="rule"><h3>Görünüm</h3>${seg('pref', 'theme', [['gece', 'Boğaz gecesi'], ['gunduz', 'Gündüz'], ['erguvan', 'Erguvan']], prefs.theme)}</div><div class="rule"><h3>Süslemeler</h3><p class="dim sm">Televizyon yavaşlarsa Az seç: hareketli manzara ve efektler kapanır.</p>${seg('pref', 'fancy', [[1, 'Tam'], [0, 'Az']], prefs.fancy ? 1 : 0)}</div><div class="rule"><h3>Şakacı mod</h3><p class="dim sm">Oyunun olaylarına kısa espriler ekler.</p>${seg('pref', 'jokes', [[1, 'Açık'], [0, 'Kapalı']], prefs.jokes ? 1 : 0)}</div></div><p class="dim sm mid">Bu ayarlar yalnız bu cihaz için geçerlidir.</p>`],
   help: () => ['Nasıl oynanır', HELP.map(([h, t]) => `<div><b class="gold">${h}</b><p>${t}</p></div>`).join('')],
-  ask: s => [s.t, `<p>${s.x}</p><div class="row">${B('yes', s.y, 'p grow')}${B('shut', 'Vazgeç', 'grow')}</div>`],
+  ask: s => [s.t, `<p>${s.x}</p><div class="row">${B('yes', s.y, (s.bad ? 'bad' : 'p') + ' grow')}${B('shut', 'Vazgeç', (s.bad ? 'p ' : '') + 'grow')}</div>`],
   pin: () => ['Yeni şifre', dots() + keypad()],
   name: () => ['Adın', `<input class="inp f" id="nname" data-k="nname" maxlength="14" value="${esc(form.name)}">${B('nsave', 'Kaydet', 'p')}`],
 }
 const HELP = [['Amaç', 'Yer al, kira topla, ev ve otel dik. Diğerleri iflas edince ya da süre dolunca en zengin oyuncu kazanır.'], ['Sıra sende', 'Telefonundan zar at. Çift gelirse bir daha atarsın, üst üste üçüncü çift zindana gönderir.'], ['Satın alma', 'Sahipsiz yere gelince satın alabilirsin. Almazsan açık artırma başlar ve herkes fiyat verebilir.'], ['Kira', 'Başkasının yerine gelince kira kendiliğinden ödenir. Aynı renkteki bütün yerler bir kişideyse arsa kirası iki katıdır.'], ['Ev ve otel', 'Renk grubunu tamamlayınca tapuna dokunup ev dikersin. Dört evden sonra otel gelir.'], ['Teklif', 'İstediğin an bir oyuncuya tapu, para ya da çıkış kartı önerebilirsin. Karşı taraf kabul eder, reddeder ya da karşı teklif verir.'], ['Para bitince', 'Yapılarını yarı fiyatına sat, tapularını ipotek et ya da teklif ver. Yine yetmezse iflas edersin.'], ['Bağlantı koparsa', 'Yerin durur. Sıran gelince kısa süre beklenir, sonra oyun yalnız zorunlu hamleyi yapar. Dönünce kaldığın yerden oynarsın.']]
 const androidLink = () => !N && /Android/.test(navigator.userAgent) ? `<a class="btn s" href="intent://${location.host}/?s=${ses}&p=${V.pin}&d=${dev}#Intent;scheme=multipoly;package=com.virtus.tombala;S.browser_fallback_url=${encodeURIComponent(location.href)};end">Uygulamada aç</a>` : ''
-const ask = (t, x, y, f) => { open('ask', { t, x, y, f }) }
+const ask = (t, x, y, f, bad) => { open('ask', { t, x, y, f, bad }) }
 
 // Dokunmalar
 
@@ -474,6 +475,7 @@ function setRules(v) { if (scr == 'setup') { Object.assign(setup.v, v); send({ t
 const ACT = {
   shut: closeSheet, yes: () => { const f = sheet.f; closeSheet(); f() }, here: () => { $('net').className = ''; connect() },
   new: () => { setup = newSetup(); scr = 'setup'; setRules({}); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => N.exit(),
+  del: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; const st = r.over ? 'Bu oyun bitti.' : r.started ? `Bu oyun yarım, daha bitmedi.${r.on ? ` Şu an ${r.on} kişi oynuyor, oyun onlar için de kapanır.` : ''}` : 'Bu oyun henüz başlamadı.'; ask('Emin misin?', `<b>${esc(r.name)}</b> silinsin mi? ${st} Silinen oyun geri getirilemez.${r.where == 'copy' ? ' Oyunu yürüten cihaz şu an ağda değil; ikiniz aynı ağdayken oradan da silinir.' : ''}`, 'Sil', () => send({ t: 'del', id: r.id }), 1) },
   open: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; role = TV ? 'board' : 'play'; if (r.where == 'copy') return ask('Oyunu buradan sürdür?', 'Bu oyunu yürüten cihaz şu an ağda görünmüyor. Kayıtlı kopyasıyla bu telefondan devam edebilirsin.', 'Buradan sürdür', () => send({ t: 'open', id: r.id })); send({ t: 'open', id: r.id, role }) },
   srole: d => { setup.role = d.v; draw() }, smode: d => { setup.mode = d.v; const { money, mMin, mMax, mStart } = setup.v, def = { ...newSetup().v, money, mMin, mMax, mStart }; if (d.v == 'classic') setup.v = def; if (d.v == 'timed') setup.v = { ...def, minutes: 60 }; setRules({}) }, mstep: d => { const v = scr == 'setup' ? setup.v : V.rules, x = mNext(v, d.key, +d.v); if (x != null) setRules({ [d.key]: x }) }, mauto: () => setRules({ mStart: 0 }), mreset: () => setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }), srule: d => setRules({ [d.key]: +d.v }), sclassic: () => setRules(newSetup().v),
   spin: () => { pinText = ''; open('pin', { f: p => { setup.pin = p; draw() } }) }, spinr: () => { setup.pin = newSetup().pin; draw() },
