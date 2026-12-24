@@ -1,0 +1,226 @@
+{
+"tam1": [
+"Ho ho ho! Tombala!",
+"Ho ho ho tombala."
+],
+"yap1": [
+"Ho ho ho! Bingo!",
+"Ho ho ho bingo."
+],
+"tebrik": [
+"Ho ho ho! Tebrikler!",
+"Ho ho ho tebrikler."
+],
+"basla3": [
+"Torba karıştı, bahaneler hazırlansın.",
+"Torba karıştı bahaneler hazırlansın."
+],
+"bekle1": [
+"Torba bekliyor, toplar aralarında sohbete başladı.",
+"Torba bekliyor toplar aralarında sohbete başladı."
+],
+"bekle4": [
+"Kumanda koltuğun arasına mı düştü? Hep oraya düşer.",
+"Kumanda koltuğun arasına mı düştü hep oraya düşer."
+],
+"bos2": [
+"Bu sayı da boşa çıktı. Kartlar bugün pazar tatilinde.",
+"Bu sayı da boşa çıktı. Kartlar bugün pazar tatilinde."
+],
+"yakin1": [
+"Çinkoya bir sayı kaldı. Nefesler tutuldu, çaylar soğudu.",
+"Çinkoya bir sayı kaldı. Nefesler tutuldu, çaylar soğudu."
+],
+"yakin4": [
+"Bu kart çinkoya o kadar yakın ki, komşu olmuşlar.",
+"Bu kart çinkoya o kadar yakın ki komşu olmuşlar."
+],
+"tek2": [
+"Birisi sevinç dansını prova ediyor, biz görmedik.",
+"Birisi sevinç dansını prova ediyor. Biz görmedik."
+],
+"tek5": [
+"Tek sayı kaldı. Kalan toplar kendi arasında kura çekiyor.",
+"Tek sayı kaldı. Kalan toplar kendi arasında kura çekiyor."
+],
+"birinci3": [
+"Birinci çinko kapıldı, kart şimdiden havalara girdi.",
+"Birinci çinko kapıldı, kart şimdiden havalara girdi."
+],
+"ikinci2": [
+"İkinci çinko misafirliğe geldi, çay istiyor.",
+"İkinci çinko misafirliğe geldi, çay istiyor."
+],
+"ortak1": [
+"Aynı sayı, ortak sevinç. Kim bölecek, kim seçecek?",
+"Aynı sayı, ortak sevinç. Kim bölecek, kim seçecek?"
+],
+"ortak4": [
+"Tek sayı, bir sürü sevinç. Bereketli topmuş.",
+"Tek sayı, bir sürü sevinç, bereketli topmuş."
+],
+"yalniz3": [
+"Bir kişinin sayıları hâlâ torbada tavla oynuyor.",
+"Bir kişinin sayıları hala torbada tavla oynuyor."
+],
+"yalniz6": [
+"Bir kart yeni gibi duruyor, garantisi bile sürüyor.",
+"Bir kart yeni gibi duruyor, garantisi bile sürüyor."
+],
+"geri3": [
+"Eksik sayılar birazdan toplu gelecek, otobüs kaldırılmış.",
+"Eksik sayılar birazdan toplu gelecek, otobüs kaldırılmış."
+],
+"tombala1": [
+"Tombala! Salonun yeni efsanesi belli oldu.",
+"Tombala, salonun yeni efsanesi belli oldu."
+],
+"tombala4": [
+"Tombala! Ben demiştim deme hakkı bir saat geçerlidir.",
+"Tombala, ben demiştim deme hakkı bir saat geçerlidir."
+],
+"sira2": [
+"Kürsüye son anda yetişti, kapı tam kapanıyordu.",
+"Kürsüye son anda yetişti, kapı tam kapanıyordu."
+],
+"bitti2": [
+"Kazananlar tebrik, kaybedenler rövanş ister.",
+"Kazananlar tebrik, kaybedenler rövanş ister."
+],
+"cikis1": [
+"Tam da şimdi mi? Toplar arkandan bakıyor.",
+"Tam da şimdi mi? Toplar arkandan bakıyor."
+],
+"noel_basla1": [
+"Ho ho ho! Geyikler park etti, başlayalım.",
+"Ho ho ho, geyikler park etti, başlayalım."
+],
+"noel_bos1": [
+"Hediye listeme baktım, bu sayı kimseye yazılmamış.",
+"Hediye listeme baktım, bu sayı kimseye yazılmamış."
+],
+"bingo2": [
+"Bingo! Komşular duydu, birazdan kapı çalar.",
+"Bingo. Komşular duydu, birazdan kapı çalar."
+],
+"s2": [
+"İki.",
+"2 5"
+],
+"s5": [
+"Beş.",
+""
+],
+"s8": [
+"Sekiz.",
+"8,"
+],
+"s11": [
+"On bir.",
+"11,"
+],
+"s14": [
+"On dört.",
+"14,"
+],
+"s17": [
+"On yedi.",
+"17,"
+],
+"s20": [
+"Yirmi.",
+"20,"
+],
+"s23": [
+"Yirmi üç.",
+"23,"
+],
+"s26": [
+"Yirmi altı.",
+"26,"
+],
+"s29": [
+"Yirmi dokuz.",
+"29,"
+],
+"s32": [
+"Otuz iki.",
+"32,"
+],
+"s35": [
+"Otuz beş.",
+"35,"
+],
+"s38": [
+"Otuz sekiz.",
+"38,"
+],
+"s41": [
+"Kırk bir.",
+"41,"
+],
+"s44": [
+"Kırk dört.",
+"44,"
+],
+"s47": [
+"Kırk yedi.",
+"47,"
+],
+"s50": [
+"Elli.",
+"50."
+],
+"s53": [
+"Elli üç.",
+"53,"
+],
+"s56": [
+"Elli altı.",
+"56,"
+],
+"s59": [
+"Elli dokuz.",
+"59,"
+],
+"s62": [
+"Altmış iki.",
+"62,"
+],
+"s65": [
+"Altmış beş.",
+"65,"
+],
+"s68": [
+"Altmış sekiz.",
+"68,"
+],
+"s71": [
+"Yetmiş bir.",
+"71,"
+],
+"s74": [
+"Yetmiş dört.",
+"74,"
+],
+"s77": [
+"Yetmiş yedi.",
+"77,"
+],
+"s80": [
+"Seksen.",
+"80,"
+],
+"s83": [
+"Seksen üç.",
+"83,"
+],
+"s86": [
+"Seksen altı.",
+"86,"
+],
+"s89": [
+"Seksen dokuz.",
+"89"
+]
+}
