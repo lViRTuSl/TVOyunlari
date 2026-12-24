@@ -30,6 +30,6 @@ jobs:
           script: bash .github/scripts/${{ inputs.parcalar && 'parca.sh' || 'tv.sh' }} /tmp/apk/app-release.apk ${{ inputs.parcalar }}
       - if: always()
         run: |
-          mkdir -p /tmp/o && cd /tmp/o && date > zaman.txt && git init -q -b tv-out && git add -A
+          mkdir -p /tmp/o && cd /tmp/o && date > zaman.txt && git init -q -b tv-out${{ inputs.parcalar }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tv-out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tv-out${{ inputs.parcalar }}

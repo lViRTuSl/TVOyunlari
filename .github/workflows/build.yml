@@ -42,6 +42,6 @@ jobs:
         if: ${{ inputs.yayinla }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           cp app/build/outputs/apk/release/app-release.apk TombalaTV-$V.apk
           gh release create v$V TombalaTV-$V.apk --title "Tombala TV $V" --notes "Android TV için tombala ve bingo"

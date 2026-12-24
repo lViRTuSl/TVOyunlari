@@ -13,7 +13,7 @@ if [ "$2" = 2 ]; then
   adb install /tmp/apk/app-release.apk; adb logcat -c; ac
   k DPAD_CENTER; sleep 3; for i in 1 2 3 4; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done; s soru
   k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 3; bitti && echo "YANLIS: basta bitti" >> $O/log.txt; s oyun
-  for i in $(seq 1 130); do k DPAD_CENTER; sleep 3.4; bitti && break; done; echo "basis $i" >> $O/log.txt
+  for i in $(seq 1 130); do adb get-state >/dev/null 2>&1 || { echo "oykunucu kapandi $i" >> $O/log.txt; exit 0; }; k DPAD_CENTER; sleep 3; bitti && break; [ $((i%12)) = 0 ] && s oyun$i; done; echo "basis $i" >> $O/log.txt
   s sonuc; sleep 4; s sonuc2; k BACK; sleep 1; s sonuc_soru; k BACK; sleep 1; k HOME; sleep 2; adb shell am force-stop $P; ac; s kapanip_acildi
   k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; s ana; k DPAD_CENTER; sleep 4; k BACK; sleep 1; k BACK; sleep 1; s kadro_soru; k BACK; sleep 1; s kadro
   k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 3; s cikti
