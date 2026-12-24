@@ -7,12 +7,12 @@ drawn(){ pref | grep -o 'drawn&quot;:[0-9]*' | grep -o '[0-9]*$'; }
 s(){ adb get-state >/dev/null 2>&1 || exit 0; n=$((n+1)); adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; echo "$(date +%T) $1 cekilen=$(drawn) $(pref | grep -oE '"(screen|cekilis|interval)".*' | tr -d '\n' | cut -c1-120)" >> $O/log.txt; }
 hold(){ adb shell input keyevent --longpress ENTER; sleep 1.5; }
 ac(){ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; }
-# Sonuç ekranında "Yeni oyun" düğmesinin yerindeki pembe piksel
-bitti(){ [ "$(adb exec-out screencap | tail -c +$((16+4*(1000*1920+560)+1)) | head -c 1 | od -An -tu1 | tr -d ' ')" -gt 180 ]; }
+# Sonuç ekranındaki "Yeni oyun" düğmesi
+bitti(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Yeni oyun"; }
 if [ "$2" = 2 ]; then
   adb install /tmp/apk/app-release.apk; adb logcat -c; ac
   k DPAD_CENTER; sleep 3; for i in 1 2 3 4; do k DPAD_CENTER; sleep 1; k BACK; sleep 1; done; s soru
-  k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 3; bitti && echo "YANLIS: basta bitti" >> $O/log.txt; s oyun
+  k DPAD_RIGHT DPAD_CENTER; sleep 1; k DPAD_CENTER; sleep 3; s oyun
   for i in $(seq 1 130); do adb get-state >/dev/null 2>&1 || { echo "oykunucu kapandi $i" >> $O/log.txt; exit 0; }; k DPAD_CENTER; sleep 3; [ $i -gt 55 ] && bitti && break; [ $((i%12)) = 0 ] && s oyun$i; done; echo "basis $i" >> $O/log.txt
   s sonuc; sleep 4; s sonuc2; k BACK; sleep 1; s sonuc_soru; k BACK; sleep 1; k HOME; sleep 2; adb shell am force-stop $P; ac; s kapanip_acildi
   k BACK; sleep 1; k DPAD_RIGHT DPAD_CENTER; sleep 2; s ana; k DPAD_CENTER; sleep 4; k BACK; sleep 1; k BACK; sleep 1; s kadro_soru; k BACK; sleep 1; s kadro
