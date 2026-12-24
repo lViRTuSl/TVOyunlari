@@ -10,6 +10,8 @@ class Seat(val id: Int, var name: String, var color: Int, var piece: Int, var de
 
 /** Bağlı bir ekran. Aynı kişinin sayfası ve uygulamasının arka plan bağlantısı ayrı ayrı sayılır. */
 class Conn(val ws: Ws?, val out: (String) -> Unit) {
+    /** Bu ekrana en son gönderilen fiyat düzeni; değişmedikçe yeniden gönderilmez. */
+    var market = ""
     var role = ""; var dev = ""; var url = ""; var seen = false; var local = false
     val page get() = role == "play" || role == "board"
 }
@@ -158,10 +160,14 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
 
     private fun send(f: (Conn) -> String) { for (c in conns) if (c.seen) c.out(f(c)) }
 
+    private var lobbyMarket: Pair<Rules, Market>? = null
+    /** Oyunun fiyat düzeni; oyun başlamadıysa seçili kurallara göre. */
+    fun market(): Market = game?.mk ?: (lobbyMarket?.takeIf { it.first === rules } ?: (rules to Market(rules)).also { lobbyMarket = it }).second
+
     private fun touch(state: Boolean) {
         if (state) { rev++; updated = System.currentTimeMillis(); val s = snap(); for (c in conns) if (c.role == "replica") c.out(s) }
         val boards = HashMap<String, String>()
-        send { c -> if (c.role == "replica") "{\"t\":\"p\"}" else if (seatOf(c.dev) == null) boards.getOrPut(c.dev) { view(c) } else view(c) }
+        send { c -> if (c.role == "replica") "{\"t\":\"p\"}" else if (seatOf(c.dev) == null) boards.getOrPut(c.dev + (c.market == market().key)) { view(c) } else view(c) }
         if (state) changed(this)
     }
 
@@ -223,6 +229,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         val g = game; val me = seatOf(c.dev)?.takeIf { c.role == "play" }; val t = now()
         val m = LinkedHashMap<String, Any?>()
         m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering; m["gatherLeft"] = if (gathering && gatherAt > 0) (GATHER_MS - (now() - gatherAt)).coerceAtLeast(0) else null
+        market().let { if (c.market != it.key) { c.market = it.key; m["market"] = it.toMap() } }
         m["rules"] = rules.toMap(); m["notes"] = notes; m["hosts"] = conns.filter { it.role == "replica" && it.url.isNotEmpty() }.map { it.url }; m["ms"] = playedMs
         m["seats"] = seats.map { s ->
             val q = g?.players?.firstOrNull { it.id == s.id }
@@ -231,7 +238,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         }
         if (g != null) m["g"] = mapOf(
             "owner" to g.owner, "level" to g.level, "mort" to g.mort, "turn" to g.current.id, "wait" to g.waiting(), "phase" to g.phase.name, "step" to g.step, "dice" to g.dice, "pot" to g.pot,
-            "card" to if (g.card >= 0) mapOf("deck" to g.card / 16, "id" to g.card, "x" to Board.cardText(g.card, rules.on("money"))) else null,
+            "card" to if (g.card >= 0) mapOf("deck" to g.card / 16, "id" to g.card, "x" to g.mk.cardText(g.card)) else null,
             "debt" to g.debts.firstOrNull()?.let { mapOf("who" to it.who, "amt" to it.amt, "to" to it.to, "why" to it.why) },
             "au" to g.auction?.let { mapOf("sq" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed, "house" to it.house, "left" to (auctionEnd - t).coerceIn(0, 20_000)) },
             "offers" to if (me == null) emptyList() else g.offers.filter { it.from == me.id || it.to == me.id }.map { g.offerMap(it) },

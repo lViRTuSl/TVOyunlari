@@ -90,6 +90,5 @@ object Board {
         Card("Mahalle tavla turnuvasında ikinci oldun. 10 TL al.", Do.MONEY, 10),
         Card("Büyük halan sana antika sandığını bıraktı. 100 TL al.", Do.MONEY, 100),
     )
-    fun cardText(id: Int, real: Boolean) = card(id).text.replace(Regex("(\\d+) TL")) { money(it.groupValues[1].toInt(), real) }
     fun card(id: Int): Card = if (id < 16) luckCards[id] else localCards[id - 16]
 }

@@ -4,20 +4,25 @@ package com.virtus.tombala.poly
 class RuleSpec(val key: String, val title: String, val info: String, val def: Int, vararg val choices: Pair<Int, String>) { val isMoney get() = key in listOf("startCash", "salary", "jailFine") }
 
 private fun tl(vararg v: Int) = v.map { it to money(it) }.toTypedArray()
+private fun mn(vararg v: Int) = v.map { it to money(it, 100) }.toTypedArray()
 private fun onOff(on: String = "Açık", off: String = "Kapalı") = arrayOf(1 to on, 0 to off)
 
 private fun dots(n: Long) = n.toString().reversed().chunked(3).joinToString(".").reversed()
 
-/** Oyun hep klasik tutarlarla hesaplar; [real] ise yazarken her birim 50 bin TL gösterilir: 60 → 3 milyon TL. Böylece oranlar ve küsurlar hiç bozulmaz. */
-fun money(n: Int, real: Boolean = false): String {
-    val s = if (n < 0) "-" else ""; val a = kotlin.math.abs(n.toLong()); if (!real || a == 0L) return "$s${dots(a)} TL"
-    val bin = a * 50; if (bin < 1000) return "$s$bin bin TL"
+/** Oyun tam sayılarla hesaplar; [unit] bir birimin kaç bin TL olduğudur, 0 ise tutar olduğu gibi yazılır. */
+fun money(n: Int, unit: Int = 0): String {
+    val s = if (n < 0) "-" else ""; val a = kotlin.math.abs(n.toLong()); if (unit == 0 || a == 0L) return "$s${dots(a)} TL"
+    val bin = a * unit; if (bin < 1000) return "$s$bin bin TL"
     val f = (bin % 1000 / 10).toString().padStart(2, '0').trimEnd('0'); return "$s${dots(bin / 1000)}${if (f.isEmpty()) "" else ",$f"} milyon TL"
 }
 
 val RULES: List<RuleSpec> = listOf(
     RuleSpec("minutes", "Oyun süresi", "Süre dolunca en zengin oyuncu kazanır. Süresiz oyunda son kalan kazanır.", 0, 0 to "Süresiz", 60 to "60 dakika", 90 to "90 dakika", 120 to "120 dakika"),
-    RuleSpec("money", "Para", "Gerçekçide tutarlar bugünün fiyatlarına yakındır: Bebek 20 milyon TL. Klasikte küçük sayılar kullanılır: Bebek 400 TL.", 1, 1 to "Gerçekçi", 0 to "Klasik"),
+    RuleSpec("money", "Para", "Gerçekçide fiyat ve kiralar İstanbul piyasasından gelir. Klasikte küçük sayılar kullanılır: en pahalı yer 400 TL.", 1, 1 to "Gerçekçi", 0 to "Klasik"),
+    // Tutarlar 100 bin TL cinsinden; 55 ve 250 gerçek piyasanın iki ucudur, mStart 0 ise oyun kendisi hesaplar
+    RuleSpec("mMin", "En ucuz yer", "", 55, *mn(10, 20, 30, 40, 55, 75, 100, 150, 200, 300, 500, 1000)),
+    RuleSpec("mMax", "En pahalı yer", "", 250, *mn(50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 2000, 5000)),
+    RuleSpec("mStart", "Başlangıç parası", "", 0, *mn(0, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 3000, 5000, 7500, 10000, 20000)),
     RuleSpec("startCash", "Başlangıç parası", "Herkes oyuna bu parayla başlar.", 1500, *tl(1000, 1500, 2000, 2500)),
     RuleSpec("salary", "Başlangıçtan geçiş", "Başlangıç karesinden her geçişte alınan para.", 200, *tl(100, 200, 300, 400)),
     RuleSpec("doubleStart", "Başlangıca tam gelme", "Tam Başlangıç karesinde duran iki kat para alır.", 0, *onOff("İki kat", "Normal")),
@@ -40,7 +45,8 @@ class Rules(m: Obj = emptyMap()) {
     operator fun get(k: String): Int = v.getValue(k)
     fun on(k: String) = get(k) != 0
     fun toMap(): Obj = v
-    fun with(m: Obj) = Rules(v + m)
+    /** En ucuz yer en pahalıyı geçemez: geçiren değişiklik yok sayılır. */
+    fun with(m: Obj) = Rules(v + m).let { if (it["mMin"] >= it["mMax"]) this else it }
     val classic get() = RULES.all { v[it.key] == it.def }
 
     companion object {

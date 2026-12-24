@@ -24,7 +24,9 @@ const val POT = -2
  * Oyunun tamamı: durum ve kurallar. Ağdan ve ekrandan habersizdir. Her hamle [act] ile gelir; geçersizse kısa bir açıklama döner,
  * geçerliyse durum değişir. Öncelik sırası: borç, açık artırma, sırası gelenin hamlesi.
  */
-class Engine(val rules: Rules, val players: List<Pl>, private val random: Random = Random(System.nanoTime())) {
+class Engine(val rules: Rules, val players: List<Pl>, private val random: Random = Random(System.nanoTime()), market: Int = Market.VERSION) {
+    /** Bu oyunun fiyatları ve tahta sırası. */
+    val mk = Market(rules, market)
     enum class Phase { ROLL, BUY, CARD, END, WAIT }
 
     val owner = IntArray(40) { -1 }
@@ -58,14 +60,14 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     val current get() = players[turn]
     private val alive get() = players.filter { !it.out }
     fun props(id: Int) = (0 until 40).filter { owner[it] == id }
-    private fun sq(i: Int) = Board.squares[i]
+    private fun sq(i: Int) = mk.squares[i]
     private fun name(id: Int) = p(id).name
-    private fun money(n: Int) = money(n, rules.on("money"))
+    private fun money(n: Int) = mk.money(n)
 
     private fun ev(type: String, text: String, vararg d: Pair<String, Any?>) { log += Ev(++seq, type, text, mapOf(*d)); if (log.size > 80) log.removeAt(0) }
 
     fun begin() {
-        for (q in players) q.cash = rules["startCash"]
+        for (q in players) q.cash = mk.start
         val first = random.nextInt(players.size); turn = first
         ev("start", "Oyun başladı. İlk sıra: ${current.name}", "p" to current.id)
         val n = rules["deal"]
@@ -107,7 +109,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         if (phase != need) return ""
         when (k) {
             "roll" -> roll(q)
-            "payjail" -> { if (q.jail == 0) return ""; val f = rules["jailFine"]; if (q.cash < f) return "Paran yetmiyor"; q.jail = 0; charge(q, f, POT, "Zindandan çıkış"); ev("free", "${q.name} parasını ödeyip zindandan çıktı", "p" to q.id) }
+            "payjail" -> { if (q.jail == 0) return ""; val f = mk.amt(rules["jailFine"]); if (q.cash < f) return "Paran yetmiyor"; q.jail = 0; charge(q, f, POT, "Zindandan çıkış"); ev("free", "${q.name} parasını ödeyip zindandan çıktı", "p" to q.id) }
             "cardjail" -> { if (q.jail == 0 || q.free.isEmpty()) return ""; giveBackCard(q.free[0]); q.free = q.free.drop(1); q.jail = 0; ev("free", "${q.name} kartını kullanıp zindandan çıktı", "p" to q.id) }
             "buy" -> { val i = q.pos; if (q.cash < sq(i).price) return "Paran yetmiyor. İpotekle ya da teklifle para bulabilirsin"
                 q.cash -= sq(i).price; owner[i] = q.id; ev("buy", "${q.name} satın aldı: ${sq(i).name}, ${money(sq(i).price)}", "p" to q.id, "sq" to i); endMove() }
@@ -126,7 +128,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         if (q.jail > 0) {
             again = false
             if (dbl) { q.jail = 0; ev("free", "${q.name} çift atıp zindandan çıktı", "p" to q.id); moveBy(q, x + y) }
-            else if (++q.jail > rules["jailTurns"]) { q.jail = 0; phase = Phase.WAIT; pendingMove = x + y; charge(q, rules["jailFine"], POT, "Zindandan çıkış") }
+            else if (++q.jail > rules["jailTurns"]) { q.jail = 0; phase = Phase.WAIT; pendingMove = x + y; charge(q, mk.amt(rules["jailFine"]), POT, "Zindandan çıkış") }
             else { ev("stay", "${q.name} zindanda kaldı", "p" to q.id); phase = Phase.END }
             return
         }
@@ -140,7 +142,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         ev("move", "${q.name}: ${sq(q.pos).name}", "p" to q.id, "from" to from, "k" to n)
         if (from + n >= 40) {
             q.lap++
-            val s = rules["salary"] * if (q.pos == START_POS && rules.on("doubleStart")) 2 else 1
+            val s = mk.amt(rules["salary"]) * if (q.pos == START_POS && rules.on("doubleStart")) 2 else 1
             q.cash += s; ev("salary", "${q.name} Başlangıç'tan geçti: +${money(s)}", "p" to q.id, "amt" to s)
         }
         land(q, special)
@@ -157,7 +159,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
                 card = d[0]; val free = Board.card(card).act == Do.FREE
                 decks = decks.mapIndexed { j, x -> if (j != k) x else if (free) x.drop(1) else x.drop(1) + x[0] }
                 phase = Phase.CARD
-                ev("card", "${q.name}, ${s.name}: ${Board.cardText(card, rules.on("money"))}", "p" to q.id, "card" to card, "deck" to k); return
+                ev("card", "${q.name}, ${s.name}: ${mk.cardText(card)}", "p" to q.id, "card" to card, "deck" to k); return
             }
             Kind.PARK -> if (pot > 0) { q.cash += pot; ev("pot", "${q.name} Çay Bahçesi'nde birikeni aldı: +${money(pot)}", "p" to q.id, "amt" to pot); pot = 0 }
             Kind.LAND, Kind.STATION, Kind.UTILITY -> {
@@ -182,8 +184,8 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         val o = owner[i]; val s = sq(i)
         val same = Board.groupOf(i).count { owner[it] == o }
         return when (s.kind) {
-            Kind.STATION -> (25 shl (same - 1)) * if (special == 1) 2 else 1
-            Kind.UTILITY -> sum * if (special == 2 || same == 2) 10 else 4
+            Kind.STATION -> mk.amt(25 shl (same - 1)) * if (special == 1) 2 else 1
+            Kind.UTILITY -> sum * mk.amt(if (special == 2 || same == 2) 10 else 4)
             else -> if (level[i] > 0) s.rent[level[i]] else s.rent[0] * if (same == Board.groupOf(i).size) 2 else 1
         }
     }
@@ -200,15 +202,15 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     private fun applyCard(q: Pl) {
         val c = Board.card(card); val id = card; card = -1
         when (c.act) {
-            Do.MONEY -> if (c.a >= 0) { q.cash += c.a; ev("gain", "${q.name}: +${money(c.a)}", "p" to q.id, "amt" to c.a) } else charge(q, -c.a, POT, "Kart")
-            Do.GOTO -> return moveBy(q, (c.a - q.pos + 40) % 40)
+            Do.MONEY -> { val m = mk.amt(c.a); if (m >= 0) { q.cash += m; ev("gain", "${q.name}: +${money(m)}", "p" to q.id, "amt" to m) } else charge(q, -m, POT, "Kart") }
+            Do.GOTO -> return moveBy(q, (mk.pic.indexOf(c.a) - q.pos + 40) % 40)
             Do.BACK -> return moveBy(q, -c.a)
             Do.STATION, Do.UTILITY -> { val k = if (c.act == Do.STATION) Kind.STATION else Kind.UTILITY
                 return moveBy(q, (1..40).first { sq((q.pos + it) % 40).kind == k }, if (k == Kind.STATION) 1 else 2) }
             Do.JAIL -> return jail(q)
             Do.FREE -> { q.free = q.free + id; ev("keep", "${q.name} zindandan çıkış kartını sakladı", "p" to q.id) }
-            Do.REPAIR -> { val mine = props(q.id); val sum = mine.sumOf { if (level[it] == 5) c.b else level[it] * c.a }; if (sum > 0) charge(q, sum, POT, "Bakım") else ev("none", "${q.name} için ödenecek bakım yok", "p" to q.id) }
-            Do.EACH -> for (o in alive) if (o !== q) if (c.a > 0) charge(o, c.a, q.id, "Hediye") else charge(q, -c.a, o.id, "Tatlı parası")
+            Do.REPAIR -> { val mine = props(q.id); val sum = mine.sumOf { if (level[it] == 5) mk.amt(c.b) else level[it] * mk.amt(c.a) }; if (sum > 0) charge(q, sum, POT, "Bakım") else ev("none", "${q.name} için ödenecek bakım yok", "p" to q.id) }
+            Do.EACH -> for (o in alive) if (o !== q) if (c.a > 0) charge(o, mk.amt(c.a), q.id, "Hediye") else charge(q, mk.amt(-c.a), o.id, "Tatlı parası")
         }
         endMove()
     }
@@ -283,7 +285,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     fun housesLeft() = if (rules.on("limited")) 32 - level.sumOf { if (it in 1..4) it else 0 } else 99
     fun hotelsLeft() = if (rules.on("limited")) 12 - level.count { it == 5 } else 99
     private fun units(l: Int) = if (l == 5) rules["hotelAt"] + 1 else l
-    private fun cost(i: Int) = Board.houseCost[sq(i).group]
+    private fun cost(i: Int) = mk.houseCost[sq(i).group]
 
     fun buildProblem(q: Pl, i: Int, pay: Boolean = true): String? {
         if (i !in 0 until 40 || owner[i] != q.id || sq(i).kind != Kind.LAND) return "Buraya ev dikilmez"
@@ -457,7 +459,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
     // Kayıt
 
     fun save(): Obj = mapOf(
-        "rules" to rules.toMap(), "players" to players.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "cash" to it.cash, "pos" to it.pos, "jail" to it.jail, "free" to it.free, "out" to it.out, "lap" to it.lap) },
+        "rules" to rules.toMap(), "mkt" to mk.version, "players" to players.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "cash" to it.cash, "pos" to it.pos, "jail" to it.jail, "free" to it.free, "out" to it.out, "lap" to it.lap) },
         "owner" to owner, "level" to level, "mort" to mort, "turn" to turn, "phase" to phase.name, "dice" to dice, "doubles" to doubles, "again" to again, "card" to card, "pot" to pot, "pm" to pendingMove,
         "debts" to debts.map { mapOf("who" to it.who, "amt" to it.amt, "to" to it.to, "why" to it.why) }, "aq" to auctionQueue,
         "au" to auction?.let { mapOf("prop" to it.prop, "high" to it.high, "by" to it.by, "passed" to it.passed, "house" to it.house) },
@@ -470,7 +472,7 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
 
     companion object {
         fun load(m: Obj): Engine {
-            val g = Engine(Rules(m.o("rules") ?: emptyMap()), m.objs("players").map { q -> Pl(q.i("id"), q.s("name"), q.i("color"), q.i("piece")).apply { cash = q.i("cash"); pos = q.i("pos"); jail = q.i("jail"); free = q.ints("free"); out = q.b("out"); lap = q.i("lap") } })
+            val g = Engine(Rules(m.o("rules") ?: emptyMap()), market = m.i("mkt", 1), players = m.objs("players").map { q -> Pl(q.i("id"), q.s("name"), q.i("color"), q.i("piece")).apply { cash = q.i("cash"); pos = q.i("pos"); jail = q.i("jail"); free = q.ints("free"); out = q.b("out"); lap = q.i("lap") } })
             m.ints("owner").forEachIndexed { i, v -> g.owner[i] = v }; m.ints("level").forEachIndexed { i, v -> g.level[i] = v }; m.l("mort").forEachIndexed { i, v -> g.mort[i] = v == true }
             g.turn = m.i("turn"); g.phase = Phase.valueOf(m.s("phase")); g.dice = m.ints("dice"); g.doubles = m.i("doubles"); g.again = m.b("again"); g.card = m.i("card", -1); g.pot = m.i("pot"); g.pendingMove = m.i("pm")
             m.objs("debts").forEach { g.debts += Debt(it.i("who"), it.i("amt"), it.i("to"), it.s("why")) }; g.auctionQueue += m.ints("aq")

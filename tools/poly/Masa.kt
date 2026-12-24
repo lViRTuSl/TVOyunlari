@@ -30,7 +30,7 @@ fun kur(n: Node, id: String, m: Obj) {
 /** Ekran denemesi için yarısı oynanmış bir oturum kaydeder: Demo <klasör> <tohum> <adım> <kişi> */
 object Demo {
     @JvmStatic fun main(a: Array<String>) {
-        val g = PolyFuzz.play(a[1].toInt(), Rules(mapOf("minutes" to 90)), a[3].toInt(), a[2].toInt(), false).first
+        val g = PolyFuzz.play(a[1].toInt(), Rules(mapOf("minutes" to 90, "money" to (a.getOrNull(4)?.toInt() ?: 1))), a[3].toInt(), a[2].toInt(), false).first
         val r = Room("DEMO23", "Salon oyunu", "4821", "tv".repeat(16), { 0L }, {}); val names = listOf("Ayşe", "Mehmet", "Zeynep", "Can", "Çağrı", "Gülşah", "Dede", "İrem")
         g.players.forEachIndexed { i, q -> q.name = names[i]; q.color = i; q.piece = i; r.seats += Seat(q.id, q.name, i, i, "abcdefgh"[i].toString().repeat(32)) }
         r.game = g; r.rules = g.rules; r.created = System.currentTimeMillis(); r.updated = r.created; r.epoch = 1

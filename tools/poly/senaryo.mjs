@@ -3,7 +3,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const { chromium } = createRequire(process.cwd() + '/')('playwright')
 const out = process.argv[2], cmd = process.argv.slice(3), IP = '127.0.0.10', U = `http://${IP}:8770`, dir = fs.mkdtempSync('/tmp/ms-'); let fail = 0
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ok = (c, m) => { if (!c) fail++; console.log((c ? 'TAMAM ' : 'HATA  ') + m); return c }
-execFileSync(cmd[0], [...cmd.slice(1), 'Demo', dir, '7', '1', '3'])
+execFileSync(cmd[0], [...cmd.slice(1), 'Demo', dir, '7', '1', '3', '0'])
 const srv = spawn(cmd[0], [...cmd.slice(1), 'MasaKt', IP, dir, 'tahta', process.env.SAYFA || 'app/src/main/assets/poly', ''], { stdio: ['pipe', 'pipe', 'inherit'] }); let l = ''; srv.stdout.on('data', d => l += d); while (!l.includes('hazir')) await sleep(50)
 const br = await chromium.launch({ channel: 'chrome' }), errs = []
 const open = async (q, vp) => { const c = await br.newContext({ viewport: vp, locale: 'tr-TR' }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(U + q); return p }

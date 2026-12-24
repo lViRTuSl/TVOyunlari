@@ -125,6 +125,7 @@ class Node(
                     when (m.s("t")) {
                         "p" -> Unit
                         "home" -> { homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
+                        "price" -> c.out(Json.write(mapOf("t" to "price", "market" to Market(Rules().with(m.o("rules") ?: emptyMap())).toMap())))
                         "create" -> create(m).let { n ->
                             homes.remove(c); c.out(Json.write(mapOf("t" to "opened", "s" to n.id)))
                             // Telefondan kurulan oyunun tahtası, listede bekleyen televizyonda kendiliğinden açılır
@@ -304,8 +305,7 @@ class Node(
 
     companion object {
         private val BOARD: ByteArray by lazy {
-            Json.write(mapOf("squares" to Board.squares.mapIndexed { i, s -> mapOf("name" to s.name, "kind" to s.kind.name, "price" to s.price, "group" to s.group, "rent" to s.rent, "set" to if (s.ownable) Board.groupOf(i) else emptyList()) },
-                "cost" to Board.houseCost, "spec" to Rules.spec)).toByteArray()
+            Json.write(mapOf("market" to Market(Rules()).toMap(), "spec" to Rules.spec)).toByteArray()
         }
         const val TAKE_MS = 15_000L; const val SETTLE_MS = 3_000L
         private const val HEX = "0123456789abcdef"

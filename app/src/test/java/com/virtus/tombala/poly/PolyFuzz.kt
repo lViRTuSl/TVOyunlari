@@ -27,21 +27,21 @@ object PolyFuzz {
                 0, 1 -> if (mine.isNotEmpty()) g.act(x.id, mapOf("a" to "build", "p" to mine.random(r)))
                 2 -> if (mine.isNotEmpty() && r.nextInt(6) == 0) g.act(x.id, mapOf("a" to listOf("mort", "sell").random(r), "p" to mine.random(r)))
                 3 -> if (mine.isNotEmpty()) g.act(x.id, mapOf("a" to "unmort", "p" to mine.random(r)))
-                4 -> { val t = live.random(r); val th = g.props(t.id); if (t !== x) g.act(x.id, mapOf("a" to "offer", "to" to t.id, "gc" to r.nextInt(0, 200), "gp" to mine.shuffled(r).take(r.nextInt(2)), "wp" to th.shuffled(r).take(r.nextInt(3)), "wc" to if (r.nextInt(3) == 0) r.nextInt(100) else 0, "wj" to r.nextInt(2) * r.nextInt(2))) }
+                4 -> { val t = live.random(r); val th = g.props(t.id); if (t !== x) g.act(x.id, mapOf("a" to "offer", "to" to t.id, "gc" to g.mk.amt(r.nextInt(0, 200)), "gp" to mine.shuffled(r).take(r.nextInt(2)), "wp" to th.shuffled(r).take(r.nextInt(3)), "wc" to if (r.nextInt(3) == 0) r.nextInt(100) else 0, "wj" to r.nextInt(2) * r.nextInt(2))) }
                 5 -> g.offers.randomOrNull(r)?.let { o -> g.act(o.to, mapOf("a" to listOf("accept", "accept", "reject").random(r), "id" to o.id)) }
             }
             check(g)
             if (g.over) break
             val au = g.auction; val w = g.waiting()
             if (w == null && au != null) {
-                val q = g.players.filter { !it.out }.random(r); val lim = Board.squares[au.prop].price * (0.6 + r.nextDouble() * 0.6)
-                val e = if (au.high + 10 < lim && q.cash > au.high + 10) g.act(q.id, mapOf("a" to "bid", "v" to au.high + r.nextInt(1, 40))) else g.act(q.id, mapOf("a" to "pass"))
+                val q = g.players.filter { !it.out }.random(r); val lim = g.mk.squares[au.prop].price * (0.6 + r.nextDouble() * 0.6)
+                val e = if (au.high + g.mk.amt(10) < lim && q.cash > au.high + g.mk.amt(10)) g.act(q.id, mapOf("a" to "bid", "v" to au.high + r.nextInt(1, 40) * g.mk.amt(4) / 4 + 1)) else g.act(q.id, mapOf("a" to "pass"))
                 if (r.nextInt(60) == 0) g.closeAuction()
             } else if (w != null) {
                 val q = g.p(w); val d = g.debts.firstOrNull()
                 if (d != null) { if (r.nextInt(3) == 0) g.auto(w) else { val p = g.props(w); val e = if (p.isEmpty()) g.act(w, mapOf("a" to "broke")) else g.act(w, mapOf("a" to listOf("mort", "sell").random(r), "p" to p.random(r))); if (r.nextInt(20) == 0) g.auto(w) } }
                 else {
-                    val a = when (g.phase) { Engine.Phase.ROLL -> if (q.jail > 0 && r.nextInt(3) == 0) listOf("payjail", "cardjail").random(r) else "roll"; Engine.Phase.BUY -> if (q.cash > Board.squares[q.pos].price + 50) "buy" else "decline"; Engine.Phase.CARD -> "ok"; Engine.Phase.END -> "end"; else -> error("bekleme takıldı") }
+                    val a = when (g.phase) { Engine.Phase.ROLL -> if (q.jail > 0 && r.nextInt(3) == 0) listOf("payjail", "cardjail").random(r) else "roll"; Engine.Phase.BUY -> if (q.cash > g.mk.squares[q.pos].price + 50) "buy" else "decline"; Engine.Phase.CARD -> "ok"; Engine.Phase.END -> "end"; else -> error("bekleme takıldı") }
                     val s = g.step; val e = g.act(w, mapOf("a" to a, "step" to s))
                     if (e != null && a != "payjail" && a != "cardjail") error("$a: $e")
                     // Aynı basışın ikincisi hiçbir şey yapmamalı

@@ -17,21 +17,32 @@ class PolyTest {
         assertTrue("biten $bitti", bitti > 15)
     }
 
-    private fun engine(rules: Obj = emptyMap(), n: Int = 3) = Engine(Rules(rules), List(n) { Pl(it + 1, "O${it + 1}", it, it) }, Random(3)).apply { begin(); turn = 0 }
+    private fun engine(rules: Obj = emptyMap(), n: Int = 3) = Engine(Rules(mapOf("money" to 0) + rules), List(n) { Pl(it + 1, "O${it + 1}", it, it) }, Random(3)).apply { begin(); turn = 0 }
     private fun Engine.go(a: String) = act(waiting()!!, mapOf("a" to a, "step" to step))
     private fun Engine.dice(a: Int, b: Int) { fixedDice = { a to b } }
 
     @Test fun paraYazimi() {
-        assertEquals(listOf("0 TL", "100 bin TL", "2,5 milyon TL", "3 milyon TL", "1,3 milyon TL", "75 milyon TL", "586,15 milyon TL"), listOf(0, 2, 50, 60, 26, 1500, 11723).map { money(it, true) })
-        assertEquals("1.500 TL", money(1500)); assertEquals("Eski montun cebinden para çıktı. 2,5 milyon TL al.", Board.cardText(6, true))
-        for (c in 0 until 32) assertTrue(Board.card(c).a !in listOf(25, 40) || Regex("\\d+ TL").findAll(Board.cardText(c, false)).count() > 0)
+        assertEquals(listOf("0 TL", "100 bin TL", "2,5 milyon TL", "3 milyon TL", "1,3 milyon TL", "75 milyon TL", "586,15 milyon TL"), listOf(0, 2, 50, 60, 26, 1500, 11723).map { money(it, 50) })
+        assertEquals("1.500 TL", money(1500)); assertEquals("Eski montun cebinden para çıktı. 2,5 milyon TL al.", Market(Rules(mapOf("money" to 1)), 1).cardText(6))
+        for (c in 0 until 32) assertTrue(Board.card(c).a !in listOf(25, 40) || Regex("\\d+ TL").findAll(Board.card(c).text).count() > 0)
     }
 
     /** Eski sürümün kaydı yeni ölçekte açılır; eski ölçekli olay satırı kalmaz. */
     @Test fun eskiKayitCevrilir() {
         val r = Room("ESKI22", "x", "1111", "d".repeat(32), { 0L }, {}); val g = engine(); g.go("roll"); r.game = g; for (q in g.players) r.seats += Seat(q.id, q.name, q.id, q.id, "e".repeat(31) + q.id)
-        val m = r.save().toMutableMap(); m["rules"] = (m["rules"] as Map<*, *>) - "money"
-        val y = Room.load(Json.obj(Json.write(m)), { 0L }, {}); assertTrue(y.game!!.log.isEmpty()); assertEquals(g.step, y.game!!.step); assertTrue(y.rules.on("money"))
+        r.rules = Rules(); val m = r.save().toMutableMap(); m["rules"] = (m["rules"] as Map<*, *>) - "money"; m["game"] = (m["game"] as Map<*, *>) - "mkt" + ("rules" to emptyMap<String, Any>())
+        val y = Room.load(Json.obj(Json.write(m)), { 0L }, {}); assertTrue(y.game!!.log.isEmpty()); assertEquals(g.step, y.game!!.step); val k = y.game!!.mk; assertEquals(listOf("Esenler", "3 milyon TL", "75 milyon TL"), listOf(k.squares[1].name, k.money(k.squares[1].price), k.money(k.start)))
+    }
+
+    @Test fun piyasa() {
+        val d = Market(Rules()); val l = d.squares.filter { it.kind == Kind.LAND }; assertEquals(22, l.map { it.name }.toSet().size)
+        assertEquals(l.map { it.price }.sorted(), l.map { it.price }); assertEquals("5,5 milyon TL", d.money(l[0].price)); assertEquals("25 milyon TL", d.money(l[21].price)); assertEquals("Bebek", l[21].name)
+        for (a in listOf(10, 55, 200, 1000)) for (b in listOf(50, 250, 1000, 5000)) if (a < b) { val m = Market(Rules().with(mapOf("mMin" to a, "mMax" to b))); val x = m.squares.filter { it.kind == Kind.LAND }
+            assertEquals(a * 10, x.first().price); assertEquals(b * 10, x.last().price); for (s in x) assertTrue("${s.name} $a-$b ${s.rent}", s.rent[0] > 0 && s.rent[0] * 2 <= s.rent[1] && s.rent.zipWithNext().all { it.first < it.second })
+            assertTrue(m.houseCost.all { it > 0 } && m.amt(1) >= 1 && m.start > 0) }
+        assertEquals(55, Rules().with(mapOf("mMin" to 300))["mMin"]); assertEquals(1500, Market(Rules(mapOf("money" to 0))).start)
+        // "Caddebostan'a git" kartı yeni sırada da Caddebostan'a götürür
+        val g = engine(); g.card = 1; g.phase = Engine.Phase.CARD; g.p(1).pos = 7; g.go("ok"); assertEquals("Caddebostan", g.mk.squares[g.p(1).pos].name)
     }
 
     /** Süreli oyun: süre dolunca tur tamamlanır, en varlıklı oyuncu birinci olur. */

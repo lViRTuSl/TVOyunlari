@@ -2,10 +2,13 @@
 // MultiPoly ekranları. Oyun kuralları burada yoktur: sunucu durumu gönderir, sayfa gösterir ve düğmeleri iletir.
 const $ = id => document.getElementById(id), N = window.Native || null, A = ART, Y = YER
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-/** Tutarlar klasik birimle gelir; Gerçekçi parada her birim 50 bin TL yazılır. [tls] dar yerler için kısadır. */
-const binlik = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), real = () => (scr == 'setup' && setup ? setup.v : V ? V.rules : {}).money !== 0
-const fmt = (n, mn, bin, one, r = real()) => { const s = n < 0 ? '-' : '', a = Math.abs(n), k = a * 50; if (!r || !a) return s + binlik(a) + one; if (k < 1000) return s + k + bin; const f = String(Math.round(k % 1000 / 10)).padStart(2, '0').replace(/0+$/, ''); return s + binlik(Math.floor(k / 1000)) + (f ? ',' + f : '') + mn }
-const tl = (n, r) => fmt(n, ' milyon TL', ' bin TL', ' TL', r), tls = n => fmt(n, ' mn', ' bin', '')
+/** Fiyat düzeni sunucudan gelir (Market.kt): kareler, ev bedelleri ve sabit tutarlar. [MK.unit]: bir birim kaç bin TL, 0 ise klasik küçük sayılar. [tls] dar yerler için kısadır. */
+let MK = { unit: 0, amt: {}, steps: [], station: [25, 50, 100, 200], util: [4, 10] }
+const useMarket = m => { MK = m; SQ = m.squares; COST = m.cost; sqMemo = [] }, amt = n => MK.amt[n] ?? n
+const binlik = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), real = () => MK.unit > 0
+const fmt = (n, mn, bin, one, u = MK.unit) => { const s = n < 0 ? '-' : '', a = Math.abs(n), k = a * u; if (!u || !a) return s + binlik(a) + one; if (k < 1000) return s + k + bin; const f = String(Math.round(k % 1000 / 10)).padStart(2, '0').replace(/0+$/, ''); return s + binlik(Math.floor(k / 1000)) + (f ? ',' + f : '') + mn }
+const tl = (n, u) => fmt(n, ' milyon TL', ' bin TL', ' TL', u), tls = n => fmt(n, ' mn', ' bin', '')
+const half = p => Math.floor(p / 2), faiz = p => Math.floor((half(p) + 9) / 10)
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const store = { get: k => { try { return localStorage.getItem('mp.' + k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem('mp.' + k, v) } catch (e) { } } }
 const q0 = new URLSearchParams(location.search), TV = N ? N.kind() == 'tv' : q0.get('tv') == '1' || store.get('tv') == '1'
@@ -52,6 +55,7 @@ function net() { const on = !wsOk && tries > 1; $('net').className = on ? 'on' :
 
 function on(m) {
   switch (m.t) {
+    case 'price': if (scr == 'setup') { useMarket(m.market); draw() } break
     case 'home': home = m; if (scr == 'home' || scr == 'setup') draw(); break
     case 'opened': if (m.role) role = m.role; enter(m.s); break
     case 'go': location.href = url(m.url, m.s, pin); break
@@ -80,6 +84,7 @@ function act(a, o) {
 let latest = null, pumping = false, seen = 0, seenNote = 0, pos = {}, rolling = false, faces = [0, 0], money = [], hot = -1, joke = null, jokeT = 0
 const me = () => V && V.seats.find(s => s.id == V.me), seat = id => V.seats.find(s => s.id == id), wait = ms => sleep(prefs.speed ? ms / prefs.speed : 0)
 function onView(v) {
+  if (v.market) useMarket(v.market)
   hosts = v.hosts.length ? v.hosts : hosts; pin = v.pin; if (v.g && v.g.au) deadline = Date.now() + v.g.au.left; turnEnd = v.g && v.g.turnLeft != null ? Date.now() + v.g.turnLeft : 0; gatherEnd = v.gatherLeft != null ? Date.now() + v.gatherLeft : 0
   if (N) N.joined(v.id, location.origin, v.pin, v.me || 0)
   if (scr != 'game') { scr = 'game'; seen = v.g ? Math.max(0, ...v.g.log.map(e => e.n)) : 0; seenNote = Math.max(0, ...v.notes.map(n => n.n)); V = null; if (v.g) resetPos(v); page = role == 'board' || !v.g ? 'bd' : 'pl' }
@@ -191,7 +196,16 @@ const MODES = [['classic', 'Klasik'], ['timed', 'Süreli'], ['custom', 'Özel']]
 function newSetup() { const d = {}; home.spec.forEach(r => d[r.key] = r.def); return { role: TV ? 'board' : 'play', mode: 'classic', v: d, pin: String(1000 + Math.floor(Math.random() * 9000)), name: `${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} oyunu` } }
 const changed = v => home0().some(r => v[r.key] != r.def), home0 = () => (home && home.spec) || SPEC
 const seg = (a, k, choices, v, dis) => `<div class="seg">${choices.map(c => `<button class="f ${c[0] == v ? 'on' : ''}" ${dis ? 'disabled' : ''} data-a="${a}" data-k="${a}${k}${c[0]}" data-key="${k}" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>`
-const ruleList = (v, a, dis, skip) => home0().filter(r => r.key != skip).map(r => `<div class="rule ${v[r.key] != r.def ? 'chg' : ''}"><h3>${r.title}</h3><p class="dim sm">${r.info}</p>${seg(a, r.key, r.choices.map(c => [c.v, r.money ? tl(c.v, v.money !== 0) : c.t]), v[r.key], dis)}</div>`).join('')
+/** Piyasa ayarı: en ucuz yer, en pahalı yer ve başlangıç parası adım adım seçilir, birkaç yerin fiyatı hemen görünür. Değerler 100 bin TL cinsindendir. */
+const MKEYS = [['mMin', 'En ucuz yer'], ['mMax', 'En pahalı yer'], ['mStart', 'Başlangıç parası']], spec = k => home0().find(r => r.key == k)
+const mNext = (v, k, d) => { const l = spec(k).choices.map(c => c.v), x = l[l.indexOf(v[k]) + d]; return x == null || (k == 'mMin' && x >= v.mMax) || (k == 'mMax' && x <= v.mMin) ? null : x }
+function market(v, dis) {
+  if (!v.money || !spec('mMin') || !real()) return ''; const st = v.mStart * 10, lands = SQ.filter(s => s.kind == 'LAND')
+  const row = ([k, t]) => { const b = d => dis ? '' : `<button class="iconb f" data-a="mstep" data-key="${k}" data-v="${d}" data-k="${k}${d}" ${mNext(v, k, d) == null ? 'disabled' : ''} aria-label="${d < 0 ? 'Azalt' : 'Artır'}">${d < 0 ? '−' : '+'}</button>`; return `<div class="mrow"><span class="grow">${t}</span>${b(-1)}<b class="gold mid">${k == 'mStart' ? tl(MK.start) + (st ? '' : '<small>otomatik</small>') : tl(v[k], 100)}</b>${b(1)}</div>` }
+  const bad = st && st < MK.auto * .45 ? 'Bu para az: çoğu yer alınamaz, oyun ilk turlarda kilitlenir.' : st > MK.auto * 3 ? 'Bu para çok fazla: kimse kolay batmaz, oyun bitmek bilmez.' : ''
+  return `<div class="card col mk"><h3>İstanbul piyasası</h3><p class="dim sm">Fiyat ve kiralar 2026 semt ortalamalarından gelir. Uçları değiştirirsen aradaki yerleri, kiraları ve bütün tutarları oyun ayarlar.</p>${MKEYS.map(row).join('')}${bad ? `<p class="badc sm">${bad} Önerilen: ${tl(MK.auto)}.</p>${dis ? '' : B('mauto', 'Önerileni seç', 's')}` : ''}<div class="mpre">${[0, 7, 14, 21].map(i => lands[i]).map(s => `<div><div class="${Y.cls(s.pic)}"></div><b>${s.name}</b><span>${tls(s.price)}</span><span class="dim">kira ${tls(s.rent[0])}</span></div>`).join('')}</div>${!dis && MKEYS.some(([k]) => v[k] != spec(k).def) ? B('mreset', 'Piyasaya dön', 's') : ''}</div>`
+}
+const ruleList = (v, a, dis, skip) => home0().filter(r => r.info && !(v.money && r.key == 'startCash')).map(r => `<div class="rule ${v[r.key] != r.def ? 'chg' : ''}"><h3>${r.title}</h3><p class="dim sm">${r.info}</p>${seg(a, r.key, r.choices.map(c => [c.v, r.key == 'startCash' ? tl(c.v, 0) : r.money ? tl(amt(c.v)) : c.t]), v[r.key], dis)}</div>`).join('')
 function Setup() {
   const s = setup
   return `<div class="scroll" id="su"><div class="page">${back('home', 'Yeni oyun kur')}
@@ -201,6 +215,7 @@ function Setup() {
   <div><h3 class="dim" style="margin-bottom:.4em">Kurallar</h3>${seg('smode', 'm', MODES, s.mode)}<p class="dim sm" style="margin:.5em .2em 0">${{ classic: 'Orijinal kurallar. Son kalan oyuncu kazanır.', timed: 'Orijinal kurallar, süre dolunca en zengin oyuncu kazanır.', custom: 'Her ayarı kendin seçersin. Klasikten farklı olanlar sarı görünür.' }[s.mode]}</p></div>
   ${s.mode == 'timed' ? `<div class="card">${seg('srule', 'minutes', [[60, '60 dakika'], [90, '90 dakika'], [120, '120 dakika']], s.v.minutes)}</div>` : ''}
   ${s.mode == 'custom' ? `<div class="card">${ruleList(s.v, 'srule')}${changed(s.v) ? B('sclassic', 'Klasiğe dön', 's w') : ''}</div>` : ''}
+  ${market(s.v)}
   ${B('create', 'Oyunu kur', 'p w')}</div></div>`
 }
 function keypad() { return `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'Sil', 0, 'Tamam'].map(k => `<button class="btn f ${k == 'Tamam' ? 'p' : ''}" data-a="key" data-k="key${k}" data-v="${k}" ${k == 'Tamam' && pinText.length != 4 ? 'disabled' : ''}>${k}</button>`).join('')}</div>` }
@@ -261,14 +276,14 @@ function todo() {
   if (g.au) {
     const a = g.au, s = SQ[a.sq], cd = '<b data-cd></b>', say = `${a.house ? `Bankadaki son ${g.level[a.sq] == r.hotelAt ? 'otel' : 'ev'}` : `Açık artırma: <b>${s.name}</b>`} ${a.by >= 0 ? `, ${nm(a.by)} ${tl(a.high)}` : ''} ${cd}`
     if (!m) return { say }; if (a.by == v.me) return { say: `En yüksek teklif senin: ${tl(a.high)} ${cd}` }; if (a.passed.includes(v.me)) return { say: `${say}. Çekildin` }
-    const inc = real() ? [10, 20, 100] : a.high < 100 ? [10, 25, 50] : [10, 50, 100], b = inc.filter(i => a.high + i <= m.cash).map(i => B('bid', `${real() ? tls(a.high + i) : tl(a.high + i)}${a.high ? `<small>+${tls(i)}</small>` : ''}`, 'p', `data-v="${a.high + i}" data-k="bid${i}"`))
+    const inc = real() ? MK.steps : a.high < 100 ? [10, 25, 50] : [10, 50, 100], b = inc.filter(i => a.high + i <= m.cash).map(i => B('bid', `${real() ? tls(a.high + i) : tl(a.high + i)}${a.high ? `<small>+${tls(i)}</small>` : ''}`, 'p', `data-v="${a.high + i}" data-k="bid${i}"`))
     if (!b.length && a.high < m.cash) b.push(B('bid', tl(m.cash), 'p', `data-v="${m.cash}"`)); return { mine: 1, say, b: b.join('') + B('act', 'Çekil', '', 'data-v="pass"') }
   }
   const c = seat(g.turn)
   if (g.turn != v.me) return { say: `<span class="who">${A.piece(c.piece, c.color)}<b>${nm(g.turn)}</b></span> ${c.on ? { ROLL: c.jail ? 'zindandan çıkmayı deniyor' : 'zar atacak', BUY: `${SQ[c.pos].name} için karar veriyor`, CARD: 'kartını okuyor' }[g.phase] || 'sırasını bitiriyor' : c.away ? 'sırada, uygulaması arka planda' : 'sırada, bağlantısı yok'}`, b: g.idle && m && c.on ? B('nudge', `${nm(g.turn)} yerine zorunlu hamleyi yap`) : '' }
   if (sent == g.step || (pumping && latest == null && rolling)) return { mine: 0, say: '…' }
   const X = (a, t, cls, dis) => B('act', t, cls, `data-v="${a}" data-k="x${a}" ${dis ? 'disabled' : ''}`)
-  if (g.phase == 'ROLL') return m.jail ? { mine: 1, say: `Zindandasın, ${m.jail}. deneme. Çift atarsan çıkarsın`, b: X('roll', 'Zar at', 'p') + X('payjail', tl(r.jailFine) + ' öde', '', m.cash < r.jailFine) + (m.free ? X('cardjail', 'Kartı kullan') : '') } : { mine: 1, say: g.dice[0] == g.dice[1] && g.dice[0] && g.log.some(e => e.t == 'dice' && e.p == v.me && e.n > lastTurn(g)) ? 'Çift attın, bir daha!' : '<b class="gold">Sıra sende</b>', b: X('roll', 'Zar at', 'p') }
+  if (g.phase == 'ROLL') return m.jail ? { mine: 1, say: `Zindandasın, ${m.jail}. deneme. Çift atarsan çıkarsın`, b: X('roll', 'Zar at', 'p') + X('payjail', tl(amt(r.jailFine)) + ' öde', '', m.cash < amt(r.jailFine)) + (m.free ? X('cardjail', 'Kartı kullan') : '') } : { mine: 1, say: g.dice[0] == g.dice[1] && g.dice[0] && g.log.some(e => e.t == 'dice' && e.p == v.me && e.n > lastTurn(g)) ? 'Çift attın, bir daha!' : '<b class="gold">Sıra sende</b>', b: X('roll', 'Zar at', 'p') }
   if (g.phase == 'BUY') { const s = SQ[m.pos]; return { mine: 1, say: `<b>${s.name}</b> sahipsiz${m.cash < s.price ? '. <span class="badc">Paran yetmiyor</span>' : ''}`, b: X('buy', `Satın al, ${tl(s.price)}`, 'p', m.cash < s.price) + X('decline', r.auction ? 'Açık artırmaya bırak' : 'Alma') } }
   if (g.phase == 'CARD') return { mine: 1, say: page == 'pl' || wide() ? esc(g.card.x) : 'Kartını oku', b: X('ok', 'Tamam', 'p') }
   return { mine: 1, say: '<b class="gold">Sıra hâlâ sende.</b> Ev dikebilir, teklif verebilirsin', b: X('end', 'Sırayı bitir', 'p') }
@@ -308,7 +323,7 @@ function tile(g, st, o, s, i) {
   const price = s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5)
   const badge = own ? `<div class="bad" style="width:${bs}px;height:${bs}px;${sd == 1 ? `right:${pad.right + 2}px` : sd == 3 ? `left:${pad.left + 2}px` : 'right:2px'};top:${pad.top + 2}px">${A.piece(own.piece, own.color)}</div>` : ''
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
-    `<div class="${Y.cls(i)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(i)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
+    `<div class="${Y.cls(SQ[i].pic)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(SQ[i].pic)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
 }
 /** Televizyon sade başlar; akıcıysa süslemeler açılır, yavaşlarsa geri kapanır. Ayarlar'da "Tam" seçilirse karışılmaz. */
 let measured = false
@@ -357,7 +372,7 @@ function drawCtr() {
   if (!g) return put('ctr', `${A.skyline(1)}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div><div class="mid">Şifre <span class="pinline">${v.pin}</span></div></div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
   put('ctr', `${A.skyline(1)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
 }
-const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(a.sq)}"></div><h3>${A.icon('gavel')}${a.house ? 'Son ev kimin?' : 'Açık artırma'}</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
+const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(SQ[a.sq].pic)}"></div><h3>${A.icon('gavel')}${a.house ? 'Son ev kimin?' : 'Açık artırma'}</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
 function tickers() {
   document.querySelectorAll('[data-cd]').forEach(e => { e.textContent = V && V.g && V.g.au ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' sn' : '' }); document.querySelectorAll('[data-ge]').forEach(e => { e.textContent = `Oyun ${Math.max(0, Math.ceil((gatherEnd - Date.now()) / 1000))} sn sonra kendiliğinden sürer` }); document.querySelectorAll('[data-te]').forEach(e => { e.textContent = Math.max(0, Math.ceil((turnEnd - Date.now()) / 1000)) + ' sn' })
   document.querySelectorAll('[data-clock]').forEach(e => { const m = Math.max(0, Math.ceil(V.rules.minutes - V.ms / 60000)); e.textContent = m ? `${m} dk kaldı` : 'Son tur' })
@@ -368,9 +383,9 @@ function confetti(on) { let c = $('cf'); if (!on) { if (c) c.remove(); return } 
 // Oyuncu sayfası
 
 const gcol = i => SQ[i].group >= 0 ? A.GROUPS[SQ[i].group] : '#3E6478'
-const deed = (i, x = '') => { const g = V.g, s = SQ[i], l = g.level[i], full = s.set.length > 1 && s.set.every(j => g.owner[j] == g.owner[i]); return `<button class="deed f ${g.mort[i] ? 'm' : ''} ${full && s.kind == 'LAND' ? 'full' : ''} ${x.includes('sel') ? 'sel' : ''} ${x.includes('no') ? 'no' : ''}" data-a="${x.includes('t:') ? 'tpick' : 'sq'}" data-id="${i}" data-k="d${i}" style="--g:${gcol(i)}"><span class="dp ${Y.cls(i)}" style="background-position:${Y.focus(i)}% 60%"><span class="hs">${l == 5 ? A.build(1) : A.build(0).repeat(l)}</span></span><span class="n">${s.name}</span><span class="r">${g.mort[i] ? 'ipotekli' : 'kira ' + rentText(i)}</span></button>` }
-function rentNow(i) { const g = V.g, s = SQ[i], o = g.owner[i], same = s.set.filter(j => g.owner[j] == o).length; return s.kind == 'STATION' ? 25 << (same - 1) : s.kind == 'UTILITY' ? null : g.level[i] ? s.rent[g.level[i]] : s.rent[0] * (same == s.set.length ? 2 : 1) }
-const rentText = i => { const r = rentNow(i); if (r != null) return tls(r); const k = SQ[i].set.every(j => V.g.owner[j] == V.g.owner[i]) ? 10 : 4; return real() ? `zar x ${tls(k)}` : `zar x${k}` }
+const deed = (i, x = '') => { const g = V.g, s = SQ[i], l = g.level[i], full = s.set.length > 1 && s.set.every(j => g.owner[j] == g.owner[i]); return `<button class="deed f ${g.mort[i] ? 'm' : ''} ${full && s.kind == 'LAND' ? 'full' : ''} ${x.includes('sel') ? 'sel' : ''} ${x.includes('no') ? 'no' : ''}" data-a="${x.includes('t:') ? 'tpick' : 'sq'}" data-id="${i}" data-k="d${i}" style="--g:${gcol(i)}"><span class="dp ${Y.cls(SQ[i].pic)}" style="background-position:${Y.focus(SQ[i].pic)}% 60%"><span class="hs">${l == 5 ? A.build(1) : A.build(0).repeat(l)}</span></span><span class="n">${s.name}</span><span class="r">${g.mort[i] ? 'ipotekli' : 'kira ' + rentText(i)}</span></button>` }
+function rentNow(i) { const g = V.g, s = SQ[i], o = g.owner[i], same = s.set.filter(j => g.owner[j] == o).length; return s.kind == 'STATION' ? MK.station[same - 1] : s.kind == 'UTILITY' ? null : g.level[i] ? s.rent[g.level[i]] : s.rent[0] * (same == s.set.length ? 2 : 1) }
+const rentText = i => { const r = rentNow(i); if (r != null) return tls(r); const k = MK.util[SQ[i].set.every(j => V.g.owner[j] == V.g.owner[i]) ? 1 : 0]; return real() ? `zar x ${tls(k)}` : `zar x${k}` }
 const mineOf = id => SQ.map((_, i) => i).filter(i => V.g.owner[i] == id).sort((a, b) => (SQ[a].group < 0 ? 9 : SQ[a].group) - (SQ[b].group < 0 ? 9 : SQ[b].group) || SQ[a].kind.localeCompare(SQ[b].kind) || a - b)
 function offerBox(o) {
   const g = V.g, inc = o.to == V.me, a = inc ? o.from : o.to, side = (c, p, j) => { const l = p.map(i => `<div class="row" style="gap:.4em"><i style="width:.8em;height:.8em;border-radius:.25em;flex:none;background:${SQ[i].group >= 0 ? A.GROUPS[SQ[i].group] : '#7F98A8'}"></i>${SQ[i].name}${g.mort[i] ? ' (ipotekli)' : ''}</div>`); if (c) l.push(`<b class="gold">${tl(c)}</b>`); if (j) l.push(`${j > 1 ? j + ' ' : ''}Zindandan çıkış kartı`); return l.join('') || '<span class="dim">Hiçbir şey</span>' }
@@ -400,9 +415,9 @@ function tapu(i) {
   const s = SQ[i], g = V.g, row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, o = g && g.owner[i] >= 0 ? nm(g.owner[i]) : null, h = V.rules.hotelAt
   let t = ''
   if (s.kind == 'LAND') t = row('Arsa kirası', tl(s.rent[0])) + row('Bütün renk grubu tek kişide', tl(s.rent[0] * 2)) + s.rent.slice(1, h + 1).map((r, k) => row(`<span class="hs">${A.build(0).repeat(k + 1)}</span>`, tl(r))).join('') + row(`<span class="hs">${A.build(1)}</span> Otel`, tl(s.rent[5])) + row('Ev ya da otel dikmek', tl(COST[s.group]))
-  else if (s.kind == 'STATION') t = [1, 2, 3, 4].map(n => row(`Sahibinde ${n} tane varsa`, tl(25 << (n - 1)))).join('')
-  else if (s.kind == 'UTILITY') t = row('Tek idare', real() ? `Zar x ${tl(4)}` : 'Zarın 4 katı') + row('İki idare', real() ? `Zar x ${tl(10)}` : 'Zarın 10 katı')
-  return `<div class="tapu" style="--g:${gcol(i)}"><div class="tin"><div class="${Y.cls(i)} tp"></div><div class="tb"><small>Tapu senedi</small><b>${s.name}</b></div><table class="rent">${t}${row('Fiyatı', tl(s.price))}${row('İpotek değeri', tl(s.price / 2))}${o ? row('Sahibi', o) : ''}</table><div class="seal">${A.seal(o && g ? seat(g.owner[i]) : null)}</div></div></div>`
+  else if (s.kind == 'STATION') t = [1, 2, 3, 4].map(n => row(`Sahibinde ${n} tane varsa`, tl(MK.station[n - 1]))).join('')
+  else if (s.kind == 'UTILITY') t = row('Tek idare', real() ? `Zar x ${tl(MK.util[0])}` : 'Zarın 4 katı') + row('İki idare', real() ? `Zar x ${tl(MK.util[1])}` : 'Zarın 10 katı')
+  return `<div class="tapu" style="--g:${gcol(i)}"><div class="tin"><div class="${Y.cls(SQ[i].pic)} tp"></div><div class="tb"><small>Tapu senedi</small><b>${s.name}</b></div><table class="rent">${t}${row('Fiyatı', tl(s.price))}${row('İpotek değeri', tl(half(s.price)))}${o ? row('Sahibi', o) : ''}</table><div class="seal">${A.seal(o && g ? seat(g.owner[i]) : null)}</div></div></div>`
 }
 const ABOUT = { START: 'Buradan her geçişte para alırsın.', TAX: 'Buraya gelen vergisini öder.', LUCK: 'Buraya gelen bir Kısmet kartı çeker.', LOCAL: 'Buraya gelen bir Muhtarlık kartı çeker.', JAIL: 'Zara denk gelip buraya konan yalnız ziyaretçidir. Zindana gönderilen çift atarak, para ödeyerek ya da kartla çıkar.', PARK: 'Çayını iç, dinlen. Burada bir şey ödenmez.', GOJAIL: 'Buraya gelen doğruca zindana gider.' }
 
@@ -419,11 +434,11 @@ function Sheet() {
 const SH = {
   sq: ({ id }) => {
     const s = SQ[id], g = V && V.g; if (!s) return
-    if (!s.price || !s.set.length) return [s.name, `<div class="${Y.cls(id)} tp big1"></div><p>${ABOUT[s.kind]}${s.kind == 'TAX' ? ` Tutar: <b>${tl(s.price)}</b>.` : ''}${id == 20 && V && V.rules.pool ? ` Bu oyunda ortada biriken parayı alırsın${g ? `: <b>${tl(g.pot)}</b>` : ''}.` : ''}</p>`]
+    if (!s.price || !s.set.length) return [s.name, `<div class="${Y.cls(SQ[id].pic)} tp big1"></div><p>${ABOUT[s.kind]}${s.kind == 'TAX' ? ` Tutar: <b>${tl(s.price)}</b>.` : ''}${id == 20 && V && V.rules.pool ? ` Bu oyunda ortada biriken parayı alırsın${g ? `: <b>${tl(g.pot)}</b>` : ''}.` : ''}</p>`]
     let b = ''; const m = me()
     if (g && m && g.owner[id] == m.id && !g.over) {
       const l = g.level[id], X = (a, t, dis) => B('do', t, 's grow', `data-v="${a}" data-id="${id}" data-k="do${a}" ${dis ? 'disabled' : ''}`), set = s.set.every(j => g.owner[j] == m.id), any = s.set.some(j => g.level[j])
-      b = `<div class="row wrap">${s.kind == 'LAND' ? X('build', `${l == V.rules.hotelAt ? 'Otel' : 'Ev'} dik, ${tl(COST[s.group])}`, !set || l == 5 || g.debt || g.au) + (l ? X('sell', `Yapı sat, +${tl(COST[s.group] / 2)}`) : '') : ''}${g.mort[id] ? X('unmort', `İpoteği kaldır, ${tl(s.price / 2 + Math.ceil(s.price / 20))}`, g.debt || g.au) : X('mort', `İpotek et, +${tl(s.price / 2)}`, any && s.kind == 'LAND')}</div>${s.kind == 'LAND' && !set ? '<p class="dim sm">Ev dikmek için aynı renkteki bütün yerler senin olmalı.</p>' : ''}`
+      b = `<div class="row wrap">${s.kind == 'LAND' ? X('build', `${l == V.rules.hotelAt ? 'Otel' : 'Ev'} dik, ${tl(COST[s.group])}`, !set || l == 5 || g.debt || g.au) + (l ? X('sell', `Yapı sat, +${tl(half(COST[s.group]))}`) : '') : ''}${g.mort[id] ? X('unmort', `İpoteği kaldır, ${tl(half(s.price) + faiz(s.price))}`, g.debt || g.au) : X('mort', `İpotek et, +${tl(half(s.price))}`, any && s.kind == 'LAND')}</div>${s.kind == 'LAND' && !set ? '<p class="dim sm">Ev dikmek için aynı renkteki bütün yerler senin olmalı.</p>' : ''}`
     } else if (g && m && !m.out && g.owner[id] >= 0 && !g.over) b = B('want', A.icon('swap') + 'Bu yer için teklif ver', 'g', `data-id="${id}"`)
     return [g && g.mort[id] ? 'Tapu (ipotekli)' : 'Tapu', tapu(id) + b]
   },
@@ -433,7 +448,7 @@ const SH = {
     if (!s.to) return ['Kime teklif vereceksin?', oth.map(x => `<button class="sess f" data-a="tto" data-id="${x.id}">${A.piece(x.piece, x.color)}<b class="grow">${esc(x.name)}</b><span class="dim sm">${mineOf(x.id).length} tapu</span></button>`).join('')]
     const t = seat(s.to); if (!t || t.out) return
     const can = i => SQ[i].kind != 'LAND' || !SQ[i].set.some(j => g.level[j]), L = (id, k) => { const l = mineOf(id); return l.length ? `<div class="deeds">${l.map(i => can(i) ? deed(i, 't:' + (s[k].includes(i) ? 'sel' : '')).replace('data-a="tpick"', `data-a="tpick" data-v="${k}"`) : deed(i, 't:no').replace('data-a="tpick"', 'disabled')).join('')}</div>` : '<p class="dim sm">Tapu yok</p>' }
-    const st = real() ? [10, 20, 100] : [10, 50, 100], step = (k, n, max) => `<button class="btn s f grow" data-a="tcash" data-key="${k}" data-v="${n}" ${n > 0 ? `data-max="${max}"` : ''} data-k="${k}${n}" ${n < 0 ? (s[k] ? '' : 'disabled') : s[k] >= max ? 'disabled' : ''}>${n > 0 ? '+' : ''}${tls(n)}</button>`
+    const st = real() ? MK.steps : [10, 50, 100], step = (k, n, max) => `<button class="btn s f grow" data-a="tcash" data-key="${k}" data-v="${n}" ${n > 0 ? `data-max="${max}"` : ''} data-k="${k}${n}" ${n < 0 ? (s[k] ? '' : 'disabled') : s[k] >= max ? 'disabled' : ''}>${n > 0 ? '+' : ''}${tls(n)}</button>`
     const M = (k, max) => `<b class="big gold mid">${tl(s[k])}</b><div class="row">${st.map(n => step(k, n, max)).join('')}</div><div class="row">${st.map(n => step(k, -n, max)).join('')}</div>`
     const F = (k, n) => n ? `<button class="btn s f ${s[k] ? 'g' : ''}" data-a="tcard" data-key="${k}" data-k="${k}">Zindandan çıkış kartı${s[k] ? ' eklendi' : ''}</button>` : '', empty = !(s.gc || s.wc || s.gp.length || s.wp.length || s.gj || s.wj)
     return [`${s.re ? 'Karşı teklif' : 'Teklif'}: ${esc(t.name)}`, `<div class="card col"><h3>Sen verirsin</h3>${L(m.id, 'gp')}${M('gc', m.cash)}${F('gj', m.free)}</div><div class="card col"><h3>${esc(t.name)} verir</h3>${L(t.id, 'wp')}${M('wc', 99999)}${F('wj', t.free)}</div>${[...s.gp, ...s.wp].some(i => g.mort[i]) ? '<p class="dim sm">İpotekli yeri alan, ipotek değerinin yüzde 10\'unu hemen bankaya öder.</p>' : ''}${B('tsend', 'Teklifi gönder', 'p', empty ? 'disabled' : '')}`]
@@ -441,7 +456,7 @@ const SH = {
   offer: ({ id }) => { const o = V.g && V.g.offers.find(x => x.id == id); return o ? ['Teklif', offerBox(o)] : null },
   invite: () => ['Oyuna davet et', `<div style="width:min(100%,19em);margin:0 auto">${qrCard()}</div><p class="mid big">Şifre <span class="pinline">${V.pin}</span></p><p class="mid dim">Aynı ağdaki telefonun kamerasıyla okutun. Bağlantısı kopan da aynı kodla yerine döner.</p>${androidLink()}`],
   menu: () => { const g = V.g; return ['Menü', `${B('invite', A.icon('qr') + 'QR kod ve şifre')}${g && me() && !me().out && !g.over ? B('trade', A.icon('swap') + 'Teklif ver') : ''}${B('rules', 'Oyunun kuralları ve ayarları')}${B('prefs', 'Ses, hız ve görünüm')}${B('help', 'Nasıl oynanır')}${role == 'board' ? B('play', A.icon('me') + 'Oyuncu olarak katıl') : ''}${B('list', 'Oyun listesine dön')}${me() && !g ? B('left', 'Bu oyundan ayrıl', 'bad') : ''}${me() && g && !me().out && !g.over ? B('quit', 'Oyundan çekil', 'bad') : ''}${V.own ? B('close', 'Oturumu kapat', 'bad') : '<p class="dim sm mid">Oturumu yalnız kuran kişi kapatabilir.</p>'}`] },
-  rules: () => { const g = V.g, e = V.boss && !g; return ['Kurallar', `${g ? '<p class="dim">Oyun başladığı için kurallar kilitli.</p>' : e ? '' : '<p class="dim">Kuralları oyunu kuran değiştirebilir.</p>'}<div class="card">${ruleList(V.rules, 'rset', !e)}</div>${e && home0().some(r => V.rules[r.key] != r.def) ? B('rclassic', 'Klasiğe dön') : ''}`] },
+  rules: () => { const g = V.g, e = V.boss && !g; return ['Kurallar', `${g ? '<p class="dim">Oyun başladığı için kurallar kilitli.</p>' : e ? '' : '<p class="dim">Kuralları oyunu kuran değiştirebilir.</p>'}${market(V.rules, !e)}<div class="card">${ruleList(V.rules, 'rset', !e)}</div>${e && home0().some(r => V.rules[r.key] != r.def) ? B('rclassic', 'Klasiğe dön') : ''}`] },
   prefs: () => ['Ayarlar', `<div class="card"><div class="rule"><h3>Ses</h3>${seg('pref', 'sound', [[1, 'Açık'], [0, 'Kapalı']], prefs.sound ? 1 : 0)}</div><div class="rule"><h3>Animasyon hızı</h3>${seg('pref', 'speed', [[.7, 'Yavaş'], [1, 'Normal'], [1.8, 'Hızlı'], [0, 'Kapalı']], prefs.speed)}</div><div class="rule"><h3>Görünüm</h3>${seg('pref', 'theme', [['gece', 'Boğaz gecesi'], ['gunduz', 'Gündüz'], ['erguvan', 'Erguvan']], prefs.theme)}</div><div class="rule"><h3>Süslemeler</h3><p class="dim sm">Televizyon yavaşlarsa Az seç: hareketli manzara ve efektler kapanır.</p>${seg('pref', 'fancy', [[1, 'Tam'], [0, 'Az']], prefs.fancy ? 1 : 0)}</div><div class="rule"><h3>Şakacı mod</h3><p class="dim sm">Oyunun olaylarına kısa espriler ekler.</p>${seg('pref', 'jokes', [[1, 'Açık'], [0, 'Kapalı']], prefs.jokes ? 1 : 0)}</div></div><p class="dim sm mid">Bu ayarlar yalnız bu cihaz için geçerlidir.</p>`],
   help: () => ['Nasıl oynanır', HELP.map(([h, t]) => `<div><b class="gold">${h}</b><p>${t}</p></div>`).join('')],
   ask: s => [s.t, `<p>${s.x}</p><div class="row">${B('yes', s.y, 'p grow')}${B('shut', 'Vazgeç', 'grow')}</div>`],
@@ -454,11 +469,13 @@ const ask = (t, x, y, f) => { open('ask', { t, x, y, f }) }
 
 // Dokunmalar
 
+/** Kurulumda seçimleri ekranda tutar ve fiyatları sunucuya sorar; kurulmuş oyunda sunucuya bildirir. */
+function setRules(v) { if (scr == 'setup') { Object.assign(setup.v, v); send({ t: 'price', rules: setup.v }); draw() } else send({ t: 'rules', v }) }
 const ACT = {
   shut: closeSheet, yes: () => { const f = sheet.f; closeSheet(); f() }, here: () => { $('net').className = ''; connect() },
-  new: () => { setup = newSetup(); scr = 'setup'; draw(); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => N.exit(),
+  new: () => { setup = newSetup(); scr = 'setup'; setRules({}); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => N.exit(),
   open: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; role = TV ? 'board' : 'play'; if (r.where == 'copy') return ask('Oyunu buradan sürdür?', 'Bu oyunu yürüten cihaz şu an ağda görünmüyor. Kayıtlı kopyasıyla bu telefondan devam edebilirsin.', 'Buradan sürdür', () => send({ t: 'open', id: r.id })); send({ t: 'open', id: r.id, role }) },
-  srole: d => { setup.role = d.v; draw() }, smode: d => { setup.mode = d.v; const def = newSetup().v; if (d.v == 'classic') setup.v = def; if (d.v == 'timed') setup.v = { ...def, minutes: 60 }; draw() }, srule: d => { setup.v[d.key] = +d.v; draw() }, sclassic: () => { setup.v = newSetup().v; draw() },
+  srole: d => { setup.role = d.v; draw() }, smode: d => { setup.mode = d.v; const { money, mMin, mMax, mStart } = setup.v, def = { ...newSetup().v, money, mMin, mMax, mStart }; if (d.v == 'classic') setup.v = def; if (d.v == 'timed') setup.v = { ...def, minutes: 60 }; setRules({}) }, mstep: d => { const v = scr == 'setup' ? setup.v : V.rules, x = mNext(v, d.key, +d.v); if (x != null) setRules({ [d.key]: x }) }, mauto: () => setRules({ mStart: 0 }), mreset: () => setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }), srule: d => setRules({ [d.key]: +d.v }), sclassic: () => setRules(newSetup().v),
   spin: () => { pinText = ''; open('pin', { f: p => { setup.pin = p; draw() } }) }, spinr: () => { setup.pin = newSetup().pin; draw() },
   create: () => { role = setup.role; const n = $('sname') ? $('sname').value : setup.name; send({ t: 'create', name: n, pin: setup.pin, rules: setup.v, role, dev }) },
   key: d => { if (d.v == 'Sil') pinText = pinText.slice(0, -1); else if (d.v == 'Tamam') { if (pinText.length != 4) return; const p = pinText; pinText = ''; if (sheet && sheet.k == 'pin') { const f = sheet.f; closeSheet(); return f(p) } pin = p; if (pickHome) { send({ t: 'open', id: pickHome, pin: p, role }); scr = 'home' } else send({ t: 'hello', s: ses, dev, pin, role }); return } else if (pinText.length < 4) { pinText += d.v; if (pinText.length == 4 && scr == 'pin' && !sheet) return ACT.key({ v: 'Tamam' }) } draw() },
@@ -501,4 +518,4 @@ window.appBack = () => { if (sheet) { closeSheet(); return true } if (scr == 'se
 window.scanned = t => { const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
 
 let SPEC = []
-fetch('tahta.json').then(r => r.json()).then(d => { SQ = d.squares; COST = d.cost; SPEC = d.spec; setUrl(); connect(); draw(); addEventListener('load', () => draw()); if (document.fonts) document.fonts.ready.then(() => { geoKey = ''; draw() }) })
+fetch('tahta.json').then(r => r.json()).then(d => { useMarket(d.market); SPEC = d.spec; setUrl(); connect(); draw(); addEventListener('load', () => draw()); if (document.fonts) document.fonts.ready.then(() => { geoKey = ''; draw() }) })

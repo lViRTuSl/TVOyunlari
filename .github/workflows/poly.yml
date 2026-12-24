@@ -18,7 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Kur
         run: |
-          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; timeout 170 npx playwright install --with-deps webkit 2>&1 | tail -3 || true
           wait
       - name: Dene
@@ -40,16 +40,11 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: |
-          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0; wait
       - run: |
           ln -s /tmp/pw/node_modules node_modules
           timeout 420 node tools/poly/senaryo.mjs /tmp/o java -cp /tmp/mp.jar 2>&1 | tee /tmp/o/senaryo.txt; exit ${PIPESTATUS[0]}
-      - if: contains(github.event.head_commit.message, '[eski]')
-        run: |
-          git fetch -q --depth 1 origin tag v1.6.0; mkdir -p /tmp/e; git archive v1.6.0 app/src | tar x -C /tmp/e
-          kotlinc /tmp/e/app/src/main/java/com/virtus/tombala/poly/{Json,Board,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/eski.jar 2>&1 | grep -v warning | head -5
-          ILK=3 SAYFA=/tmp/e/app/src/main/assets/poly timeout 100 node tools/poly/senaryo.mjs /tmp java -cp /tmp/eski.jar 2>&1 | tee /tmp/o/eski.txt || true
       - if: always()
         run: |
           cd /tmp/o && git init -q -b poly-senaryo && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
