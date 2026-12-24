@@ -117,7 +117,7 @@ class Node(
 
     private fun socket(ws: Ws, req: Request) {
         val c = Conn(ws) { ws.send(it) }; var room: Room? = null
-        val here = req.from.isLoopbackAddress || req.from.hostAddress == selfAddress()
+        val here = req.from.isLoopbackAddress || req.from.hostAddress == selfAddress(); c.local = here
         try {
             ws.loop { text ->
                 val m = runCatching { Json.obj(text) }.getOrNull() ?: return@loop
@@ -125,7 +125,11 @@ class Node(
                     when (m.s("t")) {
                         "p" -> Unit
                         "home" -> { homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
-                        "create" -> create(m).let { homes.remove(c); c.out(Json.write(mapOf("t" to "opened", "s" to it.id))) }
+                        "create" -> create(m).let { n ->
+                            homes.remove(c); c.out(Json.write(mapOf("t" to "opened", "s" to n.id)))
+                            // Telefondan kurulan oyunun tahtası, listede bekleyen televizyonda kendiliğinden açılır
+                            if (board && !here) homes.keys.firstOrNull { it.local }?.let { tv -> homes.remove(tv); tv.out(Json.write(mapOf("t" to "opened", "s" to n.id, "role" to "board"))) }
+                        }
                         "open" -> open(c, m, here)
                         "hello" -> {
                             val id = m.s("s"); val r = rooms[id]

@@ -19,15 +19,15 @@ jobs:
       - name: Kur
         run: |
           kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Rules,Engine,Http,Room,Node}.kt app/src/test/java/com/virtus/tombala/poly/PolyFuzz.kt tools/poly/Masa.kt -include-runtime -d /tmp/mp.jar 2>&1 | grep -v warning | head -30 &
-          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && npx playwright install --with-deps chromium webkit 2>&1 | tail -3 ; sudo apt-get install -y -qq zbar-tools >/dev/null
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; timeout 170 npx playwright install --with-deps webkit 2>&1 | tail -3 || true
           wait
       - name: Dene
         run: |
           mkdir -p /tmp/o
-          node tools/poly/ag-deneme.mjs java -cp /tmp/mp.jar MasaKt > /tmp/o/ag.txt 2>&1 || echo HATA >> /tmp/o/ag.txt
+          (node tools/poly/ag-deneme.mjs java -cp /tmp/mp.jar MasaKt > /tmp/o/ag.txt 2>&1 || echo HATA >> /tmp/o/ag.txt) &
           R=$PWD; ln -s /tmp/pw/node_modules node_modules
           timeout 420 node tools/poly/ekran.mjs /tmp/o java -cp /tmp/mp.jar > /tmp/o/ekran.txt 2>&1 || echo HATA >> /tmp/o/ekran.txt
-          cat /tmp/o/*.txt
+          wait; cat /tmp/o/*.txt
       - if: always()
         run: |
           cd /tmp/o && git init -q -b poly-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
@@ -49,3 +49,35 @@ jobs:
           cd /tmp/o && git init -q -b poly-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-apk
           grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt
+  televizyon:
+    needs: uygulama
+    if: contains(github.event.head_commit.message, '[tv]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          git clone -q --depth 1 -b poly-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/apk
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; timeout 170 npx playwright install --with-deps webkit 2>&1 | tail -1 || true
+          ln -s /tmp/pw/node_modules $GITHUB_WORKSPACE/node_modules
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disk-size: 2048M
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 300
+          disable-animations: false
+          script: timeout 420 node tools/poly/emul.mjs /tmp/o /tmp/apk/app-release.apk
+      - if: always()
+        run: |
+          mkdir -p /tmp/o && cd /tmp/o && date > zaman.txt && git init -q -b poly-tv && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-tv

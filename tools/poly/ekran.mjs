@@ -1,10 +1,10 @@
 // Sayfayı gerçek tarayıcılarda dener ve görüntüsünü alır: node ekran.mjs <çıktı klasörü> <java komutu…>
 import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { createRequire } from 'node:module'
 const { chromium, webkit, devices } = createRequire(process.cwd() + '/')('playwright')
-const out = process.argv[2], cmd = process.argv.slice(3), U = 'http://127.0.0.2:8770', T = fs.mkdtempSync('/tmp/mp-'); fs.mkdirSync(out, { recursive: true })
+const out = process.argv[2], cmd = process.argv.slice(3), U = 'http://127.0.0.9:8770', T = fs.mkdtempSync('/tmp/mp-'); fs.mkdirSync(out, { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms)), lines = []; let fail = 0; const note = s => { lines.push(s); console.log(s) }, ok = (c, m) => { if (!c) fail++; note((c ? 'TAMAM ' : 'HATA  ') + m) }
-let srv; const start = async dir => { srv = spawn(cmd[0], [...cmd.slice(1), 'MasaKt', '127.0.0.2', dir, 'tahta', 'app/src/main/assets/poly', ''], { stdio: ['pipe', 'pipe', 'inherit'] }); let l = ''; srv.stdout.on('data', d => l += d); while (!l.includes('hazir')) await sleep(50) }
-const cr = await chromium.launch(), wk = await webkit.launch(); const errs = []
+let srv; const start = async dir => { srv = spawn(cmd[0], [...cmd.slice(1), 'MasaKt', '127.0.0.9', dir, 'tahta', 'app/src/main/assets/poly', ''], { stdio: ['pipe', 'pipe', 'inherit'] }); let l = ''; srv.stdout.on('data', d => l += d); while (!l.includes('hazir')) await sleep(50) }
+const cr = await chromium.launch({ channel: 'chrome' }), wk = await webkit.launch().catch(() => { note('WebKit yok, iPhone görünümü Chrome ile deneniyor'); return cr }); const errs = []
 async function page(b, opt, path, name) { const c = await b.newContext({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul', ...opt }), p = await c.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() == 'error' && !/WebSocket|ERR_|Failed to load|network/i.test(m.text()) && errs.push(name + ' konsol: ' + m.text())); await p.goto(U + path); p.ad = name; return p }
 const shot = async (p, n) => { await sleep(350); await p.screenshot({ path: `${out}/${n}.png` }) }
 const tap = (p, a, x = '') => p.locator(`[data-a="${a}"]${x}`).first().click({ timeout: 4000 })

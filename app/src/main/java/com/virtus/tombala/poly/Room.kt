@@ -10,7 +10,7 @@ class Seat(val id: Int, var name: String, var color: Int, var piece: Int, var de
 
 /** Bağlı bir ekran. Aynı kişinin sayfası ve uygulamasının arka plan bağlantısı ayrı ayrı sayılır. */
 class Conn(val ws: Ws?, val out: (String) -> Unit) {
-    var role = ""; var dev = ""; var url = ""; var seen = false
+    var role = ""; var dev = ""; var url = ""; var seen = false; var local = false
     val page get() = role == "play" || role == "board"
 }
 
