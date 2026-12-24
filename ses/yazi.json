@@ -1,0 +1,230 @@
+{
+"cinko1": [
+"Ho ho ho! Birinci çinko!",
+"Ho ho ho, birinci çinko."
+],
+"tam2": [
+"Ho ho ho! İkinci tombala!",
+"Ho ho ho, ikinci tombala."
+],
+"yap2": [
+"Ho ho ho! İkinci bingo!",
+"Ho ho ho, ikinci bingo."
+],
+"basla1": [
+"Kartlar dağıtıldı, dostluklar kısa süreliğine askıya alındı.",
+"Kartlar dağıtıldı, dostluklar kısa süreliğine askıya alındı."
+],
+"basla4": [
+"Uğurlu terliğini giyen giydi, başlıyoruz!",
+"Uğurlu terliğini giyen giydi, başlıyoruz."
+],
+"bekle2": [
+"Çekiliş yapacak kişi mola mı verdi, tatile mi çıktı?",
+"Çekiliş yapacak kişi mola mı verdi, tatili mi çıktı?"
+],
+"bekle5": [
+"Bu sessizlik hayra alamet değil, bir top çekelim.",
+"Bu sessizlik hayra alamet değil, bir top çekelim."
+],
+"bos3": [
+"Kimsede yok mu? Top utandı, torbaya geri dönmek istiyor.",
+"Kimse de yok mu? Top utandı, torbaya geri dönmek istiyor."
+],
+"yakin2": [
+"Biri çinkonun ziline bastı, kapının açılmasını bekliyor.",
+"Biri çinkonun ziline bastı, kapının açılmasını bekliyor."
+],
+"yakin5": [
+"Kart alev aldı, itfaiyeye gerek yok, bir sayı yeter.",
+"Kart alev aldı, itfaiyeye gerek yok, bir sayı yeter."
+],
+"tek3": [
+"Bir sayı kaldı! Teşekkür konuşması hazırlansın.",
+"Bir sayı kaldı, teşekkür konuşması hazırlansın."
+],
+"birinci1": [
+"Birinci çinko! Açılış yapıldı, kurdele kesildi.",
+"Birinci çinko, açılış yapıldı, kurdele kesildi."
+],
+"birinci4": [
+"İlk çinko çıktı, bahaneler de birazdan çıkar.",
+"İlk çinko çıktı, bahaneler de birazdan çıkar."
+],
+"ikinci3": [
+"İkinci çinko da gitti, gözler artık tombalada.",
+"İkinci çinko da gitti, gözler artık tombalada."
+],
+"ortak2": [
+"Aynı anda bitirdiler. Sözleşmiş gibi, ama torbanın haberi yok.",
+"Aynı anda bitirdiler, sözleşmiş gibi ama torbanın haberi yok."
+],
+"yalniz1": [
+"Bir kartın çinkosu hâlâ yolda, trafik varmış.",
+"Bir kartın çinkosu hala yolda, trafik varmış."
+],
+"yalniz4": [
+"Çinko gelmedi, ama en temiz kart sende.",
+"Çinko gelmedi ama en temiz kart sende."
+],
+"geri1": [
+"Birisi hiç acele etmiyor, manzaranın tadını çıkarıyor.",
+"Birisi hiç acele etmiyor, manzaranın tadını çıkarıyor."
+],
+"geri4": [
+"Bir kart güç tasarrufu modunda.",
+"Bir kart güç tasarrufu modunda."
+],
+"tombala2": [
+"Tombala! Mütevazı görünmeye çalışıyor, olmuyor.",
+"Tombala mütevazı görünmeye çalışıyor, olmuyor."
+],
+"tombala5": [
+"Tombala! Komşular duydu, birazdan kapı çalar.",
+"Tombala, komşular duydu, birazdan kapı çalar."
+],
+"sira3": [
+"Madalya madalyadır, hemen boyna takıldı.",
+"Madalya madalyadır hemen boyuna takıldı."
+],
+"bitti3": [
+"Kartlar yoruldu, siz yorulmadınızsa bir el daha?",
+"Kartlar yoruldu. Siz yorulmadınızsa bir el daha."
+],
+"cikis2": [
+"Kaçmak yok, kartın seni izliyor.",
+"Kaçmak yok. Kartın seni izliyor."
+],
+"noel_bekle1": [
+"Çuvalda daha çok top var, sırtım şahit.",
+"Çuvalda daha çok top var. Sırtım şahit."
+],
+"noel_tombala1": [
+"Ho ho ho! Tombala geldi, kurabiyeler benden.",
+"Ho ho ho. Tombala geldi. Kurabiyeler benden."
+],
+"bingo3": [
+"Bingo! Mütevazı görünmeye çalışıyor, olmuyor.",
+"Bingo. Mütevazı görünmeye çalışıyor. Olmuyor."
+],
+"s3": [
+"Üç.",
+"3."
+],
+"s6": [
+"Altı.",
+"6."
+],
+"s9": [
+"Dokuz.",
+"9."
+],
+"s12": [
+"On iki.",
+"12,"
+],
+"s15": [
+"On beş.",
+"15,"
+],
+"s18": [
+"On sekiz.",
+"18,"
+],
+"s21": [
+"Yirmi bir.",
+"21,"
+],
+"s24": [
+"Yirmi dört.",
+"24,"
+],
+"s27": [
+"Yirmi yedi.",
+"27,"
+],
+"s30": [
+"Otuz.",
+"30,"
+],
+"s33": [
+"Otuz üç.",
+"33,"
+],
+"s36": [
+"Otuz altı.",
+"36,"
+],
+"s39": [
+"Otuz dokuz.",
+"39,"
+],
+"s42": [
+"Kırk iki.",
+"42,"
+],
+"s45": [
+"Kırk beş.",
+"45,"
+],
+"s48": [
+"Kırk sekiz.",
+"48,"
+],
+"s51": [
+"Elli bir.",
+"51,"
+],
+"s54": [
+"Elli dört.",
+"54."
+],
+"s57": [
+"Elli yedi.",
+"57,"
+],
+"s60": [
+"Altmış.",
+"60,"
+],
+"s63": [
+"Altmış üç.",
+"63,"
+],
+"s66": [
+"Altmış altı.",
+"66,"
+],
+"s69": [
+"Altmış dokuz.",
+"69,"
+],
+"s72": [
+"Yetmiş iki.",
+"72,"
+],
+"s75": [
+"Yetmiş beş.",
+"75,"
+],
+"s78": [
+"Yetmiş sekiz.",
+"78,"
+],
+"s81": [
+"Seksen bir.",
+"81,"
+],
+"s84": [
+"Seksen dört.",
+"84,"
+],
+"s87": [
+"Seksen yedi.",
+"87,"
+],
+"s90": [
+"Doksan.",
+"90"
+]
+}
