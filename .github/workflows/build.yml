@@ -45,5 +45,5 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
-          cp app/build/outputs/apk/release/app-release.apk TombalaTV-$V.apk
-          gh release create v$V TombalaTV-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala ve MultiPoly"
+          cp app/build/outputs/apk/release/app-release.apk TVOyunlari-$V.apk
+          gh release create v$V TVOyunlari-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala ve MultiPoly"

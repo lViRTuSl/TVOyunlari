@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class UpdateTest {
     private val json = """{"tag_name":"v1.10.0","assets":[{"name":"notlar.txt","browser_download_url":"x"},
-        {"name":"TombalaTV-1.10.0.apk","size":7,"digest":"sha256:ab12","browser_download_url":"https://github.com/a.apk"}]}"""
+        {"name":"TVOyunlari-1.10.0.apk","size":7,"digest":"sha256:ab12","browser_download_url":"https://github.com/a.apk"}]}"""
 
     @Test fun versionsCompareAsNumbers() {
         assertTrue(Release.newer("v1.10.0", "1.9.9")); assertTrue(Release.newer("2.0", "1.9.9")); assertTrue(Release.newer("1.5.1", "1.5"))

@@ -1,6 +1,6 @@
 # TV Oyunları
 
-Android TV ve büyük ekranlar için tombala (90 sayı) ve bingo (75 sayı). 2-20 oyuncu, tek ekran, kumanda ya da dokunma.
+Android TV, büyük ekran ve telefon için iki oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır).
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.

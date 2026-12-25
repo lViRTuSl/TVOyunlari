@@ -95,13 +95,13 @@ class Updater(private val app: Context, private val scope: CoroutineScope) {
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
         if (Build.VERSION.SDK_INT < 25 && this is javax.net.ssl.HttpsURLConnection) runCatching { Roots.factory(app) }.onSuccess { sslSocketFactory = it }
         connectTimeout = 10_000; readTimeout = 20_000
-        setRequestProperty("User-Agent", "TombalaTV")
+        setRequestProperty("User-Agent", "TVOyunlari")
         if (responseCode != 200) throw IOException("HTTP $responseCode")
     }
 
     private suspend fun download(r: Release, progress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         dir.deleteRecursively(); dir.mkdirs()
-        val f = File(dir, "TombalaTV-${r.version}.apk"); val sha = MessageDigest.getInstance("SHA-256")
+        val f = File(dir, "TVOyunlari-${r.version}.apk"); val sha = MessageDigest.getInstance("SHA-256")
         val c = open(r.url); val total = if (r.size > 0) r.size else c.contentLength.toLong()
         var done = 0L; var shown = 0
         c.inputStream.use { i -> f.outputStream().use { o ->
