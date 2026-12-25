@@ -1,0 +1,57 @@
+12-25 13:42:12.169 I/lowmemorykiller( 1324): Using in-kernel low memory killer interface
+12-25 13:42:12.817 D/AndroidRuntime( 1337): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-25 13:42:12.835 D/AndroidRuntime( 1337): CheckJNI is OFF
+12-25 13:42:15.818 I/lowmemorykiller( 1324): ActivityManager connected
+12-25 13:42:17.893 I/AndroidRuntime( 1759): VM exiting with result code 0, cleanup skipped.
+12-25 13:42:29.680 D/AndroidRuntime( 2621): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:29.682 D/AndroidRuntime( 2621): CheckJNI is OFF
+12-25 13:42:29.934 D/AndroidRuntime( 2621): Calling main entry com.android.commands.wm.Wm
+12-25 13:42:29.939 D/AndroidRuntime( 2621): Shutting down VM
+12-25 13:42:29.944 I/AndroidRuntime( 2621): NOTE: attach of thread 'Binder:2621_2' failed
+12-25 13:42:30.283 D/AndroidRuntime( 2657): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:30.284 D/AndroidRuntime( 2657): CheckJNI is OFF
+12-25 13:42:30.366 D/AndroidRuntime( 2657): Calling main entry com.android.commands.wm.Wm
+12-25 13:42:30.369 D/AndroidRuntime( 2657): Shutting down VM
+12-25 13:42:34.131 D/AndroidRuntime( 2941): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:34.132 D/AndroidRuntime( 2941): CheckJNI is OFF
+12-25 13:42:34.275 D/AndroidRuntime( 2941): Calling main entry com.android.commands.am.Am
+12-25 13:42:37.358 D/AndroidRuntime( 2941): Shutting down VM
+12-25 13:42:49.701 D/AndroidRuntime( 3201): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:49.703 D/AndroidRuntime( 3201): CheckJNI is OFF
+12-25 13:42:49.884 D/AndroidRuntime( 3201): Calling main entry com.android.commands.input.Input
+12-25 13:42:50.056 D/AndroidRuntime( 3201): Shutting down VM
+12-25 13:42:51.301 D/AndroidRuntime( 3211): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:51.304 D/AndroidRuntime( 3211): CheckJNI is OFF
+12-25 13:42:51.418 D/AndroidRuntime( 3211): Calling main entry com.android.commands.input.Input
+12-25 13:42:51.685 D/AndroidRuntime( 3211): Shutting down VM
+12-25 13:42:53.758 D/AndroidRuntime( 3236): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:42:53.760 D/AndroidRuntime( 3236): CheckJNI is OFF
+12-25 13:42:53.892 D/AndroidRuntime( 3236): Calling main entry com.android.commands.input.Input
+12-25 13:42:54.155 D/AndroidRuntime( 3236): Shutting down VM
+12-25 13:43:12.298 F/libc    ( 1339): Fatal signal 6 (SIGABRT), code -6 in tid 1362 (FastMixer)
+12-25 13:43:13.734 F/libc    ( 3346): Fatal signal 6 (SIGABRT), code -6 in tid 3356 (FastMixer)
+12-25 13:43:15.000 D/AndroidRuntime( 3381): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:43:15.002 D/AndroidRuntime( 3381): CheckJNI is OFF
+12-25 13:43:15.066 D/AndroidRuntime( 3381): Calling main entry com.android.commands.input.Input
+12-25 13:43:15.105 D/AndroidRuntime( 3381): Shutting down VM
+12-25 13:43:17.656 D/AndroidRuntime( 3406): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:43:17.657 D/AndroidRuntime( 3406): CheckJNI is OFF
+12-25 13:43:17.694 D/AndroidRuntime( 3406): Calling main entry com.android.commands.input.Input
+12-25 13:43:17.698 D/AndroidRuntime( 3406): Shutting down VM
+12-25 13:43:18.054 F/libc    ( 3391): Fatal signal 6 (SIGABRT), code -6 in tid 3396 (FastMixer)
+12-25 13:43:23.926 F/libc    ( 3440): Fatal signal 6 (SIGABRT), code -6 in tid 3445 (FastMixer)
+12-25 13:43:28.194 F/libc    ( 3470): Fatal signal 6 (SIGABRT), code -6 in tid 3475 (FastMixer)
+12-25 13:43:33.966 F/libc    ( 3496): Fatal signal 6 (SIGABRT), code -6 in tid 3501 (FastMixer)
+12-25 13:43:38.228 F/libc    ( 3521): Fatal signal 6 (SIGABRT), code -6 in tid 3526 (FastMixer)
+12-25 13:43:43.974 F/libc    ( 3592): Fatal signal 6 (SIGABRT), code -6 in tid 3597 (FastMixer)
+12-25 13:43:48.247 F/libc    ( 3617): Fatal signal 6 (SIGABRT), code -6 in tid 3622 (FastMixer)
+12-25 13:43:54.007 F/libc    ( 3652): Fatal signal 6 (SIGABRT), code -6 in tid 3657 (FastMixer)
+12-25 13:43:58.279 F/libc    ( 3677): Fatal signal 6 (SIGABRT), code -6 in tid 3682 (FastMixer)
+12-25 13:44:04.141 F/libc    ( 3703): Fatal signal 6 (SIGABRT), code -6 in tid 3708 (FastMixer)
+12-25 13:44:08.444 F/libc    ( 3728): Fatal signal 6 (SIGABRT), code -6 in tid 3733 (FastMixer)
+12-25 13:44:14.192 F/libc    ( 3753): Fatal signal 6 (SIGABRT), code -6 in tid 3761 (FastMixer)
+12-25 13:44:18.507 F/libc    ( 3787): Fatal signal 6 (SIGABRT), code -6 in tid 3792 (FastMixer)
+12-25 13:44:22.873 F/libc    ( 3812): Fatal signal 6 (SIGABRT), code -6 in tid 3817 (FastMixer)
+12-25 13:44:28.644 F/libc    ( 3837): Fatal signal 6 (SIGABRT), code -6 in tid 3842 (FastMixer)
+12-25 13:44:32.900 F/libc    ( 3863): Fatal signal 6 (SIGABRT), code -6 in tid 3868 (FastMixer)
+12-25 13:44:38.688 F/libc    ( 3895): Fatal signal 6 (SIGABRT), code -6 in tid 3903 (FastMixer)

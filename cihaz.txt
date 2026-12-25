@@ -1,0 +1,7 @@
+Physical size: 1920x1080 Physical density: 320 Android 7.1.1 api 25 ram 1024 gpu swiftshader_indirect
+MemTotal:        1030384 kB
+MemFree:          267204 kB
+Buffers:            6376 kB
+
+
+    versionName=55.0.2883.91
