@@ -9,9 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: a34-1, api: 34, t: android-tv, abi: x86, ram: 4096, oyun: "timeout 420 node tools/poly/emul.mjs /tmp/o", apk: v1.9.0 }
-          - { ad: a34-2, api: 34, t: android-tv, abi: x86, ram: 4096, oyun: "timeout 420 node tools/poly/emul.mjs /tmp/o", apk: v1.9.0 }
-          - { ad: a34-t, api: 34, t: android-tv, abi: x86, ram: 4096, oyun: "timeout 420 bash .github/scripts/tv.sh", apk: v1.9.0 }
+          - { ad: a34-1, api: 34, t: android-tv, abi: x86, ram: 2048, gpu: swangle_indirect, oyun: "bash tools/emu/iki.sh" }
+          - { ad: a34-2, api: 34, t: android-tv, abi: x86, ram: 2048, gpu: swangle_indirect, oyun: "bash tools/emu/iki.sh" }
           - { ad: a21, api: 21, t: default, abi: x86, ram: 1024, oyun: "node tools/emu/telefon.mjs /tmp/o", hata: 1 }
           - { ad: a23, api: 23, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/iki.sh" }
           - { ad: a30, api: 30, t: android-tv, abi: x86, ram: 1536, oyun: "bash tools/emu/iki.sh" }
@@ -26,7 +25,7 @@ jobs:
           sudo chmod 666 /dev/kvm; mkdir -p /tmp/apk /tmp/o; if [ -n '${{ matrix.apk }}' ]; then gh release download ${{ matrix.apk }} -p '*.apk' -O /tmp/apk/app-release.apk; else git clone -q --depth 1 -b poly-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa && cp /tmp/pa/${{ matrix.hata && 'app-debug' || 'app-release' }}.apk /tmp/apk/app-release.apk; git -C /tmp/pa log -1 --format=%s > /tmp/o/apk.txt; fi
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; ln -s /tmp/pw/node_modules $GITHUB_WORKSPACE/node_modules
         env: { GH_TOKEN: "${{ github.token }}" }
-      - run: bash tools/emu/emu.sh ${{ matrix.api }} ${{ matrix.t }} ${{ matrix.abi }} ${{ matrix.ram }} swiftshader_indirect tv_1080p -- ${{ matrix.oyun }} /tmp/apk/app-release.apk
+      - run: bash tools/emu/emu.sh ${{ matrix.api }} ${{ matrix.t }} ${{ matrix.abi }} ${{ matrix.ram }} ${{ matrix.gpu || 'swiftshader_indirect' }} tv_1080p -- ${{ matrix.oyun }} /tmp/apk/app-release.apk
       - if: always()
         run: |
           cd /tmp/o && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"

@@ -54,7 +54,7 @@ object FlameHeat : HeatEffect {
 
     /** Alev kareleri kart ölçüsüne göre bir kez hazırlanır; bütün kartlar aynı kareleri farklı anlardan oynatır. */
     private fun DrawScope.flame(w: Float, h: Float, ms: Long) {
-        val k = minOf(1f, (if (Weak.on) 420f else 900f) / w)
+        val k = minOf(1f, (if (Weak.on) 420f else if (Weak.tight) 600f else 900f) / w)
         if (key != Triple(w, h, k)) { key = Triple(w, h, k); frames.fill(null) }
         val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt() / step * step
         val img = frames[i] ?: ImageBitmap(((w + 2 * PAD) * k).toInt(), ((h + 2 * PAD) * k).toInt()).also { b ->
