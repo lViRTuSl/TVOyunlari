@@ -63,7 +63,19 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }
+    /** Ekran görüntüsündeki indirme kodu, uzaktan görülür gibi küçültülünce de doğru adresi veriyor mu? */
+    private fun scan(name: String) {
+        val full = android.graphics.BitmapFactory.decodeFile("build/shots/$name.png")
+        for (k in listOf(1f, 0.67f, 0.5f)) {
+            val b = Bitmap.createScaledBitmap(full, (full.width * k).toInt(), (full.height * k).toInt(), true)
+            val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+            val src = com.google.zxing.RGBLuminanceSource(b.width, b.height, px)
+            val hints = mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true)
+            val t = com.google.zxing.qrcode.QRCodeReader().decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(src)), hints).text
+            org.junit.Assert.assertEquals("$name x$k", BuildConfig.DOWNLOAD_URL, t)
+        }
+    }
+    @Test fun picker() { shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }; scan("secim") }
     @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus()) {} }
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
@@ -105,6 +117,8 @@ class ScreenshotTest {
     @Test fun homes() = shot("acilis_yilbasi", 1500, Themes.XMAS) { _, _ -> val c = rememberClock(Unit); Backdrop(c, XMAS.home); androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.place(Area(210f, 60f, 1500f, 330f))) { Logo("TOMBALA", c, androidx.compose.ui.Modifier.place(Area(0f, 0f, 1500f, 330f))) } }
     @Test fun homeBirthday() = shot("acilis_dogumgunu", 1500, Themes.BIRTHDAY) { _, _ -> val c = rememberClock(Unit); Backdrop(c, BIRTHDAY.home) }
     private fun guide(n: String, g: Guide, i: Int) = shot("kilavuz_$n${i + 1}", 300) { w, h -> GuideView(g, i, w, h, rememberFocus(), {}, {}) }
+    @Test fun download() { shot("indir", 300) { w, h -> DownloadView(w, h, rememberFocus()) {} }; scan("indir") }
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun downloadPhone() { shot("indir_telefon", 300) { w, h -> DownloadView(w, h, rememberFocus()) {} }; scan("indir_telefon") }
     @Test fun guideTombala() = guide("tombala", Guides.TOMBALA, 0)
     @Test fun guideTombala2() = guide("tombala", Guides.TOMBALA, 1)
     @Test fun guideTombala5() = guide("tombala", Guides.TOMBALA, 4)
@@ -117,6 +131,7 @@ class ScreenshotTest {
     @Test fun guideApp() = guide("uygulama", Guides.APP, 0)
     // Dik telefon, en dar oran (9:16)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun pickerSmall() = shot("secim_telefon_dar", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone5() = guide("telefon_dar_uygulama", Guides.APP, 0)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone() = guide("telefon_tvuno", Guides.TVUNO, 1)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone2() = guide("telefon_multipoly", Guides.MULTIPOLY, 1)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone3() = guide("telefon_tombala", Guides.TOMBALA, 1)

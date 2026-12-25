@@ -92,7 +92,8 @@ object Guides {
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
-            Tip(Icon.WIFI, "Telefonla katıl", "Telefonun televizyonla aynı ev ağında olsun. QR kodu kamerayla okut, uygulama kurman gerekmez."),
+            Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
+            Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
             Tip(Icon.PHONE, "Televizyon yoksa", "Oyunu bir telefonda ya da tablette aç, ortaya koy. Ötekiler ondaki QR kodu okutur."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),

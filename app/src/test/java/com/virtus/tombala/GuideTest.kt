@@ -57,5 +57,8 @@ class GuideTest {
                 seen("Hangi oyunu oynayalım?")
             }
         }
+        // Kılavuzdan yukarı: sağ üstteki indirme kodu büyür, kapanınca odak ona döner
+        key(Key.DirectionUp); key(Key.DirectionUp); key(Key.DirectionRight); key(Key.DirectionRight); key(Key.DirectionRight); key(Key.DirectionUp)
+        repeat(2) { val before = focus(); key(Key.DirectionCenter); assertTrue("İndirme açılmadı, odak: $before", texts().contains("Android telefon")); key(Key.DirectionCenter); seen("Hangi oyunu oynayalım?") }
     }
 }
