@@ -1,0 +1,4 @@
+ls: /data/data/com.virtus.tombala/files/multipoly: Permission denied
+MultiPoly sonrası: kurulu 7344 KB; 
+ls: /data/data/com.virtus.tombala/files/multipoly: Permission denied
+Tombala sonrası: kurulu 7344 KB; 

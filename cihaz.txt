@@ -1,0 +1,10 @@
+Android 14 api 34 ram 2048 gpu swangle_indirect
+MemTotal:        2021092 kB
+MemFree:           94628 kB
+MemAvailable:     842448 kB
+
+192m
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+    versionName=113.0.5672.136
+    versionName=113.0.5672.136

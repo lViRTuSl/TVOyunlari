@@ -1,0 +1,32 @@
+Performing Streamed Install
+Success
+TAMAM televizyondaki sunucu cevap veriyor
+TAMAM kumandayla oturum kuruldu
+TAMAM QR ekrandan okundu
+TAMAM televizyonda 16 hamle oynandı
+TAMAM televizyonda Ana ekrana çıkılınca oyun sürüyor (16 → 26)
+TAMAM uygulama kapanınca telefon bağlantıyı arıyor
+HATA  true 26 → 27: uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde
+TAMAM oyun devam ediyor
+cihaz: List of devices attached emulator-5554 device
+12-25 00:17:35.526   153   153 I lowmemorykiller: lmkd data connection established
+12-25 00:17:35.583   153   153 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-25 00:17:35.583   153   153 I lowmemorykiller: Properties reinitilized
+12-25 00:17:35.583  3499  3499 I lowmemorykiller: lmkd updated properties successfully
+12-25 00:17:35.583   153   153 I lowmemorykiller: lmkd data connection dropped
+12-25 00:17:35.583   153   153 I lowmemorykiller: closing lmkd data connection
+12-25 00:17:44.497   511   541 I ActivityManager: Killing 2663:com.android.vending:instant_app_installer/u0a85 (adj 915): stop com.android.vending due to installPackageLI
+12-25 00:17:44.501   511   541 I ActivityManager: Killing 2566:com.android.vending/u0a85 (adj 227): stop com.android.vending due to installPackageLI
+12-25 00:17:44.507   511   541 I ActivityManager: Killing 2781:com.android.vending:background/u0a85 (adj 0): stop com.android.vending due to installPackageLI
+12-25 00:17:44.511   511   541 I ActivityManager: Killing 3064:com.android.vending:quick_launch/u0a85 (adj 0): stop com.android.vending due to installPackageLI
+12-25 00:17:47.257   511  1588 I ActivityManager: Process com.google.android.gms (pid 1471) has died: vis BTOP
+12-25 00:17:47.282   511   833 I ActivityManager: Process com.google.android.gms.persistent (pid 1155) has died: fg  BTOP
+12-25 00:17:48.199   511   564 I ActivityManager: Killing 0:com.android.vending/u0a85 (adj -10000): stop com.android.vending due to pkg removed
+12-25 00:17:49.081   153   153 I lowmemorykiller: lmkd data connection established
+12-25 00:17:49.134   153   153 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-25 00:17:49.134   153   153 I lowmemorykiller: Properties reinitilized
+12-25 00:17:49.134  4223  4223 I lowmemorykiller: lmkd updated properties successfully
+12-25 00:17:49.134   153   153 I lowmemorykiller: lmkd data connection dropped
+12-25 00:17:49.134   153   153 I lowmemorykiller: closing lmkd data connection
+12-25 00:19:03.970   511  3819 I ActivityManager: Killing 3291:com.virtus.tombala/u0a122 (adj 200): stop com.virtus.tombala due to from pid 5001
+12-25 00:19:03.973   511  3819 I ActivityManager: Killing 3685:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a122i0 (adj 0): isolated not needed
