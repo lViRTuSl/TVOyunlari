@@ -11,26 +11,22 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 21
         targetSdk = 35
-        versionCode = 29
-        versionName = "1.16.0"
+        versionCode = 30
+        versionName = "1.16.1"
         // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repositories/1509914598/releases/latest\"")
         // Güncelleme denemesi: sanal TV'de yayındaki sürüme yenilenecek eski sürüm
         if (project.hasProperty("eski")) { versionCode = 1; versionName = "0.9.0" }
         resourceConfigurations += "tr"
     }
-    signingConfigs {
-        // Sabit anahtar: yeni sürüm eskisinin üstüne kurulabilsin. Depo özeldir.
-        create("fixed") {
-            storeFile = file("tombala.jks"); storePassword = "tombala"; keyAlias = "tombala"; keyPassword = "tombala"
-        }
-    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("fixed")
+            // Depoda anahtar yok: burada geçici imza atılır, yayın APK'sını build.yml tools/imzala.sh ile
+            // gizli kasadaki iki anahtarla (eski + yeni) yeniden imzalar.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
