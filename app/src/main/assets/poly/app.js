@@ -180,7 +180,7 @@ function draw() {
   const r = Math.min(innerWidth, innerHeight); document.documentElement.style.fontSize = document.body.style.fontSize = (TV ? innerHeight / 40 : wide() ? clamp(innerHeight / 27, 13, 24) : clamp(r / 24.5, 14, 22)) + 'px'
   const f = { home: Home, setup: Setup, pin: Pin, who: Who, wait: () => '<div class="scroll"><div class="page" style="justify-content:center"><div class="spin"></div></div></div>' }[scr]
   if (f) put('app', f()); else Game()
-  Sheet(); if (TV && !document.activeElement?.closest?.('button,input')) focusFirst()
+  Sheet(); if (TV && (!document.activeElement?.closest?.('button,input') || (!moved && scr == 'home' && !sheet))) focusFirst(!moved)
 }
 const LOGO = '<div class="logo">Multi<i>Poly</i></div>'
 const back = (a, t) => `<div class="row"><button class="iconb f" data-a="${a}" aria-label="Geri">${A.icon('back')}</button><h2 class="grow" style="font-size:1.35em">${t}</h2></div>`
@@ -507,12 +507,14 @@ addEventListener('resize', () => { geoKey = ''; draw(); if (scr == 'game' && $('
 
 const layer = () => $('net').className ? $('net') : sheet ? $('sheet') : $('app')
 const focusables = () => Array.from(layer().querySelectorAll('button.f:not([disabled]),input.f,.keys button:not([disabled])')).filter(e => e.offsetParent)
+/** Kumandayla gezinme başlamadıysa liste geldiğinde açık oyun seçilir. */
+let moved = false
 function focusFirst(force) { setTimeout(() => { const l = focusables(); if (l.length && (force || !l.includes(document.activeElement))) ((scr == 'home' && !sheet && l.find(e => e.dataset.a == 'open')) || l.find(e => e.classList.contains('p')) || l.find(e => e.dataset.a != 'shut') || l[0]).focus() }, 30) }
 document.addEventListener('keydown', e => {
   const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
-  if (!D) { if (e.key == 'Enter' && e.target.tagName == 'INPUT') { const i = e.target; if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength)) return e.preventDefault(); e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }
+  if (!D) { if (e.key == 'Enter' && TV && document.activeElement === document.body) { focusFirst(true); return setTimeout(() => document.activeElement !== document.body && document.activeElement.click(), 80) } if (e.key == 'Enter' && e.target.tagName == 'INPUT') { const i = e.target; if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength)) return e.preventDefault(); e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }
   if (e.target.tagName == 'INPUT' && D[0]) return
-  const l = focusables(), f = document.activeElement; if (!l.length) return; e.preventDefault(); if (!l.includes(f)) return focusFirst(true)
+  moved = true; const l = focusables(), f = document.activeElement; if (!l.length) return; e.preventDefault(); if (!l.includes(f)) return focusFirst(true)
   const r = f.getBoundingClientRect(); let best = null, bs = 1e9
   for (const x of l) { if (x === f) continue; const q = x.getBoundingClientRect(); const dx = Math.max(q.left - r.right, r.left - q.right, 0), dy = Math.max(q.top - r.bottom, r.top - q.bottom, 0), cx = (q.left + q.right - r.left - r.right) / 2, cy = (q.top + q.bottom - r.top - r.bottom) / 2; const fw = D[0] ? cx * D[0] : cy * D[1], sd = D[0] ? dy : dx, gap = D[0] ? dx : dy; if (fw <= 2 || (D[0] ? dy > 0 && dx == 0 : dx > 0 && dy == 0)) continue; const s = gap + sd * 2.5 + Math.abs(D[0] ? cy : cx) * .15; if (s < bs) { bs = s; best = x } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }) }

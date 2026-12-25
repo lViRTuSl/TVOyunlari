@@ -1293,8 +1293,8 @@ function draw() {
     else
         Game();
     Sheet();
-    if (TV && !((_b = (_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.closest) === null || _b === void 0 ? void 0 : _b.call(_a, 'button,input')))
-        focusFirst();
+    if (TV && (!((_b = (_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.closest) === null || _b === void 0 ? void 0 : _b.call(_a, 'button,input')) || (!moved && scr == 'home' && !sheet)))
+        focusFirst(!moved);
 }
 var LOGO = '<div class="logo">Multi<i>Poly</i></div>';
 var back = function (a, t) { return "<div class=\"row\"><button class=\"iconb f\" data-a=\"".concat(a, "\" aria-label=\"Geri\">").concat(A.icon('back'), "</button><h2 class=\"grow\" style=\"font-size:1.35em\">").concat(t, "</h2></div>"); };
@@ -1965,12 +1965,17 @@ addEventListener('resize', function () { geoKey = ''; draw(); if (scr == 'game' 
     gotoPage(page, true); });
 var layer = function () { return $('net').className ? $('net') : sheet ? $('sheet') : $('app'); };
 var focusables = function () { return Array.from(layer().querySelectorAll('button.f:not([disabled]),input.f,.keys button:not([disabled])')).filter(function (e) { return e.offsetParent; }); };
+var moved = false;
 function focusFirst(force) { setTimeout(function () { var l = focusables(); if (l.length && (force || !l.includes(document.activeElement)))
     ((scr == 'home' && !sheet && l.find(function (e) { return e.dataset.a == 'open'; })) || l.find(function (e) { return e.classList.contains('p'); }) || l.find(function (e) { return e.dataset.a != 'shut'; }) || l[0]).focus(); }, 30); }
 document.addEventListener('keydown', function (e) {
     var e_13, _a;
     var D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!D) {
+        if (e.key == 'Enter' && TV && document.activeElement === document.body) {
+            focusFirst(true);
+            return setTimeout(function () { return document.activeElement !== document.body && document.activeElement.click(); }, 80);
+        }
         if (e.key == 'Enter' && e.target.tagName == 'INPUT') {
             var i = e.target;
             if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength))
@@ -1984,6 +1989,7 @@ document.addEventListener('keydown', function (e) {
     }
     if (e.target.tagName == 'INPUT' && D[0])
         return;
+    moved = true;
     var l = focusables(), f = document.activeElement;
     if (!l.length)
         return;
