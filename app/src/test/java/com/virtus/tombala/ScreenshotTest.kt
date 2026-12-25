@@ -63,8 +63,8 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), {}, {}) }
-    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), {}, {}) }
+    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), {}, {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), {}, {}, {}) }
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
     @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")

@@ -44,9 +44,10 @@ import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.poly.PolyActivity
 import com.virtus.tombala.poly.isTv
+import com.virtus.tombala.quiz.QuizActivity
 import kotlin.math.sin
 
-/** Uygulamanın girişi: önce oyun seçilir. Tombala bu ekranda, MultiPoly kendi ekranında açılır. */
+/** Uygulamanın girişi: önce oyun seçilir. Tombala bu ekranda, MultiPoly ile Çok Bilmiş kendi ekranında açılır. */
 @Composable
 fun Root(m: AppModel) {
     val activity = LocalContext.current as Activity
@@ -60,7 +61,7 @@ fun Root(m: AppModel) {
             val update = m.updater.state; var exit by remember { mutableStateOf(false) }
             BackHandler { exit = !exit }
             val first = rememberFocus(update == null, exit)
-            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { tombala = true }) { activity.startActivity(Intent(activity, PolyActivity::class.java)) }
+            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { tombala = true }, { activity.startActivity(Intent(activity, PolyActivity::class.java)) }) { activity.startActivity(Intent(activity, QuizActivity::class.java)) }
             if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
             if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity.finish() }
         }
@@ -68,17 +69,18 @@ fun Root(m: AppModel) {
 }
 
 @Composable
-fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onTombala: () -> Unit, onPoly: () -> Unit) {
+fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onTombala: () -> Unit, onPoly: () -> Unit, onQuiz: () -> Unit) {
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
         Label("Hangi oyunu oynayalım?", if (tall) 76f else 84f, t.text, align = TextAlign.Center)
         Spacer(Modifier.height(if (tall) 60.dp else 56.dp))
-        val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 160f) / 2); val ch = if (tall) minOf((h - 420f) / 2, 700f) else 640f
+        val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 180f) / 3); val ch = if (tall) minOf((h - 460f) / 3, 700f) else 640f
         val a: @Composable () -> Unit = { GameCard(cw, ch, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda", active, focus, clock, onTombala) { tombalaArt(it, clock) } }
         val b: @Composable () -> Unit = { GameCard(cw, ch, "MultiPoly", "İstanbul'da al, sat, kirala. Herkes kendi telefonundan", active, null, clock, onPoly) { polyArt(it, clock) } }
-        if (tall) { a(); Spacer(Modifier.height(50.dp)); b() } else Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) { a(); b() }
+        val c: @Composable () -> Unit = { GameCard(cw, ch, "Çok Bilmiş", "14 bin soruluk bilgi yarışması. Cevaplar telefondan", active, null, clock, onQuiz) { quizArt(it, clock) } }
+        if (tall) { a(); Spacer(Modifier.height(40.dp)); b(); Spacer(Modifier.height(40.dp)); c() } else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b(); c() }
     }
 }
 
@@ -105,6 +107,24 @@ private fun DrawScope.tombalaArt(pens: Pens, clock: LongState) {
     val s = size.minDimension; val ms = clock.longValue
     listOf(Triple(7, 0.2f, 0.34f), Triple(41, 0.5f, 0.46f), Triple(90, 0.8f, 0.32f), Triple(23, 0.33f, 0.76f), Triple(58, 0.68f, 0.78f)).forEachIndexed { i, (n, x, y) ->
         bigBall(pens.bold, n, Offset(size.width * x, size.height * y + sin(ms / 600f + i) * s * 0.02f), s * (if (i == 1) 0.25f else 0.17f), BALL_COLORS[(n - 1) * 9 / 90])
+    }
+}
+
+/** Soru balonu ve dört şık. */
+private fun DrawScope.quizArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = h / 100f; val ms = clock.longValue
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF7A2FA8), Color(0xFF3A1C8C))))
+    drawCircle(Color(0x33FFFFFF), 46 * u, Offset(w * 0.12f, h * 0.05f)); drawCircle(Color(0x22FFFFFF), 60 * u, Offset(w * 0.95f, h))
+    val cy = h * 0.31f + sin(ms / 700f) * u; val bw = 62 * u; val bh = 40 * u
+    drawPath(Path().apply { moveTo(w / 2 - 8 * u, cy + bh / 2 - u); lineTo(w / 2 - 12 * u, cy + bh / 2 + 9 * u); lineTo(w / 2 + 6 * u, cy + bh / 2 - u); close() }, Color.White)
+    drawRoundRect(Color.White, Offset(w / 2 - bw / 2, cy - bh / 2), Size(bw, bh), CornerRadius(12 * u))
+    pens.bold.draw(this, "?", w / 2, cy, 34 * u, Color(0xFF5B2BD9))
+    val cw = minOf(w * 0.42f, 58 * u); val ch = 14 * u
+    listOf(Color(0xFFE8456B), Color(0xFF2F7DE8), Color(0xFFD98A10), Color(0xFF17996B)).forEachIndexed { i, c ->
+        val x = w / 2 + (if (i % 2 == 0) -cw - 2 * u else 2 * u); val y = h * 0.64f + i / 2 * 17 * u; val lit = (ms / 900 % 4).toInt() == i
+        drawRoundRect(c, Offset(x, y), Size(cw, ch), CornerRadius(4 * u)); if (lit) drawRoundRect(Color.White, Offset(x, y), Size(cw, ch), CornerRadius(4 * u), style = Stroke(1.2f * u))
+        pens.bold.draw(this, "ABCD".substring(i, i + 1), x + 8 * u, y + ch / 2, 9 * u, Color.White)
+        drawRoundRect(Color(0x66FFFFFF), Offset(x + 16 * u, y + 5.5f * u), Size(cw - 24 * u, 3 * u), CornerRadius(1.5f * u))
     }
 }
 

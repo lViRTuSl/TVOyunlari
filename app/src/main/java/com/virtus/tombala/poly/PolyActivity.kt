@@ -39,10 +39,13 @@ import com.virtus.tombala.Quality
 import com.virtus.tombala.Sharp
 
 /** MultiPoly ekranı: oyunu yürüten cihazın sayfasını gösterir ve sayfaya uygulamanın yaptıklarını açar (kopya tutma, bildirim, QR okuma). */
-class PolyActivity : ComponentActivity() {
+open class PolyActivity : ComponentActivity() {
     private var web: WebView? = null
     private val tv by lazy { isTv(this) }
-    private val home get() = "http://127.0.0.1:${PolyHost.node(this).port}/"
+    /** Sayfanın adresi; aynı kabuğu kullanan öteki oyun kendi sunucusunu verir. */
+    protected open val home get() = "http://127.0.0.1:${PolyHost.node(this).port}/"
+    protected open fun begin() { PolyHost.visible = true; PolyHost.node(this); PolyService.start(this) }
+    protected open fun front(on: Boolean) { PolyHost.visible = on }
     private var asked = false
     /** Açık olan sayfa: sistem bellek için sayfayı ya da uygulamayı kapatırsa aynı oyuna dönülür. */
     private var at = ""
@@ -58,7 +61,7 @@ class PolyActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (tv || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) hideBars()
         if (tv) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        PolyHost.visible = true; PolyHost.node(this); PolyService.start(this)
+        begin()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {
             val w = web ?: return finish()
             w.evaluateJavascript("window.appBack ? appBack() : false") { if (it != "true") finish() }
@@ -106,7 +109,7 @@ class PolyActivity : ComponentActivity() {
             override fun doUpdateVisitedHistory(v: WebView, u: String, r: Boolean) { at = u }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
                 android.util.Log.w("MultiPoly", "Sayfa süreci gitti, çökme: ${Build.VERSION.SDK_INT >= 26 && d.didCrash()}")
-                web = null; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy(); if (!isFinishing) { if (PolyHost.visible) Quality.lower(this@PolyActivity, "sayfa süreci kapandı"); show(at.takeIf(::local) ?: home) }; return true
+                web = null; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy(); if (!isFinishing) { if (shown) Quality.lower(this@PolyActivity, "sayfa süreci kapandı"); show(at.takeIf(::local) ?: home) }; return true
             }
         }
         if (Build.VERSION.SDK_INT >= 26) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
@@ -125,9 +128,10 @@ class PolyActivity : ComponentActivity() {
 
     private fun local(u: String) = Regex("""http://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(:\d+)?/.*""").matches(u)
 
-    override fun onStart() { super.onStart(); Quality.visible(this, true); PolyHost.visible = true; androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
+    private var shown = false
+    override fun onStart() { super.onStart(); shown = true; Quality.visible(this, true); front(true); androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
     override fun onResume() { super.onResume(); web?.onResume() }
-    override fun onStop() { Quality.visible(this, false); PolyHost.visible = false; super.onStop() }
+    override fun onStop() { shown = false; Quality.visible(this, false); front(false); super.onStop() }
     override fun onDestroy() { sharp?.close(); sharp = null; web?.destroy(); web = null; super.onDestroy() }
     private var last: String? = null
 
