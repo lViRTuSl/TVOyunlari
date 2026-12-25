@@ -51,7 +51,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p cikti && cp app/build/outputs/apk/release/app-release.apk cikti/yeni.apk
-          gh release download -p '*.apk' -O cikti/son.apk && gh release download v1.0.0 -p '*.apk' -O cikti/ilk.apk
+          gh release download -p '*-*.apk' -O cikti/son.apk && gh release download v1.0.0 -p '*.apk' -O cikti/ilk.apk
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.yayinla }}
         with: { name: apk, path: cikti, retention-days: 7 }
@@ -102,4 +102,6 @@ jobs:
         run: |
           V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           cp apk/yeni.apk TVOyunlari-$V.apk
-          gh release create v$V TVOyunlari-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş ve TVuno"
+          # Sabit adlı eş dosya: ana ekrandaki indirme kodu (DOWNLOAD_URL) hep bunu indirir
+          cp apk/yeni.apk TVOyunlari.apk
+          gh release create v$V TVOyunlari-$V.apk TVOyunlari.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş ve TVuno"

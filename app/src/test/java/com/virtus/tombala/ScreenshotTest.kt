@@ -105,6 +105,8 @@ class ScreenshotTest {
     @Test fun homes() = shot("acilis_yilbasi", 1500, Themes.XMAS) { _, _ -> val c = rememberClock(Unit); Backdrop(c, XMAS.home); androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.place(Area(210f, 60f, 1500f, 330f))) { Logo("TOMBALA", c, androidx.compose.ui.Modifier.place(Area(0f, 0f, 1500f, 330f))) } }
     @Test fun homeBirthday() = shot("acilis_dogumgunu", 1500, Themes.BIRTHDAY) { _, _ -> val c = rememberClock(Unit); Backdrop(c, BIRTHDAY.home) }
     private fun guide(n: String, g: Guide, i: Int) = shot("kilavuz_$n${i + 1}", 300) { w, h -> GuideView(g, i, w, h, rememberFocus(), {}, {}) }
+    @Test fun download() = shot("indir", 300) { w, h -> DownloadView(w, h, rememberFocus()) {} }
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun downloadPhone() = shot("indir_telefon", 300) { w, h -> DownloadView(w, h, rememberFocus()) {} }
     @Test fun guideTombala() = guide("tombala", Guides.TOMBALA, 0)
     @Test fun guideTombala2() = guide("tombala", Guides.TOMBALA, 1)
     @Test fun guideTombala5() = guide("tombala", Guides.TOMBALA, 4)

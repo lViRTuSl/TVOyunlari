@@ -62,6 +62,7 @@ fun Root(m: AppModel) {
         VirtualScreen(portrait = true) { w, h ->
             val update = m.updater.state; var exit by remember { mutableStateOf(false) }
             var guide by rememberSaveable { mutableIntStateOf(-1) }; var last by remember { mutableIntStateOf(-1) }
+            if (guide == DOWNLOAD_APP) return@VirtualScreen DownloadScreen(w, h) { last = guide; guide = -1 }
             if (guide >= 0) return@VirtualScreen GuideScreen(Guides.ALL[guide], w, h) { last = guide; guide = -1 }
             BackHandler { exit = !exit }
             val first = rememberFocus(update == null, exit)
@@ -76,17 +77,25 @@ fun Root(m: AppModel) {
     }
 }
 
+/** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
+val DOWNLOAD_APP = Guides.ALL.size
+
 /** [onGuide]: "Nasıl oynanır" düğmeleri, sıra [Guides.ALL] ile aynı. [last]: en son kapanan kılavuz, düğmesi [back] ile odaklanır. */
 @Composable
 fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onGuide: (Int) -> Unit = {}, last: Int = -1, back: FocusRequester? = null, onGame: (Int) -> Unit) {
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
-        Label("Hangi oyunu oynayalım?", if (tall) 76f else 84f, t.text, align = TextAlign.Center)
-        Spacer(Modifier.height(36.dp))
+        if (tall) {
+            Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
+            Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
+        } else Row(Modifier.width((4 * minOf(820f, (w - 220f) / 4) + 120f).dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column { Label("TV Oyunları", 46f, t.accent2); Label("Hangi oyunu oynayalım?", 84f, t.text) }
+            DownloadCard(246f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
+        }
+        Spacer(Modifier.height((if (tall) 36 else 26).dp))
         // Dik ekranda ikişerli iki sıra
-        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 560f
+        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 480f
         val game: @Composable (Int, String, String, DrawScope.(Pens) -> Unit) -> Unit = { i, title, info, art ->
             Column {
                 GameCard(cw, ch, title, info, active, if (i == 0) focus else null, clock, { onGame(i) }, art)
@@ -98,8 +107,12 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
         val b: @Composable () -> Unit = { game(2, "Çok Bilmiş", "14 bin soruluk bilgi yarışması") { quizArt(it, clock) }; game(3, "TVuno", "Renk ve sayı eşle, kartını bitir") { unoArt(it, clock) } }
         if (tall) { Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { a() }; Spacer(Modifier.height(30.dp)); Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { b() } }
         else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b() }
-        Spacer(Modifier.height(28.dp))
-        TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width(520.dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
+        Spacer(Modifier.height((if (tall) 28 else 24).dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+            TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width((if (tall) minOf(cw, 520f) else 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
+            // Dik telefonda uygulama zaten kurulu: kod, başkasına okutmak için düğmenin arkasında
+            if (tall) TvButton("Uygulamayı indir", { onGuide(DOWNLOAD_APP) }, Modifier.width(minOf(cw, 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == DOWNLOAD_APP) back else null)
+        }
     }
 }
 
