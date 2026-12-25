@@ -1,0 +1,34 @@
+TAMAM açılış listesi ve kurallar geldi
+TAMAM televizyon oturumu kurdu, yönetiyor
+TAMAM yanlış şifre geri çevrildi
+TAMAM tek QR ile gelen üç kişi ayrı yerlere oturdu
+TAMAM sıradan oyuncu başlatamaz
+TAMAM oyun başladı
+TAMAM para yalnız sahibine gidiyor
+TAMAM oyun ilerliyor, tapular alındı
+TAMAM kopan oyuncu herkeste görünüyor
+TAMAM aynı telefon sormadan kendi yerine döndü
+TAMAM bağlı oyuncunun yerine girilemiyor: Can 2 şu an bağlı
+TAMAM numarası olmayan telefon ismini seçip döndü
+TAMAM yedek cihazın adresi herkese gidiyor
+TAMAM televizyon kapandı, telefon 15 saniyede devraldı
+TAMAM herkes aynı yerden sürüyor
+TAMAM telefon yürütürken oyun ilerledi
+TAMAM televizyon dönünce oyunu geri aldı
+TAMAM oyun televizyonda ilerliyor
+TAMAM oturum tek cihazda
+TAMAM yarım oyun açılış listesinde
+TAMAM yarım oyun aynı yerden açıldı, diğerleri bekleniyor
+TAMAM bir kişi eksik, geri sayım başladı
+TAMAM kimse düğmeye basmadan 45 saniyede oyun sürdü
+TAMAM kuran olmayan kapatamaz
+TAMAM kuran kapattı
+TAMAM kapanan oturum telefondaki kopyadan da silindi
+TAMAM başkasının listesinde silme hakkı yok
+TAMAM kuran olmayan silemez, oyun sürüyor
+TAMAM kuran biten oyunu başka cihazın listesinde görüyor
+TAMAM biten oyun başka cihazdan silindi, bağlı oyuncu listeye döndü
+TAMAM yarım oyun kuranın listesinde
+TAMAM yarım oyun silindi, oynayan takılmadı
+TAMAM silinen oyuna sonradan gelen de listeye dönüyor
+TAMAM televizyon kapalıyken silinen oyun, televizyon açılınca geri gelmedi
