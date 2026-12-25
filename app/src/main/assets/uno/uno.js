@@ -19,11 +19,12 @@ function cname(c) { return '<b class="cn" style="background:' + Kart.pal(c).c + 
 App.view = function (m) {
   var fresh = !V || lastStep != m.step || lastRound != m.round; App.mode = m.rules.mode
   if (!m.g || !m.g.dark) { if (!m.g) Kart.set(false) }
-  if (fresh || lastQ < 0) { queue = []; busy = false; clearTimeout(timer); $('fly').innerHTML = ''; $('fx').innerHTML = '' }
+  // Yeni elde olay sayacı baştan başlar
+  if (!m.g || lastRound != m.round) lastQ = -1
+  if (lastQ < 0) { queue = []; busy = false; clearTimeout(timer); $('fly').innerHTML = ''; $('fx').innerHTML = '' }
   var ev = [], i; if (m.g) for (i = 0; i < m.g.ev.length; i++) if (m.g.ev[i].q > lastQ && lastQ >= 0) ev.push(m.g.ev[i])
   if (m.g && m.g.ev.length) lastQ = Math.max(lastQ, m.g.ev[m.g.ev.length - 1].q); else if (!m.g) lastQ = -1; if (m.g && lastQ < 0) lastQ = 0
-  if (m.g && lastStep == 'PLAY' && m.step != 'PLAY' && board && ev.length) { queue.push({ m: m, ev: ev, end: true }); return pump() }
-  if (board && !fresh && m.step == 'PLAY' && (ev.length || busy)) { queue.push({ m: m, ev: ev }); return pump() }
+  if (board && m.g && lastStep == 'PLAY' && lastRound == m.round && (ev.length || busy)) { queue.push({ m: m, ev: ev, end: m.step != 'PLAY' }); return pump() }
   apply(m, fresh); if (!board) feel(ev, fresh)
 }
 function apply(m, fresh) {
