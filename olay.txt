@@ -1,0 +1,11 @@
+12-25 00:17:06.103 I/lowmemorykiller(  151): lmkd data connection established
+12-25 00:17:11.507 I/AndroidRuntime(  961): VM exiting with result code 0, cleanup skipped.
+12-25 00:17:11.511 I/ActivityManager(  511): Process WebViewLoader-x86 (pid 961) has died: psvc PER 
+12-25 00:17:28.291 I/ActivityManager(  511): Process com.google.android.gms.persistent (pid 1138) has died: fg  BTOP
+12-25 00:17:28.447 I/ActivityManager(  511): Process com.google.android.gms (pid 1307) has died: fg  BTOP
+12-25 00:17:43.351 I/lowmemorykiller(  151): lmkd data connection established
+12-25 00:17:43.402 I/lowmemorykiller(  151): Using psi monitors for memory pressure detection
+12-25 00:17:43.402 I/lowmemorykiller(  151): Properties reinitilized
+12-25 00:17:43.402 I/lowmemorykiller( 4380): lmkd updated properties successfully
+12-25 00:17:43.402 I/lowmemorykiller(  151): lmkd data connection dropped
+12-25 00:17:43.402 I/lowmemorykiller(  151): closing lmkd data connection

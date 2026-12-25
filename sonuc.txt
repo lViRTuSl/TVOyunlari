@@ -1,0 +1,26 @@
+Performing Streamed Install
+Success
+TAMAM televizyondaki sunucu cevap veriyor
+TAMAM kumandayla oturum kuruldu
+TAMAM QR ekrandan okundu
+TAMAM televizyonda 16 hamle oynandı
+TAMAM televizyonda Ana ekrana çıkılınca oyun sürüyor (16 → 26)
+TAMAM uygulama kapanınca telefon bağlantıyı arıyor
+TAMAM true 26 → 26: uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde
+TAMAM oyun devam ediyor
+cihaz: List of devices attached emulator-5554 device
+12-25 00:17:28.291   511  2476 I ActivityManager: Process com.google.android.gms.persistent (pid 1138) has died: fg  BTOP
+12-25 00:17:28.447   511  1440 I ActivityManager: Process com.google.android.gms (pid 1307) has died: fg  BTOP
+12-25 00:17:37.523   511   539 I ActivityManager: Killing 2792:com.android.vending:instant_app_installer/u0a84 (adj 915): stop com.android.vending due to installPackageLI
+12-25 00:17:37.524   511   539 I ActivityManager: Killing 2661:com.android.vending/u0a84 (adj 227): stop com.android.vending due to installPackageLI
+12-25 00:17:37.530   511   539 I ActivityManager: Killing 2953:com.android.vending:background/u0a84 (adj 0): stop com.android.vending due to installPackageLI
+12-25 00:17:37.534   511   539 I ActivityManager: Killing 3212:com.android.vending:quick_launch/u0a84 (adj 0): stop com.android.vending due to installPackageLI
+12-25 00:17:41.777   511   562 I ActivityManager: Killing 0:com.android.vending/u0a84 (adj -10000): stop com.android.vending due to pkg removed
+12-25 00:17:43.351   151   151 I lowmemorykiller: lmkd data connection established
+12-25 00:17:43.402   151   151 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-25 00:17:43.402   151   151 I lowmemorykiller: Properties reinitilized
+12-25 00:17:43.402  4380  4380 I lowmemorykiller: lmkd updated properties successfully
+12-25 00:17:43.402   151   151 I lowmemorykiller: lmkd data connection dropped
+12-25 00:17:43.402   151   151 I lowmemorykiller: closing lmkd data connection
+12-25 00:19:06.532   511   524 I ActivityManager: Killing 3494:com.virtus.tombala/u0a122 (adj 200): stop com.virtus.tombala due to from pid 5002
+12-25 00:19:06.534   511   524 I ActivityManager: Killing 4110:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a122i0 (adj 0): isolated not needed
