@@ -1,0 +1,23 @@
+12-25 00:04:07.433 I/lowmemorykiller(  151): Using psi monitors for memory pressure detection
+12-25 00:04:07.436 I/lowmemorykiller(  151): Process polling is supported
+12-25 00:04:07.437 I/lowmemorykiller(  151): Process reaper initialized with 2 threads in the pool
+12-25 00:04:11.732 D/AndroidRuntime(  343): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-25 00:04:11.735 I/AndroidRuntime(  343): Using default boot image
+12-25 00:04:11.735 I/AndroidRuntime(  343): Leaving lock profiling enabled
+12-25 00:04:16.041 I/lowmemorykiller(  151): lmkd data connection established
+12-25 00:04:23.081 I/AndroidRuntime(  967): VM exiting with result code 0, cleanup skipped.
+12-25 00:04:23.084 I/ActivityManager(  508): Process WebViewLoader-x86 (pid 967) has died: psvc PER 
+12-25 00:04:40.664 I/lowmemorykiller(  151): lmkd data connection established
+12-25 00:04:40.694 I/lowmemorykiller(  151): Using psi monitors for memory pressure detection
+12-25 00:04:40.694 I/lowmemorykiller(  151): Properties reinitilized
+12-25 00:04:40.694 I/lowmemorykiller( 3581): lmkd updated properties successfully
+12-25 00:04:40.695 I/lowmemorykiller(  151): lmkd data connection dropped
+12-25 00:04:40.695 I/lowmemorykiller(  151): closing lmkd data connection
+12-25 00:04:49.536 I/ActivityManager(  508): Process com.google.android.gms (pid 1363) has died: vis FGS 
+12-25 00:04:49.617 I/ActivityManager(  508): Process com.google.android.gms.persistent (pid 1174) has died: fg  FGS 
+12-25 00:04:54.882 I/lowmemorykiller(  151): lmkd data connection established
+12-25 00:04:54.930 I/lowmemorykiller(  151): Using psi monitors for memory pressure detection
+12-25 00:04:54.930 I/lowmemorykiller(  151): Properties reinitilized
+12-25 00:04:54.930 I/lowmemorykiller( 4414): lmkd updated properties successfully
+12-25 00:04:54.930 I/lowmemorykiller(  151): lmkd data connection dropped
+12-25 00:04:54.930 I/lowmemorykiller(  151): closing lmkd data connection

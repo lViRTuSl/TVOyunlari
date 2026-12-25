@@ -1,0 +1,16 @@
+Starting: Intent { cmp=com.virtus.tombala/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.virtus.tombala/.MainActivity
+TotalTime: 1919
+WaitTime: 1948
+Complete
+Total frames rendered: 223
+Janky frames: 214 (95.96%)
+50th percentile: 93ms
+90th percentile: 150ms
+95th percentile: 200ms
+99th percentile: 750ms
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+           TOTAL PSS:    34763            TOTAL RSS:   157100      TOTAL SWAP (KB):        0
