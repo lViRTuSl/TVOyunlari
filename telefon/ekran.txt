@@ -1,0 +1,102 @@
+TAMAM tvuno-kurulum-bos dikey 
+TAMAM tvuno-kurulum-bos yatay 
+TAMAM tvuno-kurulum-1 dikey 
+TAMAM tvuno-kurulum-1 yatay 
+TAMAM tvuno-kurulum-7 dikey 
+TAMAM tvuno-kurulum-7 yatay 
+TAMAM tvuno-hazir dikey 
+TAMAM tvuno-hazir yatay 
+TAMAM tvuno-masa-4-1 dikey 
+TAMAM tvuno-masa-4-1 yatay 
+TAMAM tvuno-el dikey 
+TAMAM tvuno-el yatay 
+TAMAM tvuno-el2 dikey 
+TAMAM tvuno-el2 yatay 
+TAMAM 24 kart 
+TAMAM büyük kart 
+TAMAM at 
+TAMAM oyuncu-sec 
+TAMAM renk 
+TAMAM 24 kart 
+TAMAM büyük kart üst üste: TVUNO! / Pas
+TAMAM at 
+TAMAM oyuncu-sec 
+TAMAM renk 
+TAMAM küçük masa 1 2 kişi sıra onda dikey 
+TAMAM küçük masa 1 2 kişi sıra onda yatay 
+TAMAM küçük masa 1 2 kişi sıra onda kucuk 
+TAMAM küçük masa 1 2 kişi sıra bende dikey 
+TAMAM küçük masa 1 2 kişi sıra bende yatay 
+TAMAM küçük masa 1 2 kişi sıra bende kucuk 
+TAMAM küçük masa 1 4 kişi sıra onda dikey 
+TAMAM küçük masa 1 4 kişi sıra onda yatay 
+TAMAM küçük masa 1 4 kişi sıra onda kucuk 
+TAMAM küçük masa 1 4 kişi sıra bende dikey 
+TAMAM küçük masa 1 4 kişi sıra bende yatay 
+TAMAM küçük masa 1 4 kişi sıra bende kucuk 
+TAMAM küçük masa 1 6 kişi sıra onda dikey 
+TAMAM küçük masa 1 6 kişi sıra onda yatay 
+TAMAM küçük masa 1 6 kişi sıra onda kucuk 
+TAMAM küçük masa 1 6 kişi sıra bende dikey 
+TAMAM küçük masa 1 6 kişi sıra bende yatay 
+TAMAM küçük masa 1 6 kişi sıra bende kucuk 
+TAMAM küçük masa 1 10 kişi sıra onda dikey 
+TAMAM küçük masa 1 10 kişi sıra onda yatay 
+TAMAM küçük masa 1 10 kişi sıra onda kucuk 
+TAMAM küçük masa 1 10 kişi sıra bende dikey 
+TAMAM küçük masa 1 10 kişi sıra bende yatay 
+TAMAM küçük masa 1 10 kişi sıra bende kucuk 
+TAMAM tvuno-masa-2-1 dikey 
+TAMAM tvuno-masa-2-1 yatay 
+TAMAM tvuno-masa-6-1 dikey 
+TAMAM tvuno-masa-6-1 yatay 
+TAMAM tvuno-masa-10-1 dikey 
+TAMAM tvuno-masa-10-1 yatay 
+TAMAM tvuno-masa-4-7 dikey 
+TAMAM tvuno-masa-4-7 yatay 
+TAMAM küçük masa 7 2 kişi sıra onda dikey 
+TAMAM küçük masa 7 2 kişi sıra onda yatay 
+TAMAM küçük masa 7 2 kişi sıra onda kucuk 
+TAMAM küçük masa 7 2 kişi sıra bende dikey 
+TAMAM küçük masa 7 2 kişi sıra bende yatay 
+TAMAM küçük masa 7 2 kişi sıra bende kucuk 
+TAMAM küçük masa 7 4 kişi sıra onda dikey 
+TAMAM küçük masa 7 4 kişi sıra onda yatay 
+TAMAM küçük masa 7 4 kişi sıra onda kucuk 
+TAMAM küçük masa 7 4 kişi sıra bende dikey 
+TAMAM küçük masa 7 4 kişi sıra bende yatay 
+TAMAM küçük masa 7 4 kişi sıra bende kucuk 
+TAMAM küçük masa 7 6 kişi sıra onda dikey 
+TAMAM küçük masa 7 6 kişi sıra onda yatay 
+TAMAM küçük masa 7 6 kişi sıra onda kucuk 
+TAMAM küçük masa 7 6 kişi sıra bende dikey 
+TAMAM küçük masa 7 6 kişi sıra bende yatay 
+TAMAM küçük masa 7 6 kişi sıra bende kucuk 
+TAMAM küçük masa 7 10 kişi sıra onda dikey 
+TAMAM küçük masa 7 10 kişi sıra onda yatay 
+TAMAM küçük masa 7 10 kişi sıra onda kucuk 
+TAMAM küçük masa 7 10 kişi sıra bende dikey 
+TAMAM küçük masa 7 10 kişi sıra bende yatay 
+TAMAM küçük masa 7 10 kişi sıra bende kucuk 
+TAMAM tvuno-masa-2-7 dikey 
+TAMAM tvuno-masa-2-7 yatay 
+TAMAM tvuno-masa-6-7 dikey 
+TAMAM tvuno-masa-6-7 yatay 
+TAMAM tvuno-masa-10-7 dikey 
+TAMAM tvuno-masa-10-7 yatay 
+HATA  masa sesleri açıldı 36/37
+TAMAM telefon sesleri açıldı 8/8
+TAMAM bilgi-kurulum dikey 
+TAMAM bilgi-kurulum yatay 
+TAMAM bilgi soru dikey 
+TAMAM bilgi soru yatay 
+TAMAM poly-acilis dikey 
+TAMAM poly-acilis yatay 
+TAMAM poly-kurulum dikey 
+TAMAM poly-kurulum yatay 
+TAMAM poly-ozel dikey 
+TAMAM poly-ozel yatay 
+TAMAM poly-bekleme dikey 
+TAMAM poly-bekleme yatay 
+TAMAM sayfa hatası yok 
+1 HATA

@@ -1,0 +1,22 @@
+TAMAM QR okunuyor: http://127.0.0.9:8790/
+TAMAM bekleme ekranı sığıyor 
+TAMAM kumanda sağa gidiyor
+TAMAM konu kapanıyor
+TAMAM soru 1: cevap önceden görünmüyor
+TAMAM soru 2: cevap önceden görünmüyor
+TAMAM pencere açıkken oyun bekliyor
+TAMAM hatalı sorunun yerine aynı numarayla yenisi geliyor
+TAMAM soru 3: cevap önceden görünmüyor
+TAMAM kopan telefon aynı soruya döndü
+TAMAM soru 4: cevap önceden görünmüyor
+TAMAM televizyon kapanıp açılınca aynı sorudan sürüyor
+TAMAM soru 5: cevap önceden görünmüyor
+TAMAM soru 6: cevap önceden görünmüyor
+TAMAM soru 7: cevap önceden görünmüyor
+TAMAM soru 8: cevap önceden görünmüyor
+TAMAM soru 9: cevap önceden görünmüyor
+TAMAM soru 10: cevap önceden görünmüyor
+TAMAM kürsü sığıyor 
+TAMAM yeni oyun bekleme ekranına dönüyor
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM

@@ -1,0 +1,21 @@
+TAMAM QR okunuyor
+TAMAM kumanda geziyor
+TAMAM kurulum sığıyor 
+TAMAM telefonlar dokunarak oynuyor
+TAMAM televizyon kapanıp açılınca oyun sürüyor
+TAMAM tür 0 oynanıyor, hamle 13
+TAMAM tür 1 oynanıyor, hamle 13
+TAMAM tür 2 oynanıyor, hamle 13
+TAMAM tür 3 oynanıyor, hamle 13
+TAMAM tür 4 oynanıyor, hamle 13
+TAMAM tür 5 oynanıyor, hamle 13
+TAMAM tür 6 oynanıyor, hamle 13
+TAMAM tür 7 oynanıyor, hamle 13
+TAMAM 30 kart ekrana sığıyor 
+TAMAM kaydırmak kart açmıyor
+TAMAM parmağın altındaki kart önde
+TAMAM dokunulan kart açılıyor 
+TAMAM kürsü sığıyor
+TAMAM kayıtlı oyun siliniyor
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM
