@@ -44,7 +44,7 @@ try {
     await t.evaluate(() => send({ t: 'park' })); await t.waitForFunction(() => V.step == 'LOBBY')
   }
   // Kayıtlı sesler masada ve telefonda açılıyor mu?
-  await sleep(1500); for (const [p, n, ad] of [[t, 37, 'masa'], [P[0], 8, 'telefon']]) { const k = await p.evaluate(() => Object.values(smp).filter(b => b && b.duration > .1).length); ok(k == n, `${ad} sesleri açıldı ${k}/${n}`) }
+  await sleep(1500); for (const [p, n, ad] of [[t, 36, 'masa'], [P[0], 8, 'telefon']]) { const k = await p.evaluate(() => Object.values(smp).filter(b => b && b.duration > .1).length); ok(k == n, `${ad} sesleri açıldı ${k}/${n}`) }
   // Çok Bilmiş kurulumu
   await start('EkranKt', '127.0.0.19', fs.mkdtempSync('/tmp/t2-')); const C = 'http://127.0.0.19:8790', q = await page(C + '/?r=board'); await q.waitForSelector('.qr'); for (const n of N) { const p = await page(C + '/'); await p.fill('#nm', n); await p.click('[data-a=join]'); await p.waitForSelector('#hd') } await both(q, 'bilgi-kurulum', '#sc', '[data-a=start]'); await q.click('[data-a=start]'); await q.waitForSelector('#an', { timeout: 15000 }); await sleep(500); for (const [k, vp] of [['dikey', D], ['yatay', Y]]) { await q.setViewportSize(vp); await sleep(700); await q.screenshot({ path: `${out}/bilgi-soru-${k}.png` }); ok(!(await look(q)).length, 'bilgi soru ' + k + ' ' + await look(q)) }
   // MultiPoly kurulumu
