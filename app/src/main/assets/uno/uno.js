@@ -92,14 +92,14 @@ function pgeo() {
   var w = vw(), h = vh(), wide = w > h * 1.120, md = $('md').getBoundingClientRect(), hd = $('hd').getBoundingClientRect(), hw = $('hw').getBoundingClientRect(), n = V.players.filter(function (p) { return p.at >= 0 }).length, k = n - 1, m7 = mode() == 7, cols = m7 ? 4 : 2, j, x, y, sw, sh, side = 0, top = k, tight, full, A, rem, mid, goal = !!V.goal, nm1 = $('nme')
   myAt = me().at; U = Math.min(15, wide ? h / 33 : w / 36); PX = []; PY = []
   if (wide) {
-    var x0 = (nm1 ? nm1.getBoundingClientRect().right : 150) + U, each = (w - x0 - U * .5) / Math.max(1, k); tight = each < 11.300 * U; sw = tight ? 6.800 : 11; sh = goal ? 4.300 : 3; each = Math.min(each, 14 * U); x0 = w - U * .5 - each * k
+    var x0 = (nm1 ? nm1.getBoundingClientRect().right : 150) + U, each = (w - x0 - U * .5) / Math.max(1, k); tight = each < 11.300 * U; sw = tight ? Math.min(6.800, each / U - .200) : 11; sh = tight ? (goal ? 5 : 4) : goal ? 4.300 : 3; each = Math.min(each, 14 * U); x0 = w - U * .5 - each * k
     for (j = 1; j <= k; j++) { PX[(myAt + j) % n] = x0 + each * (j - .5); PY[(myAt + j) % n] = Math.max(sh * U / 2 + 2, hd.top + hd.height / 2) }
-    A = rem = (hw.top - hd.bottom) / U; mid = w * .54 / U - 1; P.cx = w * .27; full = false; y = hd.bottom / U
+    y = Math.max(hd.bottom, sh * U + 6) / U; A = rem = hw.top / U - y; mid = w * .54 / U - 1; P.cx = w * .27; full = false
   } else {
-    if (k > 3) { side = k > 5 ? 2 : 1; top = k - 2 * side } tight = k > 5 || m7 && k > 3; A = md.height / U; full = !tight && A >= 19.600; sw = tight ? 6.800 : 11; sh = full ? 7.800 : tight ? (goal ? 5 : 4) : goal ? 4.300 : 3
+    if (k > 3) { side = k > 5 ? 2 : 1; top = k - 2 * side } tight = k > 5 || m7 && k > 3; if (side == 2) U = Math.max(6.500, Math.min(U, md.height / ((goal ? 5 : 4) * 3 + 2.400))); A = md.height / U; full = !tight && A >= 19.600; sw = tight ? 6.800 : 11; sh = full ? 7.800 : tight ? (goal ? 5 : 4) : goal ? 4.300 : 3
     rem = A - sh - .800; mid = w / U - (side ? 2 * sw + 1.200 : 1); P.cx = w / 2; y = md.top / U + sh + .800
   }
-  var c = Math.max(2.800, Math.min(8.600, (rem - 2.700) / 1.500, mid / (cols * 1.130))); P.cw = c * U; P.cy = (y + (rem - 2.200) / 2) * U; P.kind = full ? '' : tight ? ' nw' : ' cp'
+  var c = Math.max(2.800, Math.min(8.600, (rem - 2.700) / 1.500, mid / (cols * 1.130))); P.cw = c * U; P.cy = (y + (rem - 2.200) / 2) * U; P.kind = full ? '' : tight ? ' nw' : ' cp'; P.sw = tight ? 'width:' + sw.toFixed(2) + 'em;margin-left:' + (-sw / 2).toFixed(2) + 'em;' : ''
   P.rx = Math.min(mid / 2 - .500, cols * c * .565 + 2.200); P.ry = Math.max(3, Math.min(rem / 2, c * .750 + 1.500))
   if (!wide) for (j = 1; j <= k; j++) {
     if (j <= side) { x = sw / 2 + .400; y = P.cy / U + (side == 1 ? 0 : j == 1 ? sh / 2 + .400 : -sh / 2 - .400) } else if (j <= side + top) { x = w / U * (j - side - .5) / top; y = md.top / U + sh / 2 + .200 } else { x = w / U - sw / 2 - .400; y = P.cy / U + (side == 1 ? 0 : j == k ? sh / 2 + .400 : -sh / 2 - .400) }
@@ -151,8 +151,8 @@ function drawPiles(g) {
 function drawSeats(g) {
   var h = '', i, l = T.players, nx = board || g.over ? -1 : nextAt(T)
   for (i = 0; i < l.length; i++) {
-    var p = l[i]; if (p.at < 0 || !board && p.at == myAt) continue; var on = !g.over && g.wait.indexOf(p.at) >= 0, k = Math.min(p.cards, 9), b = '', j; for (j = 0; j < k; j++) b += '<i style="left:' + (j - (k - 1) / 2) * .95 + 'em;transform:rotate(' + (j - (k - 1) / 2) * 5 + 'deg)">' + Kart.back + '</i>'
-    h += '<div id="s' + p.at + '" class="st' + (on ? ' on' : '') + (p.out ? ' out' : '') + (p.on ? '' : ' off') + (p.cards == 1 && !p.out ? ' one' : '') + (board ? '' : P.kind + (p.at == nx && !on ? ' nx' : '')) + '" style="' + at(PX[p.at], PY[p.at]) + (mode() == 5 ? 'border-color:' + hue(p.team * 5 + 2) : '') + '">' + (!board && P.kind ? '' : '<div class="bk">' + b + '</div>') + '<div class="nmr">' + av(p) + '<b class="cut">' + esc(p.name) + '</b><u>' + (p.out ? '✕' : p.cards) + '</u></div>' + (!board && P.kind == ' nw' ? '<small class="nn cut">' + esc(p.name) + '</small>' : '') + (V.goal ? '<small>' + dots(p.score) + ' puan</small>' : '') + (mode() == 6 ? '<em class="' + (p.power ? 'gr' : 'rd') + '"></em>' : '') + (p.said && p.cards == 1 ? '<strong>TVUNO!</strong>' : '') + (on && board ? '<s id="tm"></s>' : '') + '</div>'
+    var p = l[i]; if (p.at < 0 || !board && p.at == myAt) continue; var on = !g.over && g.wait.indexOf(p.at) >= 0, k = Math.min(p.cards, board ? 9 : 7), b = '', j; for (j = 0; j < k; j++) b += '<i style="left:' + (j - (k - 1) / 2) * .95 + 'em;transform:rotate(' + (j - (k - 1) / 2) * 5 + 'deg)">' + Kart.back + '</i>'
+    h += '<div id="s' + p.at + '" class="st' + (on ? ' on' : '') + (p.out ? ' out' : '') + (p.on ? '' : ' off') + (p.cards == 1 && !p.out ? ' one' : '') + (board ? '' : P.kind + (p.at == nx && !on ? ' nx' : '')) + '" style="' + at(PX[p.at], PY[p.at]) + (board ? '' : P.sw) + (mode() == 5 ? 'border-color:' + hue(p.team * 5 + 2) : '') + '">' + (!board && P.kind ? '' : '<div class="bk">' + b + '</div>') + '<div class="nmr">' + av(p) + '<b class="cut">' + esc(p.name) + '</b><u>' + (p.out ? '✕' : p.cards) + '</u></div>' + (!board && P.kind == ' nw' ? '<small class="nn cut">' + esc(p.name) + '</small>' : '') + (V.goal ? '<small>' + dots(p.score) + ' puan</small>' : '') + (mode() == 6 ? '<em class="' + (p.power ? 'gr' : 'rd') + '"></em>' : '') + (p.said && p.cards == 1 ? '<strong>TVUNO!</strong>' : '') + (on && board ? '<s id="tm"></s>' : '') + '</div>'
   }
   put('seats', h)
 }
@@ -163,13 +163,13 @@ function pump() {
   if (busy) return; var q = queue.shift(); if (!q) return; busy = true; S = queue.length > 3 ? .3 : queue.length > 1 ? .6 : 1
   // Yavaş televizyon oyunun gerisinde kalırsa ara olaylar canlandırılmadan geçilir
   if (queue.length > 5) { if (!board) for (var j = 0; j < q.ev.length; j++) note(q.ev[j], q.m); q.ev = [] }
-  var i = 0; (function step() { if (i < q.ev.length) { var ms = 0; if (!board) note(q.ev[i], q.m); try { ms = stage(q.ev[i++], q.m) } catch (e) { setTimeout(function () { throw e }) } timer = setTimeout(step, ms * S) } else { busy = false; if (!board) { T = q.end || queue.length ? q.m : V; if (!T.g) T = q.m; if ($('tb')) table(); if (!q.end) return pump(); busy = true } if (q.end) { timer = setTimeout(function () { busy = false; queue = []; apply(q.m, true) }, 900) } else { apply(q.m, false); pump() } } })()
+  var i = 0; (function step() { if (i < q.ev.length) { var ms = 0; if (!board) note(q.ev[i], q.m); try { ms = stage(q.ev[i++], q.m) } catch (e) { setTimeout(function () { throw e }) } timer = setTimeout(step, ms * S) } else { busy = false; var kp = $('fly').querySelectorAll('.kp'); for (i = 0; i < kp.length; i++) $('fly').removeChild(kp[i]); if (!board) { T = q.end || queue.length ? q.m : V; if (!T.g) T = q.m; if ($('tb')) table(); if (!q.end) return pump(); busy = true } if (q.end) { timer = setTimeout(function () { busy = false; queue = []; apply(q.m, true) }, 900) } else { apply(q.m, false); pump() } } })()
 }
 function el(cls, html, css, ms, box) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.style.cssText = css || ''; $(box || 'fly').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d) }, ms); return d }
 function tf(d, x, y, r, s) { d.style.webkitTransform = d.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + r + 'deg) scale(' + s + ')' }
 /** Bir kartı uçurur. */
 function fly(html, a, b, ms, wait, r, s0, s1, cls) {
-  var w = cw(), d = el('fc ' + (cls || ''), html, 'width:' + w + 'px;margin:' + -w * .75 + 'px 0 0 ' + -w / 2 + 'px', ms + wait + 60); ms *= S; wait *= S
+  var w = cw(), d = el('fc ' + (cls || ''), html, 'width:' + w + 'px;margin:' + -w * .75 + 'px 0 0 ' + -w / 2 + 'px', cls == 'kp' ? 9000 : ms + wait + 60); ms *= S; wait *= S
   tf(d, a[0], a[1], r - 200, s0); d.style.opacity = wait ? 0 : 1
   setTimeout(function () { d.style.opacity = 1; d.style.webkitTransition = '-webkit-transform ' + ms + 'ms cubic-bezier(.3,.8,.4,1)'; d.style.transition = 'transform ' + ms + 'ms cubic-bezier(.3,.8,.4,1)'; d.offsetWidth; tf(d, b[0], b[1], r, s1) }, wait + 20)
 }
@@ -189,7 +189,7 @@ function stage(e, m) {
   var c = board ? vw() / 2 : P.cx, own = !board && e.p === myAt, q = pilePos(e.pile || 0), a = e.p == null ? q : sp(e.p), d = deckPos(), i, n; joke(e, m)
   switch (e.k) {
     case 'deal': return 0
-    case 'play': SND.play(); if (!own) fly(Kart.face(e.f), a, q, 430, 0, (e.q * 31 % 25) - 12, .45, 1); if (mode() != 7) setTimeout(function () { if (e.f[1] < 0 && e.c >= 0) wave(e.c) }, 430 * S); if (e.flex) pop(e.p, 'GÜÇLÜ!', 'good')
+    case 'play': SND.play(); if (!own) fly(Kart.face(e.f), a, q, 430, 0, (e.q * 31 % 25) - 12, .45, 1, 'kp'); if (mode() != 7) setTimeout(function () { if (e.f[1] < 0 && e.c >= 0) wave(e.c) }, 430 * S); if (e.flex) pop(e.p, 'GÜÇLÜ!', 'good')
       return e.f[1] < 0 && e.c >= 0 ? 1350 : 480
     case 'chute': SND.chute(); talk('parasut', .5, true); if (!board) c = vw() / 2; n = Math.min(e.l.length, 14); for (i = 0; i < n; i++) (function (i) { var x = c + (i - (n - 1) / 2) * Math.min(6 * U, (board ? 52 * U : vw() - 6 * U) / n); el('ch', CHU + '<div class="cc">' + Kart.face(e.l[i]) + '</div>', 'left:' + x + 'px;animation-delay:' + i * .09 * S + 's;-webkit-animation-delay:' + i * .09 * S + 's', 2300 + i * 90) })(i); if (n) banner('Paraşüt! ' + e.l.length + ' kart birden indi'); return n ? 1900 + n * 70 : 500
     case 'draw': case 'shot': n = Math.min(e.n, 10); if (e.k == 'shot') { SND.shot(); el('bang', '', at(d[0], d[1]), 500); if (!e.n) { pop(e.p, 'Boş atış!', 'good'); return 600 } shake(e.n > 3) }
