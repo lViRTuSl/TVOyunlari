@@ -1,0 +1,27 @@
+// Eski Android'deki WebView'ı içeriden sürer (hata ayıklama APK'sı): node telefon.mjs <çıktı> <apk>
+// Oyunu cihaz kurar ve yürütür, bir oyuncu cihazın kendi sayfasından, bir oyuncu bu makineden oynar.
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'
+const out = process.argv[2], P = 'com.virtus.tombala', lines = []; const sleep = ms => new Promise(r => setTimeout(r, ms)), note = s => { lines.push(s); console.log(s); fs.writeFileSync(out + '/sonuc.txt', lines.join('\n') + '\n') }, ok = (c, m) => note((c ? 'TAMAM ' : 'HATA  ') + m)
+const adb = (...a) => { try { return execFileSync('adb', a, { timeout: 90000, maxBuffer: 3e7 }) } catch (e) { return Buffer.from('') } }, shot = n => { const b = adb('shell', 'screencap -p /sdcard/s.png'); adb('pull', '/sdcard/s.png', `${out}/${n}.png`) }
+let ws, id = 0; const wait = new Map()
+async function page() {
+  for (let i = 0; i < 20; i++) { const s = (adb('shell', 'cat /proc/net/unix').toString().match(/@(webview_devtools_remote_\d+)/) || [])[1]; if (s) { adb('forward', 'tcp:9222', 'localabstract:' + s); const l = await fetch('http://127.0.0.1:9222/json').then(r => r.json()).catch(() => []); if (l[0]) { ws = new WebSocket(`ws://127.0.0.1:9222/devtools/page/${l[0].webSocketDebuggerUrl.split('/').pop()}`); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x }); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id) } else if (/exceptionThrown|messageAdded/.test(m.method) && /rror/.test(e.data)) note('sayfa: ' + e.data.slice(0, 300)) }; send('Console.enable'); send('Runtime.enable'); return true } } await sleep(1500) }
+  return false
+}
+const send = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => r({}), 8000) })
+const js = async x => { const m = await send('Runtime.evaluate', { expression: `(function () { try { return JSON.stringify((function () { ${x} })()) } catch (e) { return JSON.stringify('HATA ' + e) } })()`, returnByValue: true }); try { return JSON.parse(m.result.result.value) } catch { return undefined } }
+const tap = a => js(`var b = document.querySelector('${a}'); if (!b) return false; b.click(); return true`), until = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { const x = await f(); if (x) return x; await sleep(400) } return null }
+try {
+  note(adb('install', '-r', process.argv[3]).toString().trim().split('\n').pop()); adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', P + '/.poly.PolyActivity'); await sleep(7000); shot('p1-acilis')
+  ok(await page(), 'sayfaya bağlanıldı'); const ua = await js('return navigator.userAgent'); note('tarayıcı ' + (String(ua).match(/Chrome\/[\d.]+/) || [ua])[0] + ', eski sayfa ' + await js('return !!window.eski'))
+  ok(await until(() => js(`return !!document.querySelector('[data-a=new]')`)), 'oyun listesi açıldı'); await tap('[data-a=new]'); await sleep(1500); shot('p2-kurulum'); await tap('[data-a=create]')
+  ok(await until(() => js(`return !!document.getElementById('pname')`)), 'oyun kuruldu, katılma sayfası açıldı'); shot('p3-katil'); await js(`document.getElementById('pname').value = 'Dede'; return 1`); await tap('[data-a=join]'); ok(await until(() => js(`return !!(V && V.me)`)), 'cihazdaki oyuncu katıldı')
+  const S = await js('return ses'), pin = await js('return V.pin'); adb('forward', 'tcp:8770', 'tcp:8770'); let v; const w = new WebSocket('ws://127.0.0.1:8770/ws'), W = m => w.send(JSON.stringify(m)), dev = 'c'.repeat(32); w.onmessage = e => { const m = JSON.parse(e.data); if (m.t == 'who') W({ t: 'join', name: 'Ayşe', color: 3, piece: 3 }); if (m.t == 'view') v = m }; w.onopen = () => W({ t: 'hello', s: S, dev, pin, role: 'play' })
+  ok(await until(() => v), 'ikinci oyuncu ağdan katıldı'); await sleep(800); shot('p4-bekleme'); await tap('[data-a=start]'); await until(() => v && v.g); const t0 = Date.now(); let n = 0
+  while (Date.now() - t0 < 60000) { const g = v.g; if (g && !g.over) { if (g.au) W({ t: 'act', a: 'pass' }); else if (g.debt && g.debt.who == v.me) W({ t: 'act', a: 'broke' }); else if (g.wait == v.me) W({ t: 'act', a: { ROLL: 'roll', BUY: 'buy', CARD: 'ok', END: 'end' }[g.phase], step: g.step }) }
+    if (await tap('#bar .btns .btn.p:not([disabled])') || await tap('#bar .btns .btn[data-v=pass]')) n++; await sleep(500); if (n == 6) shot('p5-oyun') }
+  const st = await js('return V.g.step'); ok(st > 15 && Math.abs(st - v.g.step) < 4 && n > 8, `eski sayfada ${n} basış, oyun ${st}. hamlede`); shot('p6-oyuncu'); await tap('[data-a=page][data-v=bd]'); await sleep(1500); shot('p7-tahta'); await tap('[data-a=page][data-v=pl]'); await tap('[data-a=trade]'); await sleep(900); shot('p8-teklif')
+  // Sistem uygulamayı kapatırsa aynı oyuna dönülür
+  await tap('#sheet [data-a=shut]'); adb('shell', 'input', 'keyevent', 'HOME'); await sleep(2000); adb('shell', 'am', 'start', '-n', P + '/.poly.PolyActivity'); await sleep(3000); const s2 = await js('return V && V.g && V.g.step'); ok(s2 >= st, `Ana ekrandan dönünce oyun sürüyor (${st} → ${s2})`)
+} catch (e) { note('HATA  ' + String(e.stack || e).slice(0, 400)); shot('p99') }
+note(adb('shell', 'logcat -d').toString().split('\n').filter(l => /FATAL|AndroidRuntime|Fatal signal|chromium.*(Uncaught|Error)|NoSuchMethod|VerifyError/.test(l)).slice(0, 14).map(x => x.slice(0, 260)).join('\n')); process.exit(0)

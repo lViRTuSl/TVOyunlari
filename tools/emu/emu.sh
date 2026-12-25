@@ -6,6 +6,7 @@ O=/tmp/o; mkdir -p $O; S=${ANDROID_HOME:-/usr/local/lib/android/sdk}; export PAT
 I="system-images;android-$API;$T;$ABI"
 yes | sdkmanager --install platform-tools emulator "$I" >/tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
 export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME
+mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || adb keygen $HOME/.android/adbkey; adb start-server >/dev/null 2>&1
 echo no | avdmanager create avd -f -n a -k "$I" -d "$PRO" >/tmp/avd.txt 2>&1 || cat /tmp/avd.txt
 C=/tmp/avd/a.avd/config.ini
 sed -i '/hw.ramSize\|vm.heapSize\|disk.dataPartition.size\|hw.keyboard=/d' $C; printf 'hw.ramSize=%s\ndisk.dataPartition.size=2048M\nhw.keyboard=yes\n' $RAM >> $C
@@ -13,6 +14,7 @@ sudo sysctl -qw kernel.core_pattern=/tmp/core.%e.%p; sudo apt-get install -y -qq
 { $S/emulator/emulator -avd a -port 5554 -no-window -gpu $GPU -no-snapshot -noaudio -no-boot-anim -no-metrics -memory $RAM -cores ${CORES:-4}; echo "CIKIS $? $(date +%T)"; } > $O/emu.txt 2>&1 &
 sleep 5; grep -q "^CIKIS" $O/emu.txt && { echo "SONUC açılmadı" >> $O/emu.txt; exit 0; }
 timeout 280 adb wait-for-device; for i in $(seq 1 140); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 8
+adb shell true 2>/dev/null || { echo 'SONUC adb bağlanamadı' >> $O/emu.txt; adb devices >> $O/emu.txt; exit 0; }
 { echo "Android $(adb shell getprop ro.build.version.release | tr -d '\r') api $API ram $RAM gpu $GPU"; adb shell cat /proc/meminfo | head -3; adb shell getprop ro.config.low_ram; adb shell getprop dalvik.vm.heapgrowthlimit; adb shell dumpsys webviewupdate 2>/dev/null | grep -i current; adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName; } > $O/cihaz.txt 2>&1
 adb logcat -v time > $O/logcat.txt 2>/dev/null &
 ( while sleep 4; do pgrep -f qemu-system >/dev/null || { echo "$(date +%T) oykunucu yok"; free -m | sed -n 2p; break; }; echo "$(date +%T) host $(ps -o rss= -p $(pgrep -f qemu-system | head -1)) KB bos $(free -m | awk 'NR==2{print $7}') MB; $(timeout 8 adb shell 'dumpsys meminfo com.virtus.tombala' 2>/dev/null | grep -E '^ +TOTAL|TOTAL PSS' | head -1 | tr -s ' ' | cut -c1-60); $(timeout 5 adb shell cat /proc/meminfo 2>/dev/null | grep -E 'MemAvailable|MemFree' | tail -1 | tr -d '\r')"; done ) > $O/bellek.txt 2>&1 &

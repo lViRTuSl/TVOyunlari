@@ -6,7 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), adb = (...a) => { try {
 const key = async (...k) => { for (const x of k) { adb('shell', 'input', 'keyevent', x); await sleep(500) } }, shot = n => { const b = adb('exec-out', 'screencap', '-p'); if (b.length) fs.writeFileSync(`${out}/${n}.png`, b) }
 const info = async () => { try { return await (await fetch(U + '/info', { signal: AbortSignal.timeout(3000) })).json() } catch (e) { return null } }, until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const x = await f(); if (x) return x; await sleep(500) } return null }
 try {
-  note(adb('install', '-r', process.argv[3]).toString().trim()); adb('logcat', '-c'); adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(7000); shot('t1-secim')
+  note(adb('install', '-r', process.argv[3]).toString().trim()); adb('logcat', '-c'); adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(+process.env.YAVAS || 7000); shot('t1-secim')
   await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(8000); shot('t2-multipoly'); adb('forward', 'tcp:8770', 'tcp:8770'); ok(await until(info, 20000), 'televizyondaki sunucu cevap veriyor')
   await key('DPAD_CENTER'); await sleep(1500); shot('t3-kurulum'); await key('DPAD_CENTER'); const i1 = await until(async () => { const i = await info(); return i && i.rooms.length ? i : null }, 8000); ok(i1, 'kumandayla oturum kuruldu'); await sleep(1500); shot('t4-bekleme')
   let pin = ''; const cr = await chromium.launch({ channel: 'chrome' }), wk = await webkit.launch().catch(() => cr), id = i1.rooms[0].id

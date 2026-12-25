@@ -215,3 +215,5 @@ button { cursor: pointer; touch-action: manipulation }
 /* Sayfa yakalama olmadığından tahta ve oyuncu yalnız düğmeyle değişir */
 .pages { overflow: hidden }
 .mrow small, .btn small { margin: 0 !important }
+/* Eski tarayıcı düğmenin içindekileri kendiliğinden genişletmez */
+button { -webkit-align-items: stretch; align-items: stretch } .btn, .tabs button, .chip, .sess, .iconb, .pcs button { align-items: center }
