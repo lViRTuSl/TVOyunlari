@@ -166,7 +166,8 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
                 val o = owner[i]
                 if (o == -1) {
                     if (!rules.on("firstLap") && q.lap == 0) ev("wait", "${q.name} ilk turunda satın alamaz", "p" to q.id) else { phase = Phase.BUY; return }
-                } else if (o != q.id) {
+                } else if (o == q.id) ev("own", "${q.name}: ${s.name} kendi yeri, kira yok", "p" to q.id, "sq" to i)
+                else {
                     if (mort[i]) ev("free_rent", "${s.name} ipotekli, kira yok", "p" to q.id)
                     else if (p(o).jail > 0 && !rules.on("jailRent")) ev("free_rent", "${name(o)} zindanda, kira yok", "p" to q.id)
                     else if (special == 2) {

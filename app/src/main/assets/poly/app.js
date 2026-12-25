@@ -100,6 +100,7 @@ async function pump() {
     if (v.g && V && !V.g) { seen = 0; resetPos({ ...v, seats: v.seats.map(s => ({ ...s, pos: 0 })) }); sheet = null; V = v; draw(); gotoPage('bd', true) }
     const evs = v.g ? v.g.log.filter(e => e.n > seen) : []
     if (evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16) for (const e of evs) { seen = e.n; try { await play(e, v) } catch (x) { rolling = false } }
+    else if (evs.length && V && V.g && evs.length <= 16) evs.forEach(uyar)
     if (v.g) { seen = Math.max(seen, ...v.g.log.map(e => e.n)); resetPos(v) } else seen = 0
     const old = V; V = v; sent = -1; rolling = false
     // Çizimde beklenmedik bir hata olsa da ekran bir sonraki durumla sürer, oyun donmaz
@@ -109,6 +110,12 @@ async function pump() {
 }
 const tlf = n => real() ? tls(n) : tl(n)
 function float(id, txt, neg) { const m = { p: pos[id], txt, neg, k: Math.random() }; money.push(m); drawMoney(); setTimeout(() => { money = money.filter(x => x !== m); drawMoney() }, 1500) }
+/** Paranın neden geldiğini ya da neden ödenmediğini söyleyen uyarı; tahtada da oyuncu sayfasında da görünür. */
+function uyar(e) {
+  const s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? `${m ? "Başlangıç'tan geçtin" : `${esc(s.name)} Başlangıç'tan geçti`}, <i>+${tlf(e.amt)}</i>` : e.t == 'own' ? (m ? 'Burası senin, kira yok' : `${esc(s.name)} kendi yerinde, kira yok`) : ''; if (!s || !x) return
+  let b = $('uy'); if (!b) { b = document.createElement('div'); b.id = 'uy'; document.body.append(b) }
+  const d = document.createElement('div'); d.innerHTML = `${A.piece(s.piece, s.color)}<b>${x}</b>`; b.append(d); setTimeout(() => d.remove(), 3400)
+}
 /** Banknotlar ödeyenden alana uçar. */
 function fly(a, b) { const f = $('fl'); if (!f || !G || !prefs.fancy || pos[a] == null || pos[b] == null) return; const P = i => { const [x, y, w, h] = G.at(pos[i]); return [x + w / 2, y + h / 2] }, [ax, ay] = P(a), [bx, by] = P(b); for (let i = 0; i < 4; i++) { const d = document.createElement('div'); d.className = 'bnk'; d.style.transform = `translate(${ax}px,${ay}px) rotate(${i * 25}deg)`; f.append(d); setTimeout(() => { d.style.transform = `translate(${bx + i * 4 - 6}px,${by + i * 3 - 5}px) rotate(${360 + i * 20}deg)`; d.style.opacity = .2 }, 30 + i * 70); setTimeout(() => d.remove(), 900 + i * 70) } }
 /** Satılan kareye yeni sahibinin mührü basılır. */
@@ -123,7 +130,8 @@ async function play(e, v) {
     case 'move': { const n = Math.abs(e.k), d = Math.sign(e.k); const fast = n > 12; for (let i = 0; i < n; i++) { pos[e.p] = (pos[e.p] + d + 40) % 40; drawTok(fast ? .09 : .19); if (!fast || i % 3 == 0) SND.play('step'); await wait(fast ? 85 : 200) } hot = pos[e.p]; markHot(); await wait(260); break }
     case 'jail': SND.play('jail'); pos[e.p] = 10; drawTok(.8); await wait(950); break
     case 'pay': float(e.p, '-' + tlf(e.amt), true); if (e.to >= 0) { fly(e.p, e.to); await wait(350); float(e.to, '+' + tlf(e.amt)) } SND.play(e.p == V.me ? 'pay' : 'cash'); await wait(650); break
-    case 'salary': case 'gain': case 'pot': float(e.p, '+' + tlf(e.amt)); SND.play('cash'); await wait(600); break
+    case 'salary': case 'own': uyar(e); if (e.t == 'salary') { float(e.p, '+' + tlf(e.amt)); SND.play('cash') } await wait(1000); break
+    case 'gain': case 'pot': float(e.p, '+' + tlf(e.amt)); SND.play('cash'); await wait(600); break
     case 'card': SND.play('card'); V = { ...V, g: { ...V.g, card: { deck: e.deck, id: e.card, x: e.x.slice(e.x.indexOf(': ') + 2) } } }; drawCtr(); await wait(700); break
     case 'buy': case 'sold': hot = e.sq; markHot(); stamp(e.sq, e.p); SND.play(e.t == 'buy' ? 'buy' : 'gavel'); await wait(500); break
     case 'build': hot = e.sq; markHot(); SND.play('build'); await wait(350); break
@@ -244,7 +252,7 @@ function Game() {
   const bd = role == 'board', sp = !bd && wide(), key = bd ? 'b' : sp ? 's' : 'p'
   if (!$('g') || $('g').dataset.k != key) {
     const top = '<div class="top" id="top"></div>', bar = '<div class="bar" id="bar"></div>'
-    const pgs = `<div class="pg bd"><div class="boardw" id="bw"><div class="board" id="board"><div id="sqs"></div><div class="ctr" id="ctr"></div><div id="toks"></div><div id="fl"></div></div></div></div>`
+    const pgs = `<div class="pg bd"><div class="boardw" id="bw"><div class="board" id="board"><div id="sqs"></div><div class="ctr" id="ctr"></div><div id="owns"></div><div id="toks"></div><div id="fl"></div></div></div></div>`
     put('app', bd ? `<div class="game" id="g" data-k="b"><div class="pages" id="pages">${pgs}</div></div>` : sp ? `<div class="game split" id="g" data-k="s"><div class="pages grow" id="pages">${pgs}</div><div class="right">${top}<div class="pg pl" id="pl"></div>${bar}</div></div>`
       : `<div class="game" id="g" data-k="p">${top}<div class="pages" id="pages">${pgs}<div class="pg pl" id="pl"></div></div>${bar}<div class="tabs" id="tabs"></div></div>`)
     const ps = $('pages'); if (key == 'p') { ps.addEventListener('scroll', () => { if (Date.now() < going) return; const p = ps.scrollLeft > ps.clientWidth / 2 ? 'pl' : 'bd'; if (p != page) { page = p; drawTabs() } }, { passive: true }); requestAnimationFrame(() => gotoPage(page, true)) }
@@ -315,17 +323,19 @@ function geo() {
 const KIC = { START: 'start', STATION: 'train', UTILITY: 'bolt', TAX: 'tax', LUCK: 'luck', LOCAL: 'local', JAIL: 'jail', PARK: 'tea', GOJAIL: 'jail' }
 const sicon = i => i == 28 ? 'drop' : i == 25 || i == 35 ? 'ferry' : i == 30 ? 'go' : KIC[SQ[i].kind]
 let sqMemo = []
-/** Bir kare: üstte mekânın çizimi, altında ad şeridi, iç kenarda renk grubu ve evler, köşede sahibinin piyonu. */
+/** Bir kare: üstte mekânın çizimi, altında ad şeridi, iç kenarda renk grubu, çizimin üstünde evler. Sahibi [drawOwn] gösterir. */
 function tile(g, st, o, s, i) {
   const [x, y, w0, h0] = g.at(i), gp = g.gap / 2, w = w0 - 2 * gp, h = h0 - 2 * gp, sd = Math.floor(i / 10), cor = i % 10 == 0, side = sd % 2 == 1 && !cor, narrow = !cor && !side && w < 46, land = s.kind == 'LAND', own = o && o[i] >= 0 ? seat(o[i]) : null, lv = st ? st.level[i] : 0, mo = st && st.mort[i]
   const inner = ['top', 'right', 'bottom', 'left'][sd], bw = land ? Math.max(side ? w * .13 : h * (narrow ? .17 : .2), 7) : 0, pad = { top: 0, right: 0, bottom: 0, left: 0 }; if (land) pad[inner] = bw
   const W = w - pad.left - pad.right, words = s.name.split(' '), two = words.length > 1 && !side && !narrow || (cor && words.length > 1), len = two ? Math.max(...words.map(z => z.length)) : s.name.length
   const fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? .34 : .24)), rw = own ? 1 + g.u * .035 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low
-  const band = land ? `<div class="band" style="${inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width'}:${bw}px;${inner}:0;--g:${A.GROUPS[s.group]};${side ? 'flex-direction:column;' : ''}--hs:${Math.min(bw * 1.02, (side ? h : w) / 4.3).toFixed(1)}px">${lv == 5 ? A.build(1) : A.build(0).repeat(lv)}</div>` : ''
-  const price = s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5)
-  const badge = own ? `<div class="bad" style="width:${bs}px;height:${bs}px;${sd == 1 ? `right:${pad.right + 2}px` : sd == 3 ? `left:${pad.left + 2}px` : 'right:2px'};top:${pad.top + 2}px">${A.piece(own.piece, own.color)}</div>` : ''
+  const band = land ? `<div class="band" style="${inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width'}:${bw}px;${inner}:0;--g:${A.GROUPS[s.group]};"></div>` : ''
+  // Evler çizim alanını doldurur: dar karede ikişerli iki sıra, ötekilerde yan yana
+  const nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 4) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0
+  const homes = nb ? `<div class="hsb" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;align-items:${['flex-start', 'center', 'flex-end', 'center'][sd]};--hs:${hs.toFixed(1)}px"><div style="width:${(hs * cols + 4).toFixed(1)}px">${lv == 5 ? A.build(1) : A.build(0).repeat(lv)}</div></div>` : ''
+  const price = nb ? '' : s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left'
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
-    `<div class="${Y.cls(SQ[i].pic)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(SQ[i].pic)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${badge}<div class="ring"></div>`]
+    `<div class="${Y.cls(SQ[i].pic)}" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;background-position:${Y.focus(SQ[i].pic)}% 50%"></div>${band}${sh ? `<div class="nm" style="height:${sh}px;padding-bottom:${low}px;bottom:${pad.bottom}px;left:${pad.left}px;right:${pad.right}px;font-size:${fs.toFixed(1)}px">${two ? words.join('<br>') : s.name}</div>` : ''}${price ? `<div class="pr ${mo ? 'ip' : ''}" style="font-size:${pf.toFixed(1)}px;${narrow ? `left:0;right:0;bottom:${pad.bottom + low}px` : `${out}:${pad[out] + 3}px;top:${pad.top + 3}px`}" ${narrow ? 'data-n' : ''}>${price}</div>` : ''}${homes}<div class="ring"></div>`]
 }
 /** Televizyon sade başlar; akıcıysa süslemeler açılır, yavaşlarsa geri kapanır. Ayarlar'da "Tam" seçilirse karışılmaz. */
 let measured = false
@@ -343,11 +353,23 @@ function drawBoard() {
   const st = V.g, o = st ? st.owner : null
   const box = $('sqs'); if (box.children.length != 40) { box.innerHTML = SQ.map((_, i) => `<div data-a="sq" data-id="${i}" id="q${i}"></div>`).join(''); sqMemo = [] }
   SQ.forEach((s, i) => { const [style, cls, html] = tile(g, st, o, s, i), k = style + cls + html; if (sqMemo[i] === k) return; sqMemo[i] = k; const e = $('q' + i); e.setAttribute('style', style); e.className = 'sq ' + cls; e.innerHTML = html })
-  markHot(); drawTok(); drawCtr(); drawMoney()
+  $('ctr').style.setProperty('--in', st ? ownD() * 1.25 + 'px' : '0px'); drawOwn(); markHot(); drawTok(); drawCtr(); drawMoney()
 }
-/** Piyonlar yer adını kapatmasın diye karenin iç kenarında durur; kalabalıkta ortaya doğru dizilir. */
+/** Sahip etiketi: tahtanın iç kenarında, kareye bitişik, sahibinin renginde ve piyonuyla. */
+const ownD = () => G.u * (wide() ? .54 : .76)
+let ownMemo = ''
+function drawOwn() {
+  const el = $('owns'), g = V && V.g; if (!el || !G) return; const d = ownD()
+  const h = !g ? '' : g.owner.map((o, i) => {
+    const s = o >= 0 ? seat(o) : null; if (!s) return ''; const [x, y, w, ht] = G.at(i), sd = Math.floor(i / 10), v = sd % 2 == 1, l = Math.min((v ? ht : w) * .94, d * 1.9)
+    const [px, py] = [[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd]
+    return `<div class="own o${sd} ${g.mort[i] ? 'm' : ''}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${(v ? d : l).toFixed(1)}px;height:${(v ? l : d).toFixed(1)}px;--o:${A.COLORS[s.color]};--p:${(d * .94).toFixed(1)}px">${A.piece(s.piece, s.color)}</div>`
+  }).join('')
+  if (ownMemo !== h || !el.firstChild) { ownMemo = h; el.innerHTML = h }
+}
+/** Piyonlar yer adını kapatmasın diye karenin iç kenarında durur; sahip etiketi varsa onun önünde. Kalabalıkta ortaya doğru dizilir. */
 function center(i, k = 0, n = 1) {
-  const [x, y, w, h] = G.at(i), sz = G.u * (wide() ? .74 : .86), sd = Math.floor(i / 10), cor = i % 10 == 0, per = Math.min(n, 3), row = Math.floor(k / 3), inRow = Math.min(per, n - row * 3), al = (k % 3 - (inRow - 1) / 2) * sz * .66, dep = row * sz * .74
+  const [x, y, w, h] = G.at(i), sz = G.u * (wide() ? .74 : .86), sd = Math.floor(i / 10), cor = i % 10 == 0, per = Math.min(n, 3), row = Math.floor(k / 3), inRow = Math.min(per, n - row * 3), al = (k % 3 - (inRow - 1) / 2) * sz * .66, dep = row * sz * .74 + (V && V.g && V.g.owner[i] >= 0 ? ownD() + sz * .3 : 0)
   if (cor) { const sx = i == 10 || i == 20 ? 1 : -1, sy = i == 20 || i == 30 ? 1 : -1; return [x + w / 2 + sx * (w * .3 + dep) - sz / 2 + al * .8, y + h / 2 + sy * h * .32 - sz / 2 - al * .8 * sx * sy] }
   const [px, py] = [[x + w / 2 + al, y - dep], [x + w + dep, y + h / 2 + al], [x + w / 2 + al, y + h + dep], [x - dep, y + h / 2 + al]][sd]; return [px - sz / 2, py - sz / 2]
 }

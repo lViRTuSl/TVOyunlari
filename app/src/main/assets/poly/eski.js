@@ -391,7 +391,7 @@ window.ART = (function () {
         var U = [1, 0, 0], W = [0, 1, 0];
         return "<div class=\"cube\"><svg viewBox=\"0 0 80 80\">".concat(face([-1, -1, -1], U, [0, 0, 1], t, '#FFFFFF')).concat(k ? face([-1, -1, -1], [0, 0, 1], W, 7 - r, '#D9CDB4') : face([1, -1, 1], [0, 0, -1], W, r, '#D9CDB4')).concat(face([-1, -1, 1], U, W, d, '#F6EFDF'), "</svg></div>");
     };
-    var build = function (h) { return h ? "<svg class=\"bl\" viewBox=\"0 0 24 24\"><path d=\"M4 6l8-4 8 4v16H4z\" fill=\"#E5484D\"/><path d=\"M12 2l8 4v16h-8z\" fill=\"#B42C36\"/><path d=\"M6.500 8.500h3v3h-3zM6.500 14h3v3h-3zM14.500 8.500h3v3h-3zM14.500 14h3v3h-3z\" fill=\"#FFE6A3\"/><path d=\"M4 6l8-4 8 4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.200\"/></svg>" : "<svg class=\"bl\" viewBox=\"0 0 24 24\"><path d=\"M4 12v10h8V7z\" fill=\"#4CC777\"/><path d=\"M12 7v15h8V12z\" fill=\"#2B9553\"/><path d=\"M12 2L1.500 11.500l2 2L12 6z\" fill=\"#D8F7E1\"/><path d=\"M12 2l10.500 9.500-2 2L12 6z\" fill=\"#A5E4B8\"/><path d=\"M7 15h3v3H7z\" fill=\"#FFE6A3\"/></svg>"; };
+    var build = function (h) { return h ? "<svg class=\"bl\" viewBox=\"-1.500 -.500 27 25\"><path d=\"M4 6l8-4 8 4v16H4z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M4 6l8-4 8 4v16H4z\" fill=\"#E5484D\"/><path d=\"M12 2l8 4v16h-8z\" fill=\"#B42C36\"/><path d=\"M6.500 8.500h3v3h-3zM6.500 14h3v3h-3zM14.500 8.500h3v3h-3zM14.500 14h3v3h-3z\" fill=\"#FFE6A3\"/><path d=\"M4 6l8-4 8 4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.200\"/></svg>" : "<svg class=\"bl\" viewBox=\"-1.500 -.500 27 25\"><path d=\"M12 2.500L2.500 11.500 4 13.500V22h16v-8.500l1.500-2z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M4 12v10h8V7z\" fill=\"#4CC777\"/><path d=\"M12 7v15h8V12z\" fill=\"#2B9553\"/><path d=\"M12 2L1.500 11.500l2 2L12 6z\" fill=\"#D8F7E1\"/><path d=\"M12 2l10.500 9.500-2 2L12 6z\" fill=\"#A5E4B8\"/><path d=\"M7 15h3v3H7z\" fill=\"#FFE6A3\"/></svg>"; };
     var seal = function (s) { var t = ''; for (var i = 0; i < 16; i++)
         t += "<circle cx=\"".concat(32 + 25 * Math.cos(i * Math.PI / 8), "\" cy=\"").concat(32 + 25 * Math.sin(i * Math.PI / 8), "\" r=\"5.500\"/>"); var c = s ? COLORS[s.color] : '#C49A3A'; return "<svg viewBox=\"0 0 64 64\" style=\"--c:".concat(c, "\"><g fill=\"").concat(c, "\">").concat(t, "<circle cx=\"32\" cy=\"32\" r=\"25\"/></g><circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"1.500\" stroke-dasharray=\"2 2.500\"/><g transform=\"translate(17 17) scale(.63)\" fill=\"#fff\">").concat(P[s ? s.piece : 6][1], "</g></svg>"); };
     var note = function () { var t = ''; for (var i = 0; i < 9; i++)
@@ -882,7 +882,7 @@ function pump() {
                     pumping = true;
                     _b.label = 1;
                 case 1:
-                    if (!latest) return [3, 12];
+                    if (!latest) return [3, 14];
                     v = latest;
                     latest = null;
                     if (v.g && V && !V.g) {
@@ -894,7 +894,7 @@ function pump() {
                         gotoPage('bd', true);
                     }
                     evs = v.g ? v.g.log.filter(function (e) { return e.n > seen; }) : [];
-                    if (!(evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16)) return [3, 11];
+                    if (!(evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16)) return [3, 12];
                     _b.label = 2;
                 case 2:
                     _b.trys.push([2, 9, 10, 11]);
@@ -929,7 +929,12 @@ function pump() {
                     }
                     finally { if (e_6) throw e_6.error; }
                     return [7];
-                case 11:
+                case 11: return [3, 13];
+                case 12:
+                    if (evs.length && V && V.g && evs.length <= 16)
+                        evs.forEach(uyar);
+                    _b.label = 13;
+                case 13:
                     if (v.g) {
                         seen = Math.max.apply(Math, __spreadArray([seen], __read(v.g.log.map(function (e) { return e.n; })), false));
                         resetPos(v);
@@ -951,7 +956,7 @@ function pump() {
                         console.error('Çizim hatası: ' + (x && x.stack || x));
                     }
                     return [3, 1];
-                case 12:
+                case 14:
                     pumping = false;
                     return [2];
             }
@@ -960,6 +965,21 @@ function pump() {
 }
 var tlf = function (n) { return real() ? tls(n) : tl(n); };
 function float(id, txt, neg) { var m = { p: pos[id], txt: txt, neg: neg, k: Math.random() }; money.push(m); drawMoney(); setTimeout(function () { money = money.filter(function (x) { return x !== m; }); drawMoney(); }, 1500); }
+function uyar(e) {
+    var s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? "".concat(m ? "Başlangıç'tan geçtin" : "".concat(esc(s.name), " Ba\u015Flang\u0131\u00E7'tan ge\u00E7ti"), ", <i>+").concat(tlf(e.amt), "</i>") : e.t == 'own' ? (m ? 'Burası senin, kira yok' : "".concat(esc(s.name), " kendi yerinde, kira yok")) : '';
+    if (!s || !x)
+        return;
+    var b = $('uy');
+    if (!b) {
+        b = document.createElement('div');
+        b.id = 'uy';
+        document.body.append(b);
+    }
+    var d = document.createElement('div');
+    d.innerHTML = "".concat(A.piece(s.piece, s.color), "<b>").concat(x, "</b>");
+    b.append(d);
+    setTimeout(function () { return d.remove(); }, 3400);
+}
 function fly(a, b) { var f = $('fl'); if (!f || !G || !prefs.fancy || pos[a] == null || pos[b] == null)
     return; var P = function (i) { var _a = __read(G.at(pos[i]), 4), x = _a[0], y = _a[1], w = _a[2], h = _a[3]; return [x + w / 2, y + h / 2]; }, _a = __read(P(a), 2), ax = _a[0], ay = _a[1], _b = __read(P(b), 2), bx = _b[0], by = _b[1]; var _loop_5 = function (i) {
     var d = document.createElement('div');
@@ -1027,22 +1047,23 @@ function play(e, v) {
                         case 'jail': return [3, 10];
                         case 'pay': return [3, 12];
                         case 'salary': return [3, 16];
-                        case 'gain': return [3, 16];
-                        case 'pot': return [3, 16];
-                        case 'card': return [3, 18];
-                        case 'buy': return [3, 20];
-                        case 'sold': return [3, 20];
-                        case 'build': return [3, 22];
-                        case 'auction': return [3, 24];
-                        case 'bid': return [3, 26];
-                        case 'trade': return [3, 27];
-                        case 'turn': return [3, 29];
-                        case 'start': return [3, 29];
-                        case 'broke': return [3, 32];
-                        case 'reject': return [3, 34];
-                        case 'over': return [3, 35];
+                        case 'own': return [3, 16];
+                        case 'gain': return [3, 18];
+                        case 'pot': return [3, 18];
+                        case 'card': return [3, 20];
+                        case 'buy': return [3, 22];
+                        case 'sold': return [3, 22];
+                        case 'build': return [3, 24];
+                        case 'auction': return [3, 26];
+                        case 'bid': return [3, 28];
+                        case 'trade': return [3, 29];
+                        case 'turn': return [3, 31];
+                        case 'start': return [3, 31];
+                        case 'broke': return [3, 34];
+                        case 'reject': return [3, 36];
+                        case 'over': return [3, 37];
                     }
-                    return [3, 36];
+                    return [3, 38];
                 case 1:
                     rolling = true;
                     drawCtr();
@@ -1056,7 +1077,7 @@ function play(e, v) {
                     return [4, wait(450)];
                 case 3:
                     _b.sent();
-                    return [3, 36];
+                    return [3, 38];
                 case 4:
                     n = Math.abs(e.k), d = Math.sign(e.k);
                     fast = n > 12;
@@ -1081,7 +1102,7 @@ function play(e, v) {
                     return [4, wait(260)];
                 case 9:
                     _b.sent();
-                    return [3, 36];
+                    return [3, 38];
                 case 10:
                     SND.play('jail');
                     pos[e.p] = 10;
@@ -1089,7 +1110,7 @@ function play(e, v) {
                     return [4, wait(950)];
                 case 11:
                     _b.sent();
-                    return [3, 36];
+                    return [3, 38];
                 case 12:
                     float(e.p, '-' + tlf(e.amt), true);
                     if (!(e.to >= 0)) return [3, 14];
@@ -1104,80 +1125,90 @@ function play(e, v) {
                     return [4, wait(650)];
                 case 15:
                     _b.sent();
-                    return [3, 36];
+                    return [3, 38];
                 case 16:
+                    uyar(e);
+                    if (e.t == 'salary') {
+                        float(e.p, '+' + tlf(e.amt));
+                        SND.play('cash');
+                    }
+                    return [4, wait(1000)];
+                case 17:
+                    _b.sent();
+                    return [3, 38];
+                case 18:
                     float(e.p, '+' + tlf(e.amt));
                     SND.play('cash');
                     return [4, wait(600)];
-                case 17:
+                case 19:
                     _b.sent();
-                    return [3, 36];
-                case 18:
+                    return [3, 38];
+                case 20:
                     SND.play('card');
                     V = __assign(__assign({}, V), { g: __assign(__assign({}, V.g), { card: { deck: e.deck, id: e.card, x: e.x.slice(e.x.indexOf(': ') + 2) } }) });
                     drawCtr();
                     return [4, wait(700)];
-                case 19:
+                case 21:
                     _b.sent();
-                    return [3, 36];
-                case 20:
+                    return [3, 38];
+                case 22:
                     hot = e.sq;
                     markHot();
                     stamp(e.sq, e.p);
                     SND.play(e.t == 'buy' ? 'buy' : 'gavel');
                     return [4, wait(500)];
-                case 21:
+                case 23:
                     _b.sent();
-                    return [3, 36];
-                case 22:
+                    return [3, 38];
+                case 24:
                     hot = e.sq;
                     markHot();
                     SND.play('build');
                     return [4, wait(350)];
-                case 23:
+                case 25:
                     _b.sent();
-                    return [3, 36];
-                case 24:
+                    return [3, 38];
+                case 26:
                     hot = e.sq;
                     markHot();
                     SND.play('gavel');
                     return [4, wait(300)];
-                case 25:
-                    _b.sent();
-                    return [3, 36];
-                case 26:
-                    SND.play('bid');
-                    return [3, 36];
                 case 27:
+                    _b.sent();
+                    return [3, 38];
+                case 28:
+                    SND.play('bid');
+                    return [3, 38];
+                case 29:
                     SND.play('buy');
                     toast(e.x);
                     return [4, wait(300)];
-                case 28:
-                    _b.sent();
-                    return [3, 36];
-                case 29:
-                    if (!e.p) return [3, 31];
-                    banner(e.p);
-                    return [4, wait(500)];
                 case 30:
                     _b.sent();
-                    _b.label = 31;
-                case 31: return [3, 36];
+                    return [3, 38];
+                case 31:
+                    if (!e.p) return [3, 33];
+                    banner(e.p);
+                    return [4, wait(500)];
                 case 32:
+                    _b.sent();
+                    _b.label = 33;
+                case 33: return [3, 38];
+                case 34:
                     SND.play('bad');
                     toast(e.x);
                     return [4, wait(900)];
-                case 33:
+                case 35:
                     _b.sent();
-                    return [3, 36];
-                case 34:
+                    return [3, 38];
+                case 36:
                     if (e.to == V.me)
                         toast(e.x, 'err');
-                    return [3, 36];
-                case 35:
+                    return [3, 38];
+                case 37:
                     SND.play('win');
-                    return [3, 36];
-                case 36: return [2];
+                    return [3, 38];
+                case 38: return [2];
             }
         });
     });
@@ -1370,7 +1401,7 @@ function Game() {
     var bd = role == 'board', sp = !bd && wide(), key = bd ? 'b' : sp ? 's' : 'p';
     if (!$('g') || $('g').dataset.k != key) {
         var top = '<div class="top" id="top"></div>', bar = '<div class="bar" id="bar"></div>';
-        var pgs = "<div class=\"pg bd\"><div class=\"boardw\" id=\"bw\"><div class=\"board\" id=\"board\"><div id=\"sqs\"></div><div class=\"ctr\" id=\"ctr\"></div><div id=\"toks\"></div><div id=\"fl\"></div></div></div></div>";
+        var pgs = "<div class=\"pg bd\"><div class=\"boardw\" id=\"bw\"><div class=\"board\" id=\"board\"><div id=\"sqs\"></div><div class=\"ctr\" id=\"ctr\"></div><div id=\"owns\"></div><div id=\"toks\"></div><div id=\"fl\"></div></div></div></div>";
         put('app', bd ? "<div class=\"game\" id=\"g\" data-k=\"b\"><div class=\"pages\" id=\"pages\">".concat(pgs, "</div></div>") : sp ? "<div class=\"game split\" id=\"g\" data-k=\"s\"><div class=\"pages grow\" id=\"pages\">".concat(pgs, "</div><div class=\"right\">").concat(top, "<div class=\"pg pl\" id=\"pl\"></div>").concat(bar, "</div></div>")
             : "<div class=\"game\" id=\"g\" data-k=\"p\">".concat(top, "<div class=\"pages\" id=\"pages\">").concat(pgs, "<div class=\"pg pl\" id=\"pl\"></div></div>").concat(bar, "<div class=\"tabs\" id=\"tabs\"></div></div>"));
         var ps_1 = $('pages');
@@ -1514,10 +1545,11 @@ function tile(g, st, o, s, i) {
         pad[inner] = bw;
     var W = w - pad.left - pad.right, words = s.name.split(' '), two = words.length > 1 && !side && !narrow || (cor && words.length > 1), len = two ? Math.max.apply(Math, __spreadArray([], __read(words.map(function (z) { return z.length; })), false)) : s.name.length;
     var fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? .34 : .24)), rw = own ? 1 + g.u * .035 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low;
-    var band = land ? "<div class=\"band\" style=\"".concat(inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width', ":").concat(bw, "px;").concat(inner, ":0;--g:").concat(A.GROUPS[s.group], ";").concat(side ? 'flex-direction:column;' : '', "--hs:").concat(Math.min(bw * 1.02, (side ? h : w) / 4.3).toFixed(1), "px\">").concat(lv == 5 ? A.build(1) : A.build(0).repeat(lv), "</div>") : '';
-    var price = s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left', bs = Math.min(g.u * .42, h * .5);
-    var badge = own ? "<div class=\"bad\" style=\"width:".concat(bs, "px;height:").concat(bs, "px;").concat(sd == 1 ? "right:".concat(pad.right + 2, "px") : sd == 3 ? "left:".concat(pad.left + 2, "px") : 'right:2px', ";top:").concat(pad.top + 2, "px\">").concat(A.piece(own.piece, own.color), "</div>") : '';
-    return ["left:".concat(x + gp, "px;top:").concat(y + gp, "px;width:").concat(w, "px;height:").concat(h, "px;").concat(own ? "--o:".concat(A.COLORS[own.color]) : ''), "".concat(cor ? 'corner' : '', " ").concat(mo ? 'mort' : '', " ").concat(own ? 'owned' : '', " ").concat(sd == 0 || cor ? '' : ''), "<div class=\"".concat(Y.cls(SQ[i].pic), "\" style=\"top:").concat(pad.top, "px;right:").concat(pad.right, "px;left:").concat(pad.left, "px;bottom:").concat(pad.bottom + sh, "px;background-position:").concat(Y.focus(SQ[i].pic), "% 50%\"></div>").concat(band).concat(sh ? "<div class=\"nm\" style=\"height:".concat(sh, "px;padding-bottom:").concat(low, "px;bottom:").concat(pad.bottom, "px;left:").concat(pad.left, "px;right:").concat(pad.right, "px;font-size:").concat(fs.toFixed(1), "px\">").concat(two ? words.join('<br>') : s.name, "</div>") : '').concat(price ? "<div class=\"pr ".concat(mo ? 'ip' : '', "\" style=\"font-size:").concat(pf.toFixed(1), "px;").concat(narrow ? "left:0;right:0;bottom:".concat(pad.bottom + low, "px") : "".concat(out, ":").concat(pad[out] + 3, "px;top:").concat(pad.top + 3, "px"), "\" ").concat(narrow ? 'data-n' : '', ">").concat(price, "</div>") : '').concat(badge, "<div class=\"ring\"></div>")];
+    var band = land ? "<div class=\"band\" style=\"".concat(inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width', ":").concat(bw, "px;").concat(inner, ":0;--g:").concat(A.GROUPS[s.group], ";\"></div>") : '';
+    var nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 4) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0;
+    var homes = nb ? "<div class=\"hsb\" style=\"top:".concat(pad.top, "px;right:").concat(pad.right, "px;left:").concat(pad.left, "px;bottom:").concat(pad.bottom + sh, "px;align-items:").concat(['flex-start', 'center', 'flex-end', 'center'][sd], ";--hs:").concat(hs.toFixed(1), "px\"><div style=\"width:").concat((hs * cols + 4).toFixed(1), "px\">").concat(lv == 5 ? A.build(1) : A.build(0).repeat(lv), "</div></div>") : '';
+    var price = nb ? '' : s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left';
+    return ["left:".concat(x + gp, "px;top:").concat(y + gp, "px;width:").concat(w, "px;height:").concat(h, "px;").concat(own ? "--o:".concat(A.COLORS[own.color]) : ''), "".concat(cor ? 'corner' : '', " ").concat(mo ? 'mort' : '', " ").concat(own ? 'owned' : '', " ").concat(sd == 0 || cor ? '' : ''), "<div class=\"".concat(Y.cls(SQ[i].pic), "\" style=\"top:").concat(pad.top, "px;right:").concat(pad.right, "px;left:").concat(pad.left, "px;bottom:").concat(pad.bottom + sh, "px;background-position:").concat(Y.focus(SQ[i].pic), "% 50%\"></div>").concat(band).concat(sh ? "<div class=\"nm\" style=\"height:".concat(sh, "px;padding-bottom:").concat(low, "px;bottom:").concat(pad.bottom, "px;left:").concat(pad.left, "px;right:").concat(pad.right, "px;font-size:").concat(fs.toFixed(1), "px\">").concat(two ? words.join('<br>') : s.name, "</div>") : '').concat(price ? "<div class=\"pr ".concat(mo ? 'ip' : '', "\" style=\"font-size:").concat(pf.toFixed(1), "px;").concat(narrow ? "left:0;right:0;bottom:".concat(pad.bottom + low, "px") : "".concat(out, ":").concat(pad[out] + 3, "px;top:").concat(pad.top + 3, "px"), "\" ").concat(narrow ? 'data-n' : '', ">").concat(price, "</div>") : '').concat(homes, "<div class=\"ring\"></div>")];
 }
 var measured = false;
 var lite = function (on) { return document.documentElement.classList.toggle('lite', on || !prefs.fancy); };
@@ -1583,15 +1615,37 @@ function drawBoard() {
     }
     SQ.forEach(function (s, i) { var _a = __read(tile(g, st, o, s, i), 3), style = _a[0], cls = _a[1], html = _a[2], k = style + cls + html; if (sqMemo[i] === k)
         return; sqMemo[i] = k; var e = $('q' + i); e.setAttribute('style', style); e.className = 'sq ' + cls; e.innerHTML = html; });
+    $('ctr').style.setProperty('--in', st ? ownD() * 1.25 + 'px' : '0px');
+    drawOwn();
     markHot();
     drawTok();
     drawCtr();
     drawMoney();
 }
+var ownD = function () { return G.u * (wide() ? .54 : .76); };
+var ownMemo = '';
+function drawOwn() {
+    var el = $('owns'), g = V && V.g;
+    if (!el || !G)
+        return;
+    var d = ownD();
+    var h = !g ? '' : g.owner.map(function (o, i) {
+        var s = o >= 0 ? seat(o) : null;
+        if (!s)
+            return '';
+        var _a = __read(G.at(i), 4), x = _a[0], y = _a[1], w = _a[2], ht = _a[3], sd = Math.floor(i / 10), v = sd % 2 == 1, l = Math.min((v ? ht : w) * .94, d * 1.9);
+        var _b = __read([[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd], 2), px = _b[0], py = _b[1];
+        return "<div class=\"own o".concat(sd, " ").concat(g.mort[i] ? 'm' : '', "\" style=\"left:").concat(px.toFixed(1), "px;top:").concat(py.toFixed(1), "px;width:").concat((v ? d : l).toFixed(1), "px;height:").concat((v ? l : d).toFixed(1), "px;--o:").concat(A.COLORS[s.color], ";--p:").concat((d * .94).toFixed(1), "px\">").concat(A.piece(s.piece, s.color), "</div>");
+    }).join('');
+    if (ownMemo !== h || !el.firstChild) {
+        ownMemo = h;
+        el.innerHTML = h;
+    }
+}
 function center(i, k, n) {
     if (k === void 0) { k = 0; }
     if (n === void 0) { n = 1; }
-    var _a = __read(G.at(i), 4), x = _a[0], y = _a[1], w = _a[2], h = _a[3], sz = G.u * (wide() ? .74 : .86), sd = Math.floor(i / 10), cor = i % 10 == 0, per = Math.min(n, 3), row = Math.floor(k / 3), inRow = Math.min(per, n - row * 3), al = (k % 3 - (inRow - 1) / 2) * sz * .66, dep = row * sz * .74;
+    var _a = __read(G.at(i), 4), x = _a[0], y = _a[1], w = _a[2], h = _a[3], sz = G.u * (wide() ? .74 : .86), sd = Math.floor(i / 10), cor = i % 10 == 0, per = Math.min(n, 3), row = Math.floor(k / 3), inRow = Math.min(per, n - row * 3), al = (k % 3 - (inRow - 1) / 2) * sz * .66, dep = row * sz * .74 + (V && V.g && V.g.owner[i] >= 0 ? ownD() + sz * .3 : 0);
     if (cor) {
         var sx = i == 10 || i == 20 ? 1 : -1, sy = i == 20 || i == 30 ? 1 : -1;
         return [x + w / 2 + sx * (w * .3 + dep) - sz / 2 + al * .8, y + h / 2 + sy * h * .32 - sz / 2 - al * .8 * sx * sy];

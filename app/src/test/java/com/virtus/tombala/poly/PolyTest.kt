@@ -64,6 +64,19 @@ class PolyTest {
     private fun Engine.pots() { for (i in 0 until 40) if (Board.squares[i].ownable) owner[i] = 1 }
     private fun Engine.skip() { while (phase == Engine.Phase.CARD) go("ok") }
 
+    /** Kart kendi garına götürürse para değişmez; yalnız Başlangıç'tan geçince geçiş parası yatar. */
+    @Test fun kendiYerineGidenOdemez() {
+        val card = (0 until 32).first { Board.card(it).act == Do.STATION }
+        for ((from, to) in listOf(7 to 15, 22 to 25, 36 to 5)) {
+            val g = Engine(Rules(), List(3) { Pl(it + 1, "O${it + 1}", it, it) }, Random(3)).apply { begin(); turn = 0 }; g.pots()
+            val all = g.players.sumOf { it.cash }; val had = g.p(1).cash; g.p(1).pos = from; g.phase = Engine.Phase.CARD; g.card = card; g.go("ok")
+            val pass = if (to < from) g.mk.amt(200) else 0
+            assertEquals(to, g.p(1).pos); assertEquals(had + pass, g.p(1).cash); assertEquals(all + pass, g.players.sumOf { it.cash })
+            assertEquals(pass > 0, g.log.any { it.t == "salary" }); assertEquals("own", g.log.last { it.t == "own" || it.t == "pay" }.t)
+        }
+        assertEquals("12 milyon TL", Market(Rules()).let { it.money(it.amt(200)) })
+    }
+
     @Test fun zindandanCikis() {
         val g = engine(); g.pots(); g.p(1).jail = 1; g.p(1).pos = 10
         g.dice(1, 2); g.go("roll"); assertEquals(2, g.p(1).jail); g.go("end"); g.turn = 0; g.go("roll"); g.go("end"); g.turn = 0; g.go("roll")
