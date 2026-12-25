@@ -8,11 +8,12 @@ import kotlin.random.Random
 
 const val UNO_PORT = 8800
 const val MAX_PLAYERS = 10
+private const val GRACE = 120_000L
 
 enum class Step { LOBBY, PLAY, ROUND, OVER }
 
 /** [dev]: telefonun gizli numarası; kopan oyuncu bununla kendi yerine döner. [at]: bu eldeki sırası, sonradan katılan sonraki ele kadar -1. */
-class Player(val id: Int, var name: String, var color: Int, var dev: String) { var score = 0; var at = -1; var wins = 0; var last = 0 }
+class Player(val id: Int, var name: String, var color: Int, var dev: String) { var score = 0; var at = -1; var wins = 0; var last = 0; var gone = -GRACE }
 
 /**
  * TVuno masası: televizyon oyunu yürütür, telefonlar yerel ağdan katılır. Bir oyuncunun kartları yalnız onun telefonuna gider;
@@ -43,6 +44,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
 
     fun online(p: Player) = links.any { it.seen && !it.board && it.dev == p.dev }
     private fun of(dev: String) = if (dev.isEmpty()) null else players.firstOrNull { it.dev == dev }
+    /** Telefonunun ekranı kısa süre kapanan masadan düşmez. */
+    private fun left(p: Player) = !online(p) && now() - p.gone > GRACE
     /** Bağlı ilk oyuncu telefonundan da başlatabilir ve ilerletebilir. */
     private fun boss() = players.firstOrNull { online(it) }
     private fun clean(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
@@ -52,7 +55,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color) })))
     private fun remove(p: Player, err: String?) { players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, err) }; save(); tell() }
 
-    override fun drop(l: PartyLink): Unit = synchronized(lock) { if (links.remove(l)) tell() }
+    override fun drop(l: PartyLink): Unit = synchronized(lock) { if (links.remove(l)) { if (!l.board) of(l.dev)?.gone = now(); tell() } }
 
     override fun handle(l: PartyLink, m: Obj): Unit = synchronized(lock) {
         val p = if (l.board) null else of(l.dev)
@@ -81,7 +84,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun command(l: PartyLink, m: Obj) {
         when (m.s("t")) {
             "rules" -> if (step == Step.LOBBY) { rules = rules.with(m.o("v") ?: return); runCatching { File(dir, "kurallar.json").writeText(Json.write(rules.toMap())) }; tell() }
-            "start" -> if (step == Step.LOBBY) { players.removeAll { !online(it) }; blocked()?.let { return say(l, it) }; id = newId(); round = 0; players.forEach { it.score = 0; it.wins = 0; it.last = 0 }; first = rnd.nextInt(players.size); begin() }
+            "start" -> if (step == Step.LOBBY) { players.removeAll(::left); blocked()?.let { return say(l, it) }; id = newId(); round = 0; players.forEach { it.score = 0; it.wins = 0; it.last = 0 }; first = rnd.nextInt(players.size); begin() }
             "next" -> if (step == Step.ROUND) { blocked()?.let { return say(l, it) }; begin() }
             "again" -> if (step == Step.OVER) lobby(true)
             // Masa kaydedilir, sonra bekleme ekranından sürdürülür
@@ -103,7 +106,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
         players.forEachIndexed { i, p -> p.at = i; p.last = 0 }; round++; fast.clear(); held = false; key = -1
         game = Engine(rules, players.size, rnd, null, (first + round - 1) % players.size); step = Step.PLAY; after()
     }
-    private fun lobby(erase: Boolean) { if (erase && id.isNotEmpty()) File(dir, "masa-$id.json").delete(); id = ""; game = null; step = Step.LOBBY; held = false; players.removeAll { !online(it) }; players.forEach { it.at = -1; it.score = 0 }; runCatching { File(dir, "acik.txt").writeText("") }; saved = ""; tell() }
+    private fun lobby(erase: Boolean) { if (erase && id.isNotEmpty()) File(dir, "masa-$id.json").delete(); id = ""; game = null; step = Step.LOBBY; held = false; players.removeAll(::left); players.forEach { it.at = -1; it.score = 0 }; runCatching { File(dir, "acik.txt").writeText("") }; saved = ""; tell() }
 
     private fun after() {
         val g = game ?: return
