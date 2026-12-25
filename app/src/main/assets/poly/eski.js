@@ -966,7 +966,7 @@ function pump() {
 var tlf = function (n) { return real() ? tls(n) : tl(n); };
 function float(id, txt, neg) { var m = { p: pos[id], txt: txt, neg: neg, k: Math.random() }; money.push(m); drawMoney(); setTimeout(function () { money = money.filter(function (x) { return x !== m; }); drawMoney(); }, 1500); }
 function uyar(e) {
-    var s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? "".concat(m ? "Başlangıç'tan geçtin" : "".concat(esc(s.name), " Ba\u015Flang\u0131\u00E7'tan ge\u00E7ti"), ", <i>+").concat(tlf(e.amt), "</i>") : e.t == 'own' ? (m ? 'Burası senin, kira yok' : "".concat(esc(s.name), " kendi yerinde, kira yok")) : '';
+    var s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? "".concat(m ? "Başlangıç'tan geçtin" : "".concat(esc(s.name), " Ba\u015Flang\u0131\u00E7'tan ge\u00E7ti"), ", <i>+").concat(tl(e.amt), "</i>") : e.t == 'own' ? (m ? 'Burası senin, kira yok' : "".concat(esc(s.name), " kendi yerinde, kira yok")) : '';
     if (!s || !x)
         return;
     var b = $('uy');
@@ -1544,9 +1544,9 @@ function tile(g, st, o, s, i) {
     if (land)
         pad[inner] = bw;
     var W = w - pad.left - pad.right, words = s.name.split(' '), two = words.length > 1 && !side && !narrow || (cor && words.length > 1), len = two ? Math.max.apply(Math, __spreadArray([], __read(words.map(function (z) { return z.length; })), false)) : s.name.length;
-    var fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? .34 : .24)), rw = own ? 1 + g.u * .035 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low;
+    var fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? (lv ? .27 : .34) : .24)), rw = own ? 1 + g.u * .05 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low;
     var band = land ? "<div class=\"band\" style=\"".concat(inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width', ":").concat(bw, "px;").concat(inner, ":0;--g:").concat(A.GROUPS[s.group], ";\"></div>") : '';
-    var nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 4) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0;
+    var nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 3) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0;
     var homes = nb ? "<div class=\"hsb\" style=\"top:".concat(pad.top, "px;right:").concat(pad.right, "px;left:").concat(pad.left, "px;bottom:").concat(pad.bottom + sh, "px;align-items:").concat(['flex-start', 'center', 'flex-end', 'center'][sd], ";--hs:").concat(hs.toFixed(1), "px\"><div style=\"width:").concat((hs * cols + 4).toFixed(1), "px\">").concat(lv == 5 ? A.build(1) : A.build(0).repeat(lv), "</div></div>") : '';
     var price = nb ? '' : s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left';
     return ["left:".concat(x + gp, "px;top:").concat(y + gp, "px;width:").concat(w, "px;height:").concat(h, "px;").concat(own ? "--o:".concat(A.COLORS[own.color]) : ''), "".concat(cor ? 'corner' : '', " ").concat(mo ? 'mort' : '', " ").concat(own ? 'owned' : '', " ").concat(sd == 0 || cor ? '' : ''), "<div class=\"".concat(Y.cls(SQ[i].pic), "\" style=\"top:").concat(pad.top, "px;right:").concat(pad.right, "px;left:").concat(pad.left, "px;bottom:").concat(pad.bottom + sh, "px;background-position:").concat(Y.focus(SQ[i].pic), "% 50%\"></div>").concat(band).concat(sh ? "<div class=\"nm\" style=\"height:".concat(sh, "px;padding-bottom:").concat(low, "px;bottom:").concat(pad.bottom, "px;left:").concat(pad.left, "px;right:").concat(pad.right, "px;font-size:").concat(fs.toFixed(1), "px\">").concat(two ? words.join('<br>') : s.name, "</div>") : '').concat(price ? "<div class=\"pr ".concat(mo ? 'ip' : '', "\" style=\"font-size:").concat(pf.toFixed(1), "px;").concat(narrow ? "left:0;right:0;bottom:".concat(pad.bottom + low, "px") : "".concat(out, ":").concat(pad[out] + 3, "px;top:").concat(pad.top + 3, "px"), "\" ").concat(narrow ? 'data-n' : '', ">").concat(price, "</div>") : '').concat(homes, "<div class=\"ring\"></div>")];
@@ -1628,13 +1628,27 @@ function drawOwn() {
     var el = $('owns'), g = V && V.g;
     if (!el || !G)
         return;
-    var d = ownD();
+    var d = ownD(), dik = G.at(11)[3] > G.at(1)[2];
     var h = !g ? '' : g.owner.map(function (o, i) {
         var s = o >= 0 ? seat(o) : null;
         if (!s)
             return '';
-        var _a = __read(G.at(i), 4), x = _a[0], y = _a[1], w = _a[2], ht = _a[3], sd = Math.floor(i / 10), v = sd % 2 == 1, l = Math.min((v ? ht : w) * .94, d * 1.9);
-        var _b = __read([[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd], 2), px = _b[0], py = _b[1];
+        var _a = __read(G.at(i), 4), x = _a[0], y = _a[1], w = _a[2], ht = _a[3];
+        var sd = Math.floor(i / 10), v = sd % 2 == 1;
+        if ((i % 10 == 1 || i % 10 == 9) && v == dik) {
+            var ileri = (i % 10 == 1) == (sd > 1);
+            if (v) {
+                ht -= d;
+                if (ileri)
+                    y += d;
+            }
+            else {
+                w -= d;
+                if (ileri)
+                    x += d;
+            }
+        }
+        var l = Math.min((v ? ht : w) * .94, d * 1.9), _b = __read([[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd], 2), px = _b[0], py = _b[1];
         return "<div class=\"own o".concat(sd, " ").concat(g.mort[i] ? 'm' : '', "\" style=\"left:").concat(px.toFixed(1), "px;top:").concat(py.toFixed(1), "px;width:").concat((v ? d : l).toFixed(1), "px;height:").concat((v ? l : d).toFixed(1), "px;--o:").concat(A.COLORS[s.color], ";--p:").concat((d * .94).toFixed(1), "px\">").concat(A.piece(s.piece, s.color), "</div>");
     }).join('');
     if (ownMemo !== h || !el.firstChild) {

@@ -72,7 +72,7 @@ class PolyTest {
             val all = g.players.sumOf { it.cash }; val had = g.p(1).cash; g.p(1).pos = from; g.phase = Engine.Phase.CARD; g.card = card; g.go("ok")
             val pass = if (to < from) g.mk.amt(200) else 0
             assertEquals(to, g.p(1).pos); assertEquals(had + pass, g.p(1).cash); assertEquals(all + pass, g.players.sumOf { it.cash })
-            assertEquals(pass > 0, g.log.any { it.t == "salary" }); assertEquals("own", g.log.last { it.t == "own" || it.t == "pay" }.t)
+            assertEquals(pass > 0, g.log.any { it.type == "salary" }); assertEquals("own", g.log.last { it.type == "own" || it.type == "pay" }.type)
         }
         assertEquals("12 milyon TL", Market(Rules()).let { it.money(it.amt(200)) })
     }

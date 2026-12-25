@@ -112,7 +112,7 @@ const tlf = n => real() ? tls(n) : tl(n)
 function float(id, txt, neg) { const m = { p: pos[id], txt, neg, k: Math.random() }; money.push(m); drawMoney(); setTimeout(() => { money = money.filter(x => x !== m); drawMoney() }, 1500) }
 /** Paranın neden geldiğini ya da neden ödenmediğini söyleyen uyarı; tahtada da oyuncu sayfasında da görünür. */
 function uyar(e) {
-  const s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? `${m ? "Başlangıç'tan geçtin" : `${esc(s.name)} Başlangıç'tan geçti`}, <i>+${tlf(e.amt)}</i>` : e.t == 'own' ? (m ? 'Burası senin, kira yok' : `${esc(s.name)} kendi yerinde, kira yok`) : ''; if (!s || !x) return
+  const s = seat(e.p), m = e.p == V.me, x = e.t == 'salary' ? `${m ? "Başlangıç'tan geçtin" : `${esc(s.name)} Başlangıç'tan geçti`}, <i>+${tl(e.amt)}</i>` : e.t == 'own' ? (m ? 'Burası senin, kira yok' : `${esc(s.name)} kendi yerinde, kira yok`) : ''; if (!s || !x) return
   let b = $('uy'); if (!b) { b = document.createElement('div'); b.id = 'uy'; document.body.append(b) }
   const d = document.createElement('div'); d.innerHTML = `${A.piece(s.piece, s.color)}<b>${x}</b>`; b.append(d); setTimeout(() => d.remove(), 3400)
 }
@@ -328,10 +328,10 @@ function tile(g, st, o, s, i) {
   const [x, y, w0, h0] = g.at(i), gp = g.gap / 2, w = w0 - 2 * gp, h = h0 - 2 * gp, sd = Math.floor(i / 10), cor = i % 10 == 0, side = sd % 2 == 1 && !cor, narrow = !cor && !side && w < 46, land = s.kind == 'LAND', own = o && o[i] >= 0 ? seat(o[i]) : null, lv = st ? st.level[i] : 0, mo = st && st.mort[i]
   const inner = ['top', 'right', 'bottom', 'left'][sd], bw = land ? Math.max(side ? w * .13 : h * (narrow ? .17 : .2), 7) : 0, pad = { top: 0, right: 0, bottom: 0, left: 0 }; if (land) pad[inner] = bw
   const W = w - pad.left - pad.right, words = s.name.split(' '), two = words.length > 1 && !side && !narrow || (cor && words.length > 1), len = two ? Math.max(...words.map(z => z.length)) : s.name.length
-  const fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? .34 : .24)), rw = own ? 1 + g.u * .035 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low
+  const fs = narrow ? 0 : Math.min(g.fs * (cor ? 1 : 1.02), W * .94 / (len * .585), (h - pad.top - pad.bottom) * (two ? .2 : side ? (lv ? .27 : .34) : .24)), rw = own ? 1 + g.u * .05 : 1, low = sd == 0 || side || i == 10 ? rw : 0, sh = narrow ? 0 : fs * (two ? 2.25 : 1.32) + low
   const band = land ? `<div class="band" style="${inner == 'top' || inner == 'bottom' ? 'left:0;right:0;height' : 'top:0;bottom:0;width'}:${bw}px;${inner}:0;--g:${A.GROUPS[s.group]};"></div>` : ''
   // Evler çizim alanını doldurur: dar karede ikişerli iki sıra, ötekilerde yan yana
-  const nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 4) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0
+  const nb = lv == 5 ? 1 : lv, cols = narrow ? Math.min(nb, 2) : nb, aw = w - pad.left - pad.right, ah = h - pad.top - pad.bottom - sh, hs = nb ? Math.min((aw - 6) / cols, (ah - 3) / Math.ceil(nb / cols), g.u * (lv == 5 ? .85 : .66)) : 0
   const homes = nb ? `<div class="hsb" style="top:${pad.top}px;right:${pad.right}px;left:${pad.left}px;bottom:${pad.bottom + sh}px;align-items:${['flex-start', 'center', 'flex-end', 'center'][sd]};--hs:${hs.toFixed(1)}px"><div style="width:${(hs * cols + 4).toFixed(1)}px">${lv == 5 ? A.build(1) : A.build(0).repeat(lv)}</div></div>` : ''
   const price = nb ? '' : s.price && !cor ? (mo ? 'İpotekli' : tls(s.price)) : i == 20 && st && st.pot ? tls(st.pot) : '', pf = narrow ? Math.min(g.fs * .8, w / (price.length * .66)) : Math.max(fs * .74, 7), out = sd == 3 ? 'right' : 'left'
   return [`left:${x + gp}px;top:${y + gp}px;width:${w}px;height:${h}px;${own ? `--o:${A.COLORS[own.color]}` : ''}`, `${cor ? 'corner' : ''} ${mo ? 'mort' : ''} ${own ? 'owned' : ''} ${sd == 0 || cor ? '' : ''}`,
@@ -359,10 +359,12 @@ function drawBoard() {
 const ownD = () => G.u * (wide() ? .54 : .76)
 let ownMemo = ''
 function drawOwn() {
-  const el = $('owns'), g = V && V.g; if (!el || !G) return; const d = ownD()
+  const el = $('owns'), g = V && V.g; if (!el || !G) return; const d = ownD(), dik = G.at(11)[3] > G.at(1)[2]
   const h = !g ? '' : g.owner.map((o, i) => {
-    const s = o >= 0 ? seat(o) : null; if (!s) return ''; const [x, y, w, ht] = G.at(i), sd = Math.floor(i / 10), v = sd % 2 == 1, l = Math.min((v ? ht : w) * .94, d * 1.9)
-    const [px, py] = [[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd]
+    const s = o >= 0 ? seat(o) : null; if (!s) return ''; let [x, y, w, ht] = G.at(i); const sd = Math.floor(i / 10), v = sd % 2 == 1
+    // Köşede iki kenarın etiketi üst üste binmesin: geniş olan kenarınki içeri kayar
+    if ((i % 10 == 1 || i % 10 == 9) && v == dik) { const ileri = (i % 10 == 1) == (sd > 1); if (v) { ht -= d; if (ileri) y += d } else { w -= d; if (ileri) x += d } }
+    const l = Math.min((v ? ht : w) * .94, d * 1.9), [px, py] = [[x + w / 2 - l / 2, y - d], [x + w, y + ht / 2 - l / 2], [x + w / 2 - l / 2, y + ht], [x - d, y + ht / 2 - l / 2]][sd]
     return `<div class="own o${sd} ${g.mort[i] ? 'm' : ''}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${(v ? d : l).toFixed(1)}px;height:${(v ? l : d).toFixed(1)}px;--o:${A.COLORS[s.color]};--p:${(d * .94).toFixed(1)}px">${A.piece(s.piece, s.color)}</div>`
   }).join('')
   if (ownMemo !== h || !el.firstChild) { ownMemo = h; el.innerHTML = h }
