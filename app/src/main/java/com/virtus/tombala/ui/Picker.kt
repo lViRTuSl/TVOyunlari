@@ -91,11 +91,11 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
         } else Row(Modifier.width((4 * minOf(820f, (w - 220f) / 4) + 120f).dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column { Label("TV Oyunları", 46f, t.accent2); Label("Hangi oyunu oynayalım?", 84f, t.text) }
-            DownloadCard(246f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
+            DownloadCard(274f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 36 else 26).dp))
         // Dik ekranda ikişerli iki sıra
-        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 480f
+        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 454f
         val game: @Composable (Int, String, String, DrawScope.(Pens) -> Unit) -> Unit = { i, title, info, art ->
             Column {
                 GameCard(cw, ch, title, info, active, if (i == 0) focus else null, clock, { onGame(i) }, art)
