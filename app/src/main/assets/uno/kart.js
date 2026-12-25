@@ -47,8 +47,8 @@ function icon(k, n, c) {
 var TEXTY = { d: 1, x: 1, wd: 1, wr: 1, wt: 1, td: 1, d1: 1, wa: 1 }
 function corner(f) {
   var k = f[0], t = k == 'n' ? String(f[2]) : TEXTY[k] ? '+' + f[2] : ''
-  var a = t ? '<text x="' + (t.length > 2 ? 21 : t.length > 1 ? 18.500 : 17) + '" y="30" text-anchor="middle" font-size="' + (t.length > 2 ? 19 : t.length > 1 ? 22 : 27) + '" font-weight="700" font-family="Fredoka" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="3.500" stroke-linejoin="round" paint-order="stroke">' + t + '</text>' : '<g transform="translate(18.500 21) scale(.5)">' + icon(k, f[2], '#fff') + '</g>'
-  return a + (f[1] >= 0 ? '<g transform="translate(17 43)">' + sym(f[1], .75) + '</g>' : '')
+  var a = t ? '<text x="' + (t.length > 2 ? 21 : t.length > 1 ? 18.500 : 15.500) + '" y="30" text-anchor="middle" font-size="' + (t.length > 2 ? 19 : t.length > 1 ? 21 : 26) + '" font-weight="700" font-family="Fredoka" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="3.500" stroke-linejoin="round" paint-order="stroke">' + t + '</text>' : '<g transform="translate(18 21) scale(.5)">' + icon(k, f[2], '#fff') + '</g>'
+  return a + (f[1] >= 0 ? '<g transform="translate(15.500 43)">' + sym(f[1], .75) + '</g>' : '')
 }
 /** Kartın ön yüzü. [col]: atılan jokerin seçilen rengi. [b]: güçlü ya da öteki yüz, köşede küçük gösterilir. */
 function face(f, col, b) {

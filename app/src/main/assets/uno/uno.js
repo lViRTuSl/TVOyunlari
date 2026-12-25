@@ -52,7 +52,7 @@ function lobby() {
   for (i = 0; i < s.modes.length; i++) t += '<div class="mo"><button class="f' + (i == V.rules.mode ? ' on' : '') + '" data-a="mode" data-v="' + i + '" data-k="m' + i + '"><span class="fb">' + Kart.icon(MICON[i][0], MICON[i][2], MICON[i][1] < 0 ? '#fff' : Kart.pal(MICON[i][1]).c) + '<span class="grow"><b>' + s.modes[i].t + '</b><small>' + s.modes[i].x + '</small></span></span></button></div>'
   for (i = 0; i < s.sw.length; i++) { var k = s.sw[i].k, must = m.must.indexOf(k) >= 0; if (m.off.indexOf(k) >= 0) continue; w += '<div class="sw"><button class="f' + (V.rules[k] ? ' on' : '') + '"' + (must ? ' disabled' : '') + ' data-a="sw" data-v="' + k + '" data-k="s' + k + '"><i></i><span class="grow"><b>' + s.sw[i].t + '</b><small>' + s.sw[i].x + '</small></span></button></div>' }
   for (i = 0; i < s.limits.length; i++) l += '<button class="f' + (V.rules.limit == s.limits[i] ? ' on' : '') + '" data-a="limit" data-v="' + s.limits[i] + '" data-k="l' + i + '">' + (s.limits[i] ? s.limits[i] + ' sn' : 'Sınırsız') + '</button>'
-  put('ll', '<div class="row">' + LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') : '') + '</div><div class="mos">' + t + '</div><div class="sws">' + w + '</div><div class="row lim"><h3>Hamle süresi</h3><div class="seg">' + l + '</div></div><div class="go">' + btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : '') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : '') + '</div>')
+  put('ll', '<div class="row">' + LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') : '') + '</div><div class="mos">' + t + '</div><div class="sws">' + w + '</div><div class="row lim">' + btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : '') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : '') + '<div class="grow"></div><h3>Hamle süresi</h3><div class="seg">' + l + '</div></div>')
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
   put('lr', (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>')
   if (sheet == 'shelf') shelf()
@@ -184,9 +184,9 @@ function ends() {
   frame('over', '<div class="ov" id="ov"><h1 id="oh" class="mid"></h1><div class="pod" id="pod"></div><div class="rst" id="rs"></div><div class="mid" id="ct" style="margin-top:1em;text-align:center"></div></div>')
   top = V.g ? seat(V.g.winner) : l[0]
   put('oh', over ? '' : esc(top.name) + ' eli kazandı, +' + V.g.gained + ' puan')
-  function info(p) { return V.goal ? p.wins + ' el kazandı' : p.at < 0 ? '' : p.out ? 'Elendi' : p.points != null && p.cards ? 'Elinde ' + p.cards + ' kart' : 'Eli bitti' }
+  function info(p) { return V.goal ? p.wins + ' el kazandı' : p.at < 0 ? '' : p.out ? 'Elendi' : p.cards ? 'Elinde ' + p.cards + ' kart' : 'Eli bitti' }
   if (l.length) for (i = 0; i < o.length; i++) { var p = l[o[i]]; h += '<div class="pc p' + (o[i] + 1) + '">' + av(p) + '<div class="nm cut">' + esc(p.name) + '</div>' + medal(o[i]) + '<div class="bx"><b>' + (V.goal || p.score ? dots(p.score) : o[i] + 1 + '.') + '</b>' + info(p) + '</div></div>' }
-  for (i = 3; i < l.length; i++) r += '<div class="rs"><div><span class="k">' + (i + 1) + '</span>' + av(l[i]) + '<span class="grow cut">' + esc(l[i].name) + '</span><span class="dim sm">' + info(l[i]) + '</span><b class="gold" style="margin-left:1em">' + dots(l[i].score) + '</b></div></div>'
+  for (i = 3; i < l.length; i++) r += '<div class="rs"><div><span class="k">' + (i + 1) + '</span>' + av(l[i]) + '<span class="grow cut">' + esc(l[i].name) + '</span><span class="dim sm">' + info(l[i]) + '</span>' + (V.goal ? '<b class="gold" style="margin-left:1em">' + dots(l[i].score) + '</b>' : '') + '</div></div>'
   put('pod', h); put('rs', r); put('ct', over ? btn('again', 'Yeni oyun', 'p') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : '') : btn('next', 'Sıradaki el', 'p') + '<span class="dim" style="margin-left:1em">Kendiliğinden başlar: <b id="tm"></b></span>')
 }
 
@@ -236,10 +236,12 @@ function canAny() { for (var i = 0, h = hand(); i < h.length; i++) if (h[i].can 
 /** El: elde tutulan yelpaze. Az kart tek sıra, çok kart iki kat durur; köşe sayıları hep görünür. Parmağın altındaki kart büyüyüp öne gelir, komşuları açılır. */
 var HG = { w: 0, h: 0, cw: 0, ch: 0, rows: [], pos: {} }
 function render() {
-  var box = $('hand'), W0 = box.offsetWidth, sh = window.innerHeight, wide = W0 > sh * 1.120, c = Math.min(W0 * .3, sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
+  var box = $('hand'), W0 = box.offsetWidth, sh = window.innerHeight, wide = W0 > sh * 1.120, c = Math.min(W0 * (V.hand.length > 28 ? .235 : V.hand.length > 20 ? .26 : .3), sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
   if (sorted) l.sort(function (a, b) { return key(a) - key(b) || a.id - b.id }); order = l.map(function (x) { return x.id })
   var step1 = (W0 - 40 - c) / Math.max(1, l.length - 1), two = step1 < c * .315, half = two ? Math.ceil(l.length / 2) : l.length, rows = two ? [l.slice(0, half), l.slice(half)] : [l], lift = ch * .5
   HG = { w: W0, cw: c, ch: ch, rows: rows, two: two, lift: lift }; var H = ch * (two ? 1.500 : 1) + ch * .34 + 10; $('hw').style.height = H + 'px'; HG.H = H
+  // Yerdeki kart, elden kalan yere sığacak kadar küçülür
+  if (!wide) { var ms = document.querySelectorAll('.mp'), em = parseFloat(document.documentElement.style.fontSize), mw = Math.max(2.600 * em, Math.min(6.400 * em, (sh - H - 18.500 * em) / 1.500)); for (i = 0; i < ms.length; i++) ms[i].style.width = mw + 'px' }
   for (k in els) seen[k] = 1
   for (i = 0; i < l.length; i++) {
     var x = l[i], d = els[x.id], t = JSON.stringify([x.f, x.b, Kart.isDark()]); delete seen[x.id]

@@ -46,12 +46,12 @@ class Rules(m: Obj = emptyMap(), last: String? = null) {
     companion object {
         val LIMITS = listOf(20, 45, 90, 0)
         val SWITCHES = listOf(
-            Switch("goal", "Puanla oyna", "Bir oyuncu 500 puana ulaşana kadar (Acımasız'da 1000). Kapalıysa tek el oynanır.", null),
+            Switch("goal", "Puanla oyna", "500 puana kadar, Acımasız'da 1000. Kapalıysa tek el.", null),
             Switch("stack", "Üst üste ceza", "+2 üstüne +2, +4 üstüne +4 atılır, ceza büyüyüp sıradakine geçer.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TOP, Mode.TAKIM), setOf(Mode.ACIMASIZ)),
             Switch("seven", "7 ve 0", "7 atan bir oyuncuyla elini değişir, 0 atılınca eller yana kayar.", setOf(Mode.KLASIK, Mode.ACIMASIZ), setOf(Mode.ACIMASIZ)),
             Switch("jump", "Araya gir", "Yerdeki kartın aynısı elindeyse sıranı beklemeden atarsın.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.TOP)),
             Switch("until", "Oynayana kadar çek", "Oynanacak kart gelene kadar çekersin.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TAKIM)),
-            Switch("cannon", "Kart topu", "Kartları deste yerine top fırlatır, kaç kart geleceği belli olmaz.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TOP), setOf(Mode.TOP)),
+            Switch("cannon", "Kart topu", "Kartları top fırlatır, kaç kart geleceği belli olmaz.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TOP), setOf(Mode.TOP)),
             Switch("joke", "Şakacı mod", "Oyunun önemli anlarında ekrana kısa espriler yazılır.", null),
         )
         val spec: Obj = mapOf("modes" to Mode.entries.map { m -> mapOf("t" to m.title, "x" to m.info, "min" to m.min, "max" to m.max, "off" to SWITCHES.filter { it.only != null && m !in it.only }.map { it.key }, "must" to SWITCHES.filter { m in it.always }.map { it.key }) },
