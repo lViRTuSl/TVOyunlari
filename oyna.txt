@@ -1,0 +1,21 @@
+4.4 soru 1
+8.4 cevap 1
+12.6 soru 2
+16.6 cevap 2
+20.7 soru 3
+24.7 cevap 3
+28.8 soru 4
+32.8 cevap 4
+36.9 soru 5
+40.8 cevap 5
+44.9 soru 6
+48.9 cevap 6
+53.0 soru 7
+57.0 cevap 7
+61.1 soru 8
+65.1 cevap 8
+69.2 soru 9
+73.2 cevap 9
+77.3 soru 10
+81.3 cevap 10
+83.8 bitti Can 2670 3, Ayşe 1840 2 paket 14472
