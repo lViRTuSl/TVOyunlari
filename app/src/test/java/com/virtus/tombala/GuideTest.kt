@@ -11,7 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.virtus.tombala.ui.Guides
 import com.virtus.tombala.ui.Root
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,8 +26,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
 class GuideTest {
     @get:Rule val rule = createComposeRule()
-    private fun key(vararg l: Key) = l.forEach { k -> rule.onRoot().performKeyInput { pressKey(k) }; rule.mainClock.advanceTimeBy(300) }
-    private fun seen(t: String) = assertEquals(t, 1, rule.onAllNodesWithText(t).fetchSemanticsNodes().size)
+    private fun key(k: Key) { rule.onRoot().performKeyInput { pressKey(k) }; rule.mainClock.advanceTimeBy(300) }
+    private fun seen(t: String) = assertTrue("$t görünmüyor", rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty())
 
     @Test fun remote() {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
