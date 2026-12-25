@@ -17,6 +17,10 @@ var ac = null
 function ctx() { if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A() } if (ac && ac.resume && ac.state != 'running') { var p = ac.resume(); if (p && p['catch']) p['catch'](function () { }) } return ac }
 function tone(f, t, d, v, type) { try { if (!ctx() || ac.state && ac.state != 'running') return; var a = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(v || .15, a + .012); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g); g.connect(ac.destination); o.start(a); o.stop(a + d + .03) } catch (e) { } }
 function tune(l, step, d, v, type) { for (var i = 0; i < l.length; i++) tone(l[i], i * step, d, v, type) }
+/** Kayıtlı sesler (ses/*.mp3). Yüklenmemişse false döner, çağıran kendi sesini çalar. */
+var smp = {}
+function load(l) { var i = 0; (function next() { var n = l[i++]; if (!n) return; if (smp[n] != null || !ctx()) return next(); smp[n] = 0; var x = new XMLHttpRequest(); x.open('GET', 'ses/' + n + '.mp3'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status == 200) try { ac.decodeAudioData(x.response, function (b) { smp[n] = b }, function () { }) } catch (e) { } next() }; x.onerror = next; x.send() })() }
+function sample(n, v, at) { try { if (!smp[n] || !ctx() || ac.state && ac.state != 'running') return false; var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = smp[n]; g.gain.value = v || 1; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + (at || 0)); return true } catch (e) { return false } }
 function buzz() { try { if (N) N.buzz(); else if (navigator.vibrate) navigator.vibrate(80) } catch (e) { } }
 
 // Bağlantı

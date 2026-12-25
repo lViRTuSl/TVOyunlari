@@ -27,8 +27,8 @@ open class PartyServer(private val game: PartyGame, private val asset: (String) 
     private fun page(r: Request): Response {
         val name = when (r.path) { "/", "/index.html" -> "index.html"; else -> r.path.removePrefix("/") }
         val b = (if (".." in name || name.endsWith(".bin")) null else asset(name)) ?: return Response(404, "text/plain; charset=utf-8", "Bulunamadı".toByteArray())
-        val type = when (name.substringAfterLast('.')) { "html" -> "text/html; charset=utf-8"; "js" -> "text/javascript; charset=utf-8"; "css" -> "text/css; charset=utf-8"; "ttf" -> "font/ttf"; else -> "application/octet-stream" }
-        val h = arrayListOf("Cache-Control" to if (name.endsWith("ttf")) "max-age=86400" else "no-cache")
+        val type = when (name.substringAfterLast('.')) { "html" -> "text/html; charset=utf-8"; "js" -> "text/javascript; charset=utf-8"; "css" -> "text/css; charset=utf-8"; "ttf" -> "font/ttf"; "mp3" -> "audio/mpeg"; else -> "application/octet-stream" }
+        val h = arrayListOf("Cache-Control" to if (name.endsWith("ttf") || name.endsWith("mp3")) "max-age=86400" else "no-cache")
         if (name == "index.html") h += "Set-Cookie" to "mpdev=${r.cookie("mpdev")?.takeIf { it.length in 16..64 && it.all { c -> c.isLetterOrDigit() } } ?: Node.newDev()}; Path=/; Max-Age=63072000; SameSite=Lax"
         return Response(200, type, b, h)
     }

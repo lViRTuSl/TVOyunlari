@@ -1,0 +1,7 @@
+TVuno sesleri (app/src/main/assets/uno/ses)
+
+1. tools/uno/kenney altındaki kayıtlar: Kenney (kenney.nl), CC0 1.0 (kamu malı gibi, atıf gerekmez).
+   Alındığı yerler: github.com/KenneyNL/Starter-Kit-FPS, Starter-Kit-City-Builder, Starter-Kit-3D-Platformer.
+   Bu depoların README dosyası ses efektlerinin CC0 olduğunu yazar: https://creativecommons.org/publicdomain/zero/1.0/
+2. Geri kalan efektler tools/uno/ses.py ile sıfırdan üretildi, bu kayıtlarla karıştırıldı.
+3. k_ ile başlayan konuşmalar yapay ses (VoxCPM2), kendi satırlarımız: ses/uno.tsv

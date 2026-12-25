@@ -154,6 +154,8 @@ open class PolyActivity : ComponentActivity() {
         @JavascriptInterface fun canScan() = !tv && packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
         @JavascriptInterface fun scan() = runOnUiThread { scanner.launch(Intent(this@PolyActivity, ScanActivity::class.java)) }
         @JavascriptInterface fun exit() = runOnUiThread { finish() }
+        /** Sıra sende: iki vuruşlu titreşim. */
+        @JavascriptInterface fun pulse() { val v = getSystemService(VIBRATOR_SERVICE) as Vibrator; val p = longArrayOf(0, 90, 70, 170); if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)) else @Suppress("DEPRECATION") v.vibrate(p, -1) }
         @JavascriptInterface fun buzz() { val v = getSystemService(VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)) else @Suppress("DEPRECATION") v.vibrate(120) }
     }
 }
