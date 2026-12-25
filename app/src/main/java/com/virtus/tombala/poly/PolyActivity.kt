@@ -2,6 +2,8 @@ package com.virtus.tombala.poly
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -11,9 +13,12 @@ import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.text.InputFilter
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
@@ -21,6 +26,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -29,6 +35,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.virtus.tombala.Quality
+import com.virtus.tombala.Sharp
 
 /** MultiPoly ekranı: oyunu yürüten cihazın sayfasını gösterir ve sayfaya uygulamanın yaptıklarını açar (kopya tutma, bildirim, QR okuma). */
 class PolyActivity : ComponentActivity() {
@@ -55,7 +63,7 @@ class PolyActivity : ComponentActivity() {
             val w = web ?: return finish()
             w.evaluateJavascript("window.appBack ? appBack() : false") { if (it != "true") finish() }
         } })
-        com.virtus.tombala.Weak.check(this)
+        Quality.start(this)
         show(b?.getString("adres")?.takeIf(::local) ?: target(intent) ?: home)
     }
 
@@ -67,11 +75,26 @@ class PolyActivity : ComponentActivity() {
     private fun hideBars() = WindowInsetsControllerCompat(window, window.decorView).apply { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (c.orientation == Configuration.ORIENTATION_LANDSCAPE) hideBars() else WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars()) }
 
-    @SuppressLint("SetJavaScriptEnabled")
     private fun show(url: String) {
-        val w = runCatching { WebView(this) }.getOrNull() ?: return setContentView(TextView(this).apply {
+        sharp?.close(); sharp = null
+        val s = if (tv) Quality.target(this) else null
+        if (s == null) return setContentView(page(this, url))
+        sharp = Sharp(this, s, { c -> page(c, url) }) { why -> Quality.lower(this, why); web?.destroy(); web = null; show(url) }
+        setContentView(sharp)
+    }
+
+    private var sharp: Sharp? = null
+    override fun dispatchKeyEvent(e: KeyEvent) = sharp?.key(e) == true || super.dispatchKeyEvent(e)
+    override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) sharp?.focus() }
+    /** Görüntü katmanı değişirken sayfa yeniden açılır, oyun sunucuda sürdüğü için aynı yerden devam eder. */
+    private fun again() { web?.destroy(); web = null; show(at.takeIf(::local) ?: home) }
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level == TRIM_MEMORY_RUNNING_CRITICAL && sharp != null && Quality.memory(this).lowMemory) { Quality.lower(this, "bellek azaldı"); again() } }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun page(c: Context, url: String): View {
+        val w = runCatching { WebView(c) }.getOrNull() ?: return TextView(c).apply {
             text = "Bu cihazda Android System WebView bulunamadı.\nPlay Store'dan kurup yeniden dene."; textSize = 24f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-        })
+        }
         web = w
         w.setBackgroundColor(Color.rgb(7, 24, 39)); w.overScrollMode = View.OVER_SCROLL_NEVER; w.isFocusable = true; w.isFocusableInTouchMode = true
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false; cacheMode = WebSettings.LOAD_NO_CACHE; textZoom = 100; useWideViewPort = true; loadWithOverviewMode = false; allowFileAccess = false; allowContentAccess = false }
@@ -83,29 +106,37 @@ class PolyActivity : ComponentActivity() {
             override fun doUpdateVisitedHistory(v: WebView, u: String, r: Boolean) { at = u }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
                 android.util.Log.w("MultiPoly", "Sayfa süreci gitti, çökme: ${Build.VERSION.SDK_INT >= 26 && d.didCrash()}")
-                web = null; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy(); if (!isFinishing) show(at.takeIf(::local) ?: home); return true
+                web = null; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy(); if (!isFinishing) { if (PolyHost.visible) Quality.lower(this@PolyActivity, "sayfa süreci kapandı"); show(at.takeIf(::local) ?: home) }; return true
             }
         }
         if (Build.VERSION.SDK_INT >= 26) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
         if (com.virtus.tombala.BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
-        setContentView(w)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(w) { v, i -> val s = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()); v.setPadding(0, 0, 0, 0)
             (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { it.setMargins(s.left, s.top, s.right, s.bottom); v.layoutParams = it }; WindowInsetsCompat.CONSUMED }
-        w.requestFocus(); w.loadUrl(url)
+        w.requestFocus(); w.loadUrl(url); return w
+    }
+
+    private fun ask(key: String, title: String, value: String, max: Int) {
+        val e = EditText(this).apply { setText(value); setSelection(text.length); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(max)); imeOptions = EditorInfo.IME_ACTION_DONE }
+        val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(title).setView(e).setPositiveButton("Tamam") { _, _ -> web?.evaluateJavascript("typed(${Json.write(key)},${Json.write(e.text.toString())})", null) }.setNegativeButton("Vazgeç", null).create()
+        e.setOnEditorActionListener { _, a, _ -> (a == EditorInfo.IME_ACTION_DONE).also { if (it) d.getButton(AlertDialog.BUTTON_POSITIVE).performClick() } }
+        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE); d.show(); e.requestFocus()
     }
 
     private fun local(u: String) = Regex("""http://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(:\d+)?/.*""").matches(u)
 
-    override fun onStart() { super.onStart(); PolyHost.visible = true; androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
+    override fun onStart() { super.onStart(); Quality.visible(this, true); PolyHost.visible = true; androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
     override fun onResume() { super.onResume(); web?.onResume() }
-    override fun onStop() { PolyHost.visible = false; super.onStop() }
-    override fun onDestroy() { web?.destroy(); web = null; super.onDestroy() }
+    override fun onStop() { Quality.visible(this, false); PolyHost.visible = false; super.onStop() }
+    override fun onDestroy() { sharp?.close(); sharp = null; web?.destroy(); web = null; super.onDestroy() }
     private var last: String? = null
 
     /** Sayfanın kullandığı uygulama işlevleri. */
     private inner class Bridge {
         @JavascriptInterface fun kind() = if (tv) "tv" else "telefon"
-        @JavascriptInterface fun weak() = com.virtus.tombala.Weak.on
+        @JavascriptInterface fun weak() = Quality.lite
+        /** 4K katmanında sistem klavyesi açılamaz; yazı ayrı bir pencerede alınır. */
+        @JavascriptInterface fun type(key: String, title: String, value: String, max: Int): Boolean { if (sharp == null) return false; runOnUiThread { ask(key, title, value, max) }; return true }
         @JavascriptInterface fun dev() = PolyHost.dev(this@PolyActivity)
         @JavascriptInterface fun home() = this@PolyActivity.home
         @JavascriptInterface fun lan() = PolyHost.node(this@PolyActivity).url

@@ -1,6 +1,5 @@
 package com.virtus.tombala.scene
 
-import com.virtus.tombala.Weak
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -45,29 +44,47 @@ object FlameHeat : HeatEffect {
     private val path = Path()
     private const val LOOP = 1200f
     private const val FRAMES = 18
-    /** Zayıf cihazda kare sayısı yarıya, kare alanı en çok dörtte bire iner; 18 tam kare 40 MB tutabiliyordu. */
-    private val step get() = if (Weak.on) 2 else 1
     private const val PAD = 44f
+    /** Alev yalnız kenardadır; kartın ortası için resim tutulmaz. Sıra: üst, alt, sol, sağ. */
+    private fun bands(w: Float, h: Float) = listOf(
+        Area(-PAD, -PAD, w + 2 * PAD, PAD + 14f), Area(-PAD, h - PAD, w + 2 * PAD, 2 * PAD),
+        Area(-PAD, 14f, 2 * PAD, h - PAD - 14f), Area(w - PAD, 14f, 2 * PAD, h - PAD - 14f),
+    )
     private var key = Triple(0f, 0f, 0f)
-    private val frames = arrayOfNulls<ImageBitmap>(FRAMES)
+    private var step = 1
+    private val frames = arrayOfNulls<List<ImageBitmap>>(FRAMES)
     fun trim() = frames.fill(null)
 
-    /** Alev kareleri kart ölçüsüne göre bir kez hazırlanır; bütün kartlar aynı kareleri farklı anlardan oynatır. */
+    /** Karelerin toplamı: eski Android'de resimler uygulamanın kendi küçük belleğinde durur. */
+    private val budget = if (android.os.Build.VERSION.SDK_INT < 26) 24_000_000f else 64_000_000f
+
+    /**
+     * Alev kareleri ekranın gerçek pikseliyle bir kez hazırlanır; bütün kartlar aynı kareleri farklı anlardan oynatır.
+     * Belleğe sığmazsa çözünürlük değil kare sayısı azalır.
+     */
     private fun DrawScope.flame(w: Float, h: Float, ms: Long) {
-        val k = minOf(1f, (if (Weak.on) 420f else if (Weak.tight) 600f else 900f) / w)
-        if (key != Triple(w, h, k)) { key = Triple(w, h, k); frames.fill(null) }
-        val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt() / step * step
-        val img = frames[i] ?: ImageBitmap(((w + 2 * PAD) * k).toInt(), ((h + 2 * PAD) * k).toInt()).also { b ->
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(b.width.toFloat(), b.height.toFloat())) {
-                drawContext.transform.scale(k, k, Offset.Zero); drawContext.transform.translate(PAD, PAD)
-                val t = (i * LOOP / FRAMES).toLong()
-                tongues(2, w, h, t, 3, 1.15f, Color(0xFFE8290B).copy(alpha = 0.88f))
-                tongues(2, w, h, t + 340, 3, 0.80f, Color(0xFFFF8A00))
-                tongues(2, w, h, t + 720, 3, 0.46f, Color(0xFFFFE680))
-            }
-            frames[i] = b
+        val k = density; val bands = bands(w, h)
+        if (key != Triple(w, h, k)) {
+            key = Triple(w, h, k); frames.fill(null)
+            val one = bands.sumOf { (it.w * it.h).toDouble() }.toFloat() * k * k * 4
+            step = listOf(1, 2, 3, 6).firstOrNull { FRAMES / it * one <= budget } ?: 6
         }
-        drawImage(img, dstOffset = IntOffset(-PAD.toInt(), -PAD.toInt()), dstSize = IntSize((w + 2 * PAD).toInt(), (h + 2 * PAD).toInt()))
+        val i = ((ms % LOOP.toLong()) * FRAMES / LOOP.toLong()).toInt() / step * step
+        val img = frames[i] ?: bands.map { a ->
+            ImageBitmap((a.w * k).toInt().coerceAtLeast(1), (a.h * k).toInt().coerceAtLeast(1)).also { b ->
+                CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(b.width.toFloat(), b.height.toFloat())) {
+                    drawContext.transform.scale(b.width / a.w, b.height / a.h, Offset.Zero); drawContext.transform.translate(-a.x, -a.y)
+                    val t = (i * LOOP / FRAMES).toLong()
+                    tongues(2, w, h, t, 3, 1.15f, Color(0xFFE8290B).copy(alpha = 0.88f))
+                    tongues(2, w, h, t + 340, 3, 0.80f, Color(0xFFFF8A00))
+                    tongues(2, w, h, t + 720, 3, 0.46f, Color(0xFFFFE680))
+                }
+            }
+        }.also { frames[i] = it }
+        // Birim ölçüsü yuvarlanmasın diye şeritler piksel ölçeğinde basılır
+        drawContext.canvas.save(); drawContext.transform.scale(1 / k, 1 / k, Offset.Zero)
+        bands.forEachIndexed { n, a -> val x = kotlin.math.round(a.x * k).toInt(); val y = kotlin.math.round(a.y * k).toInt(); drawImage(img[n], dstOffset = IntOffset(x, y), dstSize = IntSize(kotlin.math.round((a.x + a.w) * k).toInt() - x, kotlin.math.round((a.y + a.h) * k).toInt() - y)) }
+        drawContext.canvas.restore()
     }
 
     private fun DrawScope.tongues(level: Int, w: Float, h: Float, ms: Long, seed: Int, scale: Float, color: Color) {

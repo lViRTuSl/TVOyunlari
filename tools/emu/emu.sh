@@ -10,14 +10,17 @@ mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || adb keygen $HOME/.andro
 echo no | avdmanager create avd -f -n a -k "$I" -d "$PRO" >/tmp/avd.txt 2>&1 || cat /tmp/avd.txt
 C=/tmp/avd/a.avd/config.ini
 sed -i '/hw.ramSize\|vm.heapSize\|disk.dataPartition.size\|hw.keyboard=/d' $C; printf 'hw.ramSize=%s\ndisk.dataPartition.size=2048M\nhw.keyboard=yes\n' $RAM >> $C
+# EKRAN=3840x2160x640: gerçek ekran; PENCERE=1920x1080x320: sistemin uygulamalara verdiği boyut
+if [ -n "$EKRAN" ]; then IFS=x read -r EW EH ED <<< "$EKRAN"; sed -i '/hw.lcd\|skin\|hw.gpu/d' $C; printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nskin.name=%sx%s\nskin.path=%sx%s\nshowDeviceFrame=no\n' $EW $EH $ED $EW $EH $EW $EH >> $C; fi
 sudo sysctl -qw kernel.core_pattern=/tmp/core.%e.%p; sudo apt-get install -y -qq gdb >/dev/null 2>&1; ulimit -c unlimited
 { $S/emulator/emulator -avd a -port 5554 -no-window -gpu $GPU -no-snapshot -noaudio -no-boot-anim -no-metrics -memory $RAM -cores ${CORES:-4}; echo "CIKIS $? $(date +%T)"; } > $O/emu.txt 2>&1 &
 sleep 5; grep -q "^CIKIS" $O/emu.txt && { echo "SONUC açılmadı" >> $O/emu.txt; exit 0; }
 timeout 280 adb wait-for-device; for i in $(seq 1 140); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 8
 adb shell true 2>/dev/null || { echo 'SONUC adb bağlanamadı' >> $O/emu.txt; adb devices >> $O/emu.txt; exit 0; }
-{ echo "Android $(adb shell getprop ro.build.version.release | tr -d '\r') api $API ram $RAM gpu $GPU"; adb shell cat /proc/meminfo | head -3; adb shell getprop ro.config.low_ram; adb shell getprop dalvik.vm.heapgrowthlimit; adb shell dumpsys webviewupdate 2>/dev/null | grep -i current; adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName; } > $O/cihaz.txt 2>&1
+if [ -n "$PENCERE" ]; then adb shell wm size ${PENCERE%x*}; adb shell wm density ${PENCERE##*x}; sleep 6; fi
+{ adb shell wm size | tr '\n' ' '; adb shell wm density | tr '\n' ' '; echo "Android $(adb shell getprop ro.build.version.release | tr -d '\r') api $API ram $RAM gpu $GPU"; adb shell cat /proc/meminfo | head -3; adb shell getprop ro.config.low_ram; adb shell getprop dalvik.vm.heapgrowthlimit; adb shell dumpsys webviewupdate 2>/dev/null | grep -i current; adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName; } > $O/cihaz.txt 2>&1
 adb logcat -v time > $O/logcat.txt 2>/dev/null &
-( while sleep 4; do pgrep -f qemu-system >/dev/null || { echo "$(date +%T) oykunucu yok"; free -m | sed -n 2p; break; }; echo "$(date +%T) host $(ps -o rss= -p $(pgrep -f qemu-system | head -1)) KB bos $(free -m | awk 'NR==2{print $7}') MB; $(timeout 8 adb shell 'dumpsys meminfo com.virtus.tombala' 2>/dev/null | grep -E '^ +TOTAL|TOTAL PSS' | head -1 | tr -s ' ' | cut -c1-60); $(timeout 5 adb shell cat /proc/meminfo 2>/dev/null | grep -E 'MemAvailable|MemFree' | tail -1 | tr -d '\r')"; done ) > $O/bellek.txt 2>&1 &
+( while sleep 4; do pgrep -f qemu-system >/dev/null || { echo "$(date +%T) oykunucu yok"; free -m | sed -n 2p; break; }; echo "$(date +%T) host $(ps -o rss= -p $(pgrep -f qemu-system | head -1)) KB bos $(free -m | awk 'NR==2{print $7}') MB; $(timeout 8 adb shell 'dumpsys meminfo com.virtus.tombala' 2>/dev/null | grep -E '^ +TOTAL|TOTAL PSS' | head -1 | tr -s ' ' | cut -c1-60); $(timeout 5 adb shell cat /proc/meminfo 2>/dev/null | grep -E 'MemAvailable|MemFree' | tail -1 | tr -d '\r'); sayfa $(timeout 8 adb shell 'dumpsys meminfo com.google.android.webview:sandboxed_process0' 2>/dev/null | grep -E '^ +TOTAL|TOTAL PSS' | head -1 | tr -s ' ' | cut -c1-20)"; done ) > $O/bellek.txt 2>&1 &
 "$@"; R=$?
 sleep 2; if ! pgrep -f qemu-system >/dev/null; then echo "SONUC oykunucu kapandi"; else echo "SONUC oykunucu acik"; fi | tee -a $O/emu.txt
 timeout 20 adb shell dumpsys gfxinfo com.virtus.tombala 2>/dev/null | grep -E 'Total frames|Janky frames:|percentile' | head -6 > $O/kare.txt

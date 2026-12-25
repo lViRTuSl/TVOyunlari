@@ -9,11 +9,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: a23, api: 23, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/tombala.sh" }
-          - { ad: a25, api: 25, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/tombala.sh" }
-          - { ad: a30, api: 30, t: android-tv, abi: x86, ram: 1536, oyun: "bash tools/emu/tombala.sh" }
+          - { ad: u30, api: 30, t: android-tv, abi: x86, ram: 1536, onceki: v1.10.0, ekran: 3840x2160x640, pencere: 1920x1080x320, oyun: "bash tools/emu/iki.sh" }
+          - { ad: n30, api: 30, t: android-tv, abi: x86, ram: 1536, ekran: 3840x2160x640, oyun: "bash tools/emu/iki.sh" }
+          - { ad: a25, api: 25, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/iki.sh" }
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +25,8 @@ jobs:
           if [ -n '${{ matrix.onceki }}' ]; then gh release download ${{ matrix.onceki }} -p '*.apk' -O /tmp/apk/onceki.apk; fi
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; ln -s /tmp/pw/node_modules $GITHUB_WORKSPACE/node_modules
         env: { GH_TOKEN: "${{ github.token }}" }
-      - run: bash tools/emu/emu.sh ${{ matrix.api }} ${{ matrix.t }} ${{ matrix.abi }} ${{ matrix.ram }} ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.pro || 'tv_1080p' }} -- ${{ matrix.oyun }} /tmp/apk/app-release.apk
+      - env: { EKRAN: "${{ matrix.ekran }}", PENCERE: "${{ matrix.pencere }}", CARPAN: "${{ matrix.ekran && '1.6' || '1' }}", SURE: "${{ matrix.ekran && '560' || '330' }}", SURE2: "${{ matrix.ekran && '800' || '560' }}" }
+        run: bash tools/emu/emu.sh ${{ matrix.api }} ${{ matrix.t }} ${{ matrix.abi }} ${{ matrix.ram }} ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.pro || 'tv_1080p' }} -- ${{ matrix.oyun }} /tmp/apk/app-release.apk
       - if: always()
         run: |
           cd /tmp/o && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"

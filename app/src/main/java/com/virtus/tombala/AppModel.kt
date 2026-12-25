@@ -296,7 +296,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             party = null
             delay(250)
         }
-        if (next.finished) { running = false; results = true; congratulate(next) }
+        if (next.finished) { android.util.Log.i("Tombala", "Oyun bitti, ${next.drawnCount} çekiliş"); running = false; results = true; congratulate(next) }
         stepping = false
         if (!next.finished) watchIdle()
         return spent

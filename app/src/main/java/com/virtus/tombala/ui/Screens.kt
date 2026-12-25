@@ -196,6 +196,7 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
         SettingRow("Seslendirme", if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
         SettingRow("Şakacı mod", if (m.settings.jokes) "Açık" else "Kapalı") { m.change(m.settings.copy(jokes = !m.settings.jokes)) }
         SettingRow("Güncelleme", m.updater.note) { m.updater.check(byHand = true) }
+        Label("Görüntü ${com.virtus.tombala.Quality.drawn}", 30f, LocalTheme.current.textDim, Modifier.padding(top = 10.dp), bold = false)
         // Yeni sürüm bulununca soru ana ekranda çıkar
         val found = m.updater.state != null; LaunchedEffect(found) { if (found) onClose() }
         Spacer(Modifier.height(14.dp))

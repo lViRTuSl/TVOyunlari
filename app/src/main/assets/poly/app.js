@@ -330,13 +330,12 @@ function tile(g, st, o, s, i) {
 /** Televizyon sade başlar; akıcıysa süslemeler açılır, yavaşlarsa geri kapanır. Ayarlar'da "Tam" seçilirse karışılmaz. */
 let measured = false
 const lite = on => document.documentElement.classList.toggle('lite', on || !prefs.fancy)
-/** Eski tarayıcı ya da az bellekli cihaz: süslemeler baştan kapalı. */
-const weak = !!window.eski || !!(N && N.weak && N.weak()); if (weak) lite(true)
+/** Uygulama daha önce bellek yüzünden kapandıysa süslemeler baştan kapalı. Yavaşlık tek başına kaliteyi düşürmez; yalnız oynanamayacak kadar yavaşsa kapanır. */
+const weak = !!(N && N.weak && N.weak()); if (weak) lite(true)
 const frames = ms => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < ms) requestAnimationFrame(f); else r(n * 1000 / (performance.now() - t)) }; requestAnimationFrame(f) })
 async function measure() {
   if (measured || prefs.full || !prefs.fancy) return; measured = true; if (weak) return lite(true)
-  if (TV) { lite(true); await sleep(5000); if (await frames(1500) < 25) return; lite(false) }
-  await sleep(3000); if (!document.hidden && await frames(2000) < 14) lite(true)
+  await sleep(6000); if (!document.hidden && await frames(3000) < 4) lite(true)
 }
 function drawBoard() {
   const g = geo(); if (!g) return; G = g; measure(); const el = $('board'); const k = [g.W, g.H].join()
@@ -511,7 +510,7 @@ const focusables = () => Array.from(layer().querySelectorAll('button.f:not([disa
 function focusFirst(force) { setTimeout(() => { const l = focusables(); if (l.length && (force || !l.includes(document.activeElement))) ((scr == 'home' && !sheet && l.find(e => e.dataset.a == 'open')) || l.find(e => e.classList.contains('p')) || l.find(e => e.dataset.a != 'shut') || l[0]).focus() }, 30) }
 document.addEventListener('keydown', e => {
   const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
-  if (!D) { if (e.key == 'Enter' && e.target.tagName == 'INPUT') { e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }
+  if (!D) { if (e.key == 'Enter' && e.target.tagName == 'INPUT') { const i = e.target; if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength)) return e.preventDefault(); e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }
   if (e.target.tagName == 'INPUT' && D[0]) return
   const l = focusables(), f = document.activeElement; if (!l.length) return; e.preventDefault(); if (!l.includes(f)) return focusFirst(true)
   const r = f.getBoundingClientRect(); let best = null, bs = 1e9
@@ -519,6 +518,8 @@ document.addEventListener('keydown', e => {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }) }
 })
 window.appBack = () => { if (sheet) { closeSheet(); return true } if (scr == 'setup' || (scr == 'pin' && pickHome)) { pickHome = null; scr = 'home'; draw(); return true } if (scr == 'home') return false; ask('Oyun listesine dönülsün mü?', 'Oturum açık kalır, istediğin zaman geri gelebilirsin.', 'Listeye dön', () => leave()); return true }
+/** Uygulamanın yazı penceresinden gelen metin. */
+window.typed = (k, t) => { const i = document.querySelector(`input[data-k="${k}"]`); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() } }
 /** Uygulamadaki tarayıcı QR'ı okudu. */
 window.scanned = t => { const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
 

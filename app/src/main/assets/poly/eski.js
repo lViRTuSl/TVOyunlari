@@ -1521,7 +1521,7 @@ function tile(g, st, o, s, i) {
 }
 var measured = false;
 var lite = function (on) { return document.documentElement.classList.toggle('lite', on || !prefs.fancy); };
-var weak = !!window.eski || !!(N && N.weak && N.weak());
+var weak = !!(N && N.weak && N.weak());
 if (weak)
     lite(true);
 var frames = function (ms) { return new Promise(function (r) { var n = 0; var t = performance.now(), f = function () { n++; if (performance.now() - t < ms)
@@ -1539,27 +1539,16 @@ function measure() {
                     measured = true;
                     if (weak)
                         return [2, lite(true)];
-                    if (!TV) return [3, 3];
-                    lite(true);
-                    return [4, sleep(5000)];
+                    return [4, sleep(6000)];
                 case 1:
                     _b.sent();
-                    return [4, frames(1500)];
-                case 2:
-                    if ((_b.sent()) < 25)
-                        return [2];
-                    lite(false);
-                    _b.label = 3;
-                case 3: return [4, sleep(3000)];
-                case 4:
-                    _b.sent();
                     _a = !document.hidden;
-                    if (!_a) return [3, 6];
-                    return [4, frames(2000)];
-                case 5:
-                    _a = (_b.sent()) < 14;
-                    _b.label = 6;
-                case 6:
+                    if (!_a) return [3, 3];
+                    return [4, frames(3000)];
+                case 2:
+                    _a = (_b.sent()) < 4;
+                    _b.label = 3;
+                case 3:
                     if (_a)
                         lite(true);
                     return [2];
@@ -1983,6 +1972,9 @@ document.addEventListener('keydown', function (e) {
     var D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!D) {
         if (e.key == 'Enter' && e.target.tagName == 'INPUT') {
+            var i = e.target;
+            if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength))
+                return e.preventDefault();
             e.target.blur();
             focusFirst(true);
         }
@@ -2039,6 +2031,11 @@ window.appBack = function () { if (sheet) {
     return true;
 } if (scr == 'home')
     return false; ask('Oyun listesine dönülsün mü?', 'Oturum açık kalır, istediğin zaman geri gelebilirsin.', 'Listeye dön', function () { return leave(); }); return true; };
+window.typed = function (k, t) { var i = document.querySelector("input[data-k=\"".concat(k, "\"]")); if (i) {
+    i.value = t;
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.focus();
+} };
 window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m)
     return toast('Bu bir MultiPoly kodu değil', 'err'); var q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : "http://".concat(m[1], "/?d=").concat(dev); };
 var SPEC = [];
