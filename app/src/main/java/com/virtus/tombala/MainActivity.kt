@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
     private fun open() {
         sharp?.close(); sharp = null
         val s = if (isTv(this)) Quality.target(this) else null
-        if (s == null) return setContent { Root(model) }
+        if (s == null || android.os.Build.VERSION.SDK_INT < 26) return setContent { Root(model) }
         sharp = Sharp(this, s, { c -> ComposeView(c).apply { id = R.id.icerik; setContent { CompositionLocalProvider(LocalContext provides this@MainActivity) { Root(model) } } } }) { Quality.lower(this, it); open() }
         setContentView(sharp)
     }

@@ -78,7 +78,7 @@ class PolyActivity : ComponentActivity() {
     private fun show(url: String) {
         sharp?.close(); sharp = null
         val s = if (tv) Quality.target(this) else null
-        if (s == null) return setContentView(page(this, url))
+        if (s == null || Build.VERSION.SDK_INT < 26) return setContentView(page(this, url))
         sharp = Sharp(this, s, { c -> page(c, url) }) { why -> Quality.lower(this, why); web?.destroy(); web = null; show(url) }
         setContentView(sharp)
     }

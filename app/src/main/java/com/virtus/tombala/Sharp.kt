@@ -20,6 +20,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
 import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
@@ -29,6 +30,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * Televizyonlar uygulama pencerelerini çoğunlukla 1080p verir, yalnız [SurfaceView] ekranın gerçek çözünürlüğünde çizilebilir.
  * İçerik bu yüzden 4K bir sanal ekranda çizilir ve o ekranın görüntüsü doğrudan yüzeye gider. Kumanda ve fare içeriğe aktarılır.
  */
+@RequiresApi(26)
 class Sharp(private val host: ComponentActivity, private val size: Point, private val content: (Context) -> View, private val failed: (String) -> Unit) : SurfaceView(host), SurfaceHolder.Callback {
     private var screen: VirtualDisplay? = null
     private var page: Page? = null
