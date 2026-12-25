@@ -23,4 +23,6 @@ css = css.replace(/([^{};]+)\{([^{}]*)\}/g, (all, sel, body) => {
   }
   return sel + '{' + body.replace(/(^|[;\s])gap:\s*[^;]+;?/, '$1') + '}'
 })
+// Chrome 43 öncesi canlandırmayı yalnız -webkit- önekiyle tanır
+css = css.replace(/([^-\w])((?:animation(?:-[a-z]+)?):[^;}]+)/g, '$1-webkit-$2; $2').replace(/@keyframes ([a-z]+) \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g, '@-webkit-keyframes $1 {$2 } @keyframes $1 {$2 }')
 fs.writeFileSync(new URL('eski.css', D), '/* Üretilmiş dosya, elle değiştirme: tools/poly/eski.mjs */\n' + css + '\n/* Kutu boşlukları */\n' + mar.join('\n') + '\n' + fs.readFileSync(new URL('eski-ek.css', import.meta.url), 'utf8'))

@@ -13,3 +13,6 @@
 button { -webkit-align-items: stretch; align-items: stretch } .btn, .tabs button, .chip, .sess, .iconb, .pcs button { align-items: center }
 /* Çok eski tarayıcı, esneyen kutunun içinde yüzde yüksekliği ve yüzde dolguyu hesaplayamaz */
 .pg { height: auto } .cols i { padding-top: 0; width: 1.9em; height: 1.9em }
+#ban { transform: translate(-50%, -50%) }
+/* Çok eski tarayıcı, sığmayan listeyi kaydırmak yerine ezer */
+.sh > *, .page > *, .col > *, .card > *, .pl > *, .deed > * { flex-shrink: 0 }
