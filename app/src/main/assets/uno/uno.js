@@ -52,7 +52,7 @@ function lobby() {
   for (i = 0; i < s.modes.length; i++) t += '<div class="mo"><button class="f' + (i == V.rules.mode ? ' on' : '') + '" data-a="mode" data-v="' + i + '" data-k="m' + i + '"><span class="fb">' + Kart.icon(MICON[i][0], MICON[i][2], MICON[i][1] < 0 ? '#fff' : Kart.pal(MICON[i][1]).c) + '<span class="grow"><b>' + s.modes[i].t + '</b><small>' + s.modes[i].x + '</small></span></span></button></div>'
   for (i = 0; i < s.sw.length; i++) { var k = s.sw[i].k, must = m.must.indexOf(k) >= 0; if (m.off.indexOf(k) >= 0) continue; w += '<div class="sw"><button class="f' + (V.rules[k] ? ' on' : '') + '"' + (must ? ' disabled' : '') + ' data-a="sw" data-v="' + k + '" data-k="s' + k + '"><i></i><span class="grow"><b>' + s.sw[i].t + '</b><small>' + s.sw[i].x + '</small></span></button></div>' }
   for (i = 0; i < s.limits.length; i++) l += '<button class="f' + (V.rules.limit == s.limits[i] ? ' on' : '') + '" data-a="limit" data-v="' + s.limits[i] + '" data-k="l' + i + '">' + (s.limits[i] ? s.limits[i] + ' sn' : 'Sınırsız') + '</button>'
-  put('ll', '<div class="row">' + LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') : '') + '</div><div class="mos">' + t + '</div><div class="sws">' + w + '</div><div class="row lim">' + btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : '') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : '') + '<div class="grow"></div><h3>Hamle süresi</h3><div class="seg">' + l + '</div></div>')
+  put('ll', '<div class="row">' + LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : '') + '</div><div class="mos">' + t + '</div><div class="sws">' + w + '</div><div class="row lim">' + btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : '') + '<div class="grow"></div><h3>Hamle süresi</h3><div class="seg">' + l + '</div></div>')
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
   put('lr', (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>')
   if (sheet == 'shelf') shelf()
@@ -112,6 +112,8 @@ function drawSeats(g) {
 var queue = [], busy = false, timer = 0
 function pump() {
   if (busy) return; var q = queue.shift(); if (!q) return; busy = true; S = queue.length > 3 ? .3 : queue.length > 1 ? .6 : 1
+  // Yavaş televizyon oyunun gerisinde kalırsa ara olaylar canlandırılmadan geçilir
+  if (queue.length > 5) q.ev = []
   var i = 0; (function step() { if (i < q.ev.length) { var ms = 0; try { ms = stage(q.ev[i++], q.m) } catch (e) { setTimeout(function () { throw e }) } timer = setTimeout(step, ms * S) } else { busy = false; if (q.end) { timer = setTimeout(function () { apply(q.m, true) }, 900) } else { apply(q.m, false); pump() } } })()
 }
 function el(cls, html, css, ms, box) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.style.cssText = css || ''; $(box || 'fly').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d) }, ms); return d }
