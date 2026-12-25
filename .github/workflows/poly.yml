@@ -3,7 +3,7 @@ name: poly
 on:
   push:
     branches: [multipoly]
-    paths: ['app/src/main/java/com/virtus/tombala/poly/**', 'app/src/main/assets/poly/**', 'tools/poly/**', '.github/workflows/poly.yml', 'app/build.gradle.kts', 'app/src/main/AndroidManifest.xml', 'app/src/main/java/com/virtus/tombala/ui/**', 'app/src/test/**']
+    paths: ['app/src/main/java/**', 'app/src/main/assets/poly/**', 'tools/poly/**', '.github/workflows/poly.yml', 'app/build.gradle.kts', 'app/src/main/AndroidManifest.xml', 'app/src/main/java/com/virtus/tombala/ui/**', 'app/src/test/**']
 permissions: { contents: write }
 concurrency: { group: poly, cancel-in-progress: true }
 jobs:
