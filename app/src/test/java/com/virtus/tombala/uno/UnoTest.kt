@@ -27,7 +27,7 @@ class UnoTest {
     }
 
     @Test fun binlerceOyunSonunaKadarGider() {
-        val counts = mapOf(Mode.KLASIK to 108, Mode.ACIMASIZ to 168)
+        val counts = mapOf(Mode.KLASIK to 108, Mode.ACIMASIZ to 168, Mode.GUC to 104)
         for (mode in Mode.entries) { assertEquals(mode.name, counts[mode] ?: 112, deck(mode).size); var most = 0; var stuck = 0
             for (s in 0 until 260) {
                 val r = Random(s * 31 + mode.ordinal); var rules = Rules(mapOf("mode" to mode.ordinal)); for (w in Rules.SWITCHES) rules = rules.with(mapOf(w.key to r.nextBoolean()))
