@@ -1,0 +1,67 @@
+-- artırmada herkes çekilir, sıra bırakanda kalır
+TAMAM bırakan kişi sırayı bitirebiliyor
+TAMAM sıra sonrakine geçti
+-- bırakan kişi artırmada kazanır
+TAMAM sıra yine onda
+TAMAM tapu en yüksek teklifi verende
+-- çift zardan sonra artırma
+TAMAM çift atan yeniden atabiliyor
+-- artırmada kimse basmaz, biri de kopar
+TAMAM süre dolunca oyun sürdü
+-- kira
+TAMAM kira ödendi, sıra bitirilebiliyor
+TAMAM kira doğru
+-- borç, ipotekle ödeme
+TAMAM para bul düğmesi çıktı
+TAMAM borç kapandı, oyun sürüyor
+-- oyuncuya iflas
+TAMAM sıra alacaklıya geçti
+TAMAM tapular alacaklıda, ipotekli olan ipotekli kaldı
+TAMAM ipotek faizi alındı
+-- bankaya iflas, tapular artırmada
+TAMAM artırmalar bitti, sıra geçti
+-- zindan: para ile
+TAMAM çıktı ve yürüdü
+TAMAM parayla çıkıp çift atan yeniden atıyor
+-- zindan: kart ile
+TAMAM kartla çıktı
+-- zindan: çift ile
+TAMAM çiftle çıktı, yeniden atmıyor
+-- zindan: üçüncü deneme
+TAMAM 50 TL ödeyip yürüdü
+TAMAM para ve yer doğru
+-- zindan: atamadı
+TAMAM sıra geçti
+-- üçüncü çift
+TAMAM üçüncü çiftte zindan, sıra bitiyor
+TAMAM zindanda
+-- kart: başka yere git, sahipsiz
+TAMAM kartla gidilen yer satın alınabiliyor
+TAMAM sıra bitiyor
+-- kart: en yakın idare, sahipli
+TAMAM yeni zarın 10 katı ödendi
+TAMAM ödenen 60
+-- kart: üç geri
+TAMAM geri gitti, vergi ödendi
+-- kart: zindana git
+TAMAM zindana gitti, sıra bitiyor
+-- kart: herkes öder, biri borçlu
+TAMAM borçluda para bul var
+TAMAM sıra sahibine döndü
+-- kendi sırasında teklif kabulü, ipotekli tapu
+TAMAM tapu geçti, yüzde 10 faiz ödendi
+TAMAM sıra sahibinde düğme duruyor
+-- teklif açıkken sıra geçer
+TAMAM sıra geçti
+TAMAM teklif sonradan kabul edildi
+TAMAM kabul eden sırasını sürdürüyor
+-- ev dikince sıra sürer
+TAMAM iki ev dikildi
+TAMAM sıra düğmesi duruyor
+-- bankada son ev
+TAMAM artırma bitti, sıra sürüyor
+TAMAM son ev en yüksek teklifi verene dikildi
+-- bağlantısı kopan sıradaki oyuncu
+TAMAM oyun onun yerine zorunlu hamleyi yapıp sürdü
+TAMAM rastgele oyunda 1702 hamle, 1662 basış, en uzun bekleme 0.1 sn
+TAMAM sayfada hata yok 
