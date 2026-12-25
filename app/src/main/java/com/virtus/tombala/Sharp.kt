@@ -75,7 +75,9 @@ class Sharp(private val host: ComponentActivity, private val size: Point, privat
         return d.dispatchKeyEvent(e)
     }
 
-    private fun scaled(e: MotionEvent) = MotionEvent.obtain(e).apply { transform(Matrix().apply { setScale(size.x.toFloat() / maxOf(1, width), size.y.toFloat() / maxOf(1, height)) }) }
+    private val kx get() = size.x.toFloat() / maxOf(1, width)
+    private val ky get() = size.y.toFloat() / maxOf(1, height)
+    private fun scaled(e: MotionEvent): MotionEvent = MotionEvent.obtain(e).apply { transform(Matrix().apply { setScale(kx, ky) }) }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { val m = scaled(e); return (decor?.dispatchTouchEvent(m) ?: false).also { m.recycle() } }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { val m = scaled(e); return (decor?.dispatchGenericMotionEvent(m) ?: false).also { m.recycle() } }
 
