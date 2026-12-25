@@ -57,7 +57,7 @@ function size() {
   c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); if (!board && !wide) c.className = c.className.replace('nar', 'dik')
   c.style.fontSize = document.body.style.fontSize = (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23)))) + 'px'
 }
-window.addEventListener('resize', function () { size(); draw() })
+window.addEventListener('resize', function () { size(); if (window.draw) draw() })
 function confetti() { if (N && N.weak && N.weak()) return; var h = ''; for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + hue(i) + ';-webkit-animation-delay:' + -Math.random() * 4 + 's;animation-delay:' + -Math.random() * 4 + 's"></i>'; $('fx').innerHTML = h; setTimeout(function () { if (V && V.step == 'OVER') $('fx').innerHTML = '' }, 14000) }
 function me() { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].id == V.me) return V.players[i]; return null }
 

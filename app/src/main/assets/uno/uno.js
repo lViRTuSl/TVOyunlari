@@ -236,10 +236,10 @@ function canAny() { for (var i = 0, h = hand(); i < h.length; i++) if (h[i].can 
 /** El: elde tutulan yelpaze. Az kart tek sıra, çok kart iki kat durur; köşe sayıları hep görünür. Parmağın altındaki kart büyüyüp öne gelir, komşuları açılır. */
 var HG = { w: 0, h: 0, cw: 0, ch: 0, rows: [], pos: {} }
 function render() {
-  var box = $('hand'), W0 = box.offsetWidth, sh = window.innerHeight, wide = W0 > sh * 1.120, c = Math.min(W0 * .285, sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
+  var box = $('hand'), W0 = box.offsetWidth, sh = window.innerHeight, wide = W0 > sh * 1.120, c = Math.min(W0 * .3, sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
   if (sorted) l.sort(function (a, b) { return key(a) - key(b) || a.id - b.id }); order = l.map(function (x) { return x.id })
-  var step1 = (W0 - 16 - c) / Math.max(1, l.length - 1), two = step1 < c * .315, half = two ? Math.ceil(l.length / 2) : l.length, rows = two ? [l.slice(0, half), l.slice(half)] : [l], lift = ch * .5
-  HG = { w: W0, cw: c, ch: ch, rows: rows, two: two, lift: lift }; var H = ch * (two ? 1.500 : 1) + ch * .3; $('hw').style.height = H + 'px'; HG.H = H
+  var step1 = (W0 - 40 - c) / Math.max(1, l.length - 1), two = step1 < c * .315, half = two ? Math.ceil(l.length / 2) : l.length, rows = two ? [l.slice(0, half), l.slice(half)] : [l], lift = ch * .5
+  HG = { w: W0, cw: c, ch: ch, rows: rows, two: two, lift: lift }; var H = ch * (two ? 1.500 : 1) + ch * .34 + 10; $('hw').style.height = H + 'px'; HG.H = H
   for (k in els) seen[k] = 1
   for (i = 0; i < l.length; i++) {
     var x = l[i], d = els[x.id], t = JSON.stringify([x.f, x.b, Kart.isDark()]); delete seen[x.id]
@@ -254,13 +254,13 @@ function render() {
 function place() {
   var r, i, G = HG
   for (r = 0; r < G.rows.length; r++) {
-    var l = G.rows[r], m = l.length, f = -9, room = G.w - 16 - G.cw, step = Math.min(room / Math.max(1, m - 1), G.cw * .86), tot = step * (m - 1), xs = [0], sum1 = 0, a
+    var l = G.rows[r], m = l.length, f = -9, fan = Math.min(11, m * 1.800), room = G.w - 14 - G.cw - G.ch * Math.sin(fan / 115) * 2, step = Math.min(room / Math.max(1, m - 1), G.cw * .86), tot = step * (m - 1), xs = [0], sum1 = 0, a
     for (i = 0; i < m; i++) if (l[i].id == focus) f = i
     a = f < 0 ? 0 : Math.max(0, G.cw * .62 / step - 1); for (i = 0; i < m - 1; i++) { sum1 += 1 + a * Math.exp(-Math.pow((i + .5 - f) / 1.300, 2)); xs.push(sum1) }
-    var k = sum1 ? Math.min(room, Math.max(tot, Math.min(room, sum1 * step))) / sum1 : 0, x0 = (G.w - G.cw - sum1 * k) / 2; l.x = []
+    var k = sum1 ? Math.min(room, Math.max(tot, Math.min(room, sum1 * step))) / sum1 : 0, x0 = (G.w - G.cw - sum1 * k) / 2; l.x = []; l.a = []
     for (i = 0; i < m; i++) {
-      var d = els[l[i].id], t = m > 1 ? i / (m - 1) - .5 : 0, on = i == f, x = x0 + xs[i] * k, y = G.H - G.ch - 6 - (G.two && r == 0 ? G.lift : 0) + t * t * G.ch * .22 - (on ? G.ch * .24 : (l[i].can || l[i].flex || l[i].jump ? G.ch * .05 : 0)); l.x.push(x); if (!d) continue
-      d.style.zIndex = on ? 200 : r * 60 + i; d.classList[on ? 'add' : 'remove']('fo'); tf(d, x, y, on ? 0 : t * Math.min(16, m * 2.200), on ? 1.260 : 1)
+      var d = els[l[i].id], t = m > 1 ? i / (m - 1) - .5 : 0, on = i == f, x = x0 + xs[i] * k, y = G.H - G.ch * 1.055 - 10 - (G.two && r == 0 ? G.lift : 0) + t * t * G.ch * .22 - (on ? G.ch * .24 : (l[i].can || l[i].flex || l[i].jump ? G.ch * .05 : 0)); l.x.push(x); l.a.push(on ? 0 : t * fan); if (!d) continue
+      d.style.zIndex = on ? 200 : r * 60 + i; d.classList[on ? 'add' : 'remove']('fo'); tf(d, x, y, l.a[i], on ? 1.260 : 1)
     }
   }
 }
@@ -268,10 +268,10 @@ function place() {
 function hit(x, y) {
   var G = HG, r, i, row = G.two && y < G.H - G.ch * .98 ? 0 : G.rows.length - 1, l, d
   if (focus >= 0 && (d = els[focus])) for (r = 0; r < G.rows.length; r++) { i = G.rows[r].map(function (c) { return c.id }).indexOf(focus); if (i >= 0 && x > G.rows[r].x[i] && x < G.rows[r].x[i] + G.cw && y < G.H - (G.two && !r ? G.lift : 0) - G.ch * .12) return focus }
-  l = G.rows[row]; if (!l || !l.length) return -1; for (i = l.length - 1; i > 0; i--) if (l.x[i] <= x) break; return l[i].id
+  l = G.rows[row]; if (!l || !l.length) return -1; var up = G.H - 10 - (G.two && !row ? G.lift : 0) - y; for (i = l.length - 1; i > 0; i--) if (l.x[i] + up * Math.sin(l.a[i] / 57.300) <= x) break; return l[i].id
 }
 /** Sürüklerken kartlar kaymasın diye konum, büyütülmemiş dizilişten bulunur. */
-function under(x, y) { var G = HG, row = G.two && y < G.H - G.ch * .98 ? 0 : G.rows.length - 1, l = G.rows[row], m = l.length, room = G.w - 16 - G.cw, s = Math.min(room / Math.max(1, m - 1), G.cw * .86), x0 = (G.w - G.cw - s * (m - 1)) / 2; return m ? l[Math.max(0, Math.min(m - 1, Math.floor((x - x0) / s)))].id : -1 }
+function under(x, y) { var G = HG, row = G.two && y < G.H - G.ch * .98 ? 0 : G.rows.length - 1, l = G.rows[row], m = l.length, room = G.w - 14 - G.cw - G.ch * Math.sin(Math.min(11, m * 1.800) / 115) * 2, s = Math.min(room / Math.max(1, m - 1), G.cw * .86), x0 = (G.w - G.cw - s * (m - 1)) / 2; return m ? l[Math.max(0, Math.min(m - 1, Math.floor((x - x0) / s)))].id : -1 }
 function bindHand() {
   var h = $('hw'), sx, sy, moved, on = false
   function xy(e) { var t = e.touches && e.touches[0] || e.changedTouches && e.changedTouches[0] || e, r = $('hand').getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top] }
