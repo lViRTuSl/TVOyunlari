@@ -1,0 +1,22 @@
+12-25 00:37:09.623 I/lowmemorykiller( 1167): ActivityManager connected
+12-25 00:37:10.986 I/AndroidRuntime( 1784): VM exiting with result code 0, cleanup skipped.
+12-25 00:37:24.054 D/AndroidRuntime( 2560): 
+12-25 00:37:24.054 D/AndroidRuntime( 2560): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+12-25 00:37:24.055 D/AndroidRuntime( 2560): CheckJNI is ON
+12-25 00:37:24.083 D/AndroidRuntime( 2560): Calling main entry com.android.commands.pm.Pm
+12-25 00:37:28.438 D/AndroidRuntime( 2560): Shutting down VM
+12-25 00:37:28.714 D/AndroidRuntime( 2624): 
+12-25 00:37:28.714 D/AndroidRuntime( 2624): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+12-25 00:37:28.715 D/AndroidRuntime( 2624): CheckJNI is ON
+12-25 00:37:28.742 D/AndroidRuntime( 2624): Calling main entry com.android.commands.am.Am
+12-25 00:37:28.765 D/AndroidRuntime( 2624): Shutting down VM
+12-25 00:38:47.442 D/AndroidRuntime( 2840): 
+12-25 00:38:47.442 D/AndroidRuntime( 2840): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+12-25 00:38:47.443 D/AndroidRuntime( 2840): CheckJNI is ON
+12-25 00:38:47.497 D/AndroidRuntime( 2840): Calling main entry com.android.commands.input.Input
+12-25 00:38:47.645 D/AndroidRuntime( 2840): Shutting down VM
+12-25 00:38:49.905 D/AndroidRuntime( 2858): 
+12-25 00:38:49.905 D/AndroidRuntime( 2858): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+12-25 00:38:49.906 D/AndroidRuntime( 2858): CheckJNI is ON
+12-25 00:38:49.934 D/AndroidRuntime( 2858): Calling main entry com.android.commands.am.Am
+12-25 00:38:49.939 D/AndroidRuntime( 2858): Shutting down VM

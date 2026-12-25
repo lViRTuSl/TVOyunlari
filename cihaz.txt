@@ -1,0 +1,6 @@
+Android 5.0.2 api 21 ram 1024 gpu swiftshader_indirect
+MemTotal:        1031348 kB
+MemFree:          345872 kB
+Buffers:            7096 kB
+
+

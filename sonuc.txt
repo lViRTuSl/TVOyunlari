@@ -1,0 +1,23 @@
+Success
+TAMAM sayfaya bağlanıldı
+tarayıcı Chrome/37.0.0.0, eski sayfa true
+TAMAM oyun listesi açıldı
+TAMAM oyun kuruldu, katılma sayfası açıldı
+TAMAM cihazdaki oyuncu katıldı
+TAMAM ikinci oyuncu ağdan katıldı
+TAMAM eski sayfada 22 basış, oyun 34. hamlede
+TAMAM Ana ekrandan dönünce oyun sürüyor (34 → 35)
+D/AndroidRuntime( 2624): 
+D/AndroidRuntime( 2624): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+D/AndroidRuntime( 2624): CheckJNI is ON
+D/AndroidRuntime( 2624): Calling main entry com.android.commands.am.Am
+D/AndroidRuntime( 2624): Shutting down VM
+D/AndroidRuntime( 2840): 
+D/AndroidRuntime( 2840): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+D/AndroidRuntime( 2840): CheckJNI is ON
+D/AndroidRuntime( 2840): Calling main entry com.android.commands.input.Input
+D/AndroidRuntime( 2840): Shutting down VM
+D/AndroidRuntime( 2858): 
+D/AndroidRuntime( 2858): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit <<<<<<
+D/AndroidRuntime( 2858): CheckJNI is ON
+D/AndroidRuntime( 2858): Calling main entry com.android.commands.am.Am
