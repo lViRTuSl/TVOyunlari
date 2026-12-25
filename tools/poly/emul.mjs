@@ -8,7 +8,8 @@ const info = async () => { try { return await (await fetch(U + '/info', { signal
 try {
   note(adb('install', '-r', process.argv[3]).toString().trim()); adb('logcat', '-c'); adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await sleep(+process.env.YAVAS || 7000); shot('t1-secim')
   await key('DPAD_RIGHT', 'DPAD_CENTER'); await sleep(8000); shot('t2-multipoly'); adb('forward', 'tcp:8770', 'tcp:8770'); ok(await until(info, 20000), 'televizyondaki sunucu cevap veriyor')
-  await key('DPAD_CENTER'); await sleep(1500); shot('t3-kurulum'); await key('DPAD_CENTER'); const i1 = await until(async () => { const i = await info(); return i && i.rooms.length ? i : null }, 8000); ok(i1, 'kumandayla oturum kuruldu'); await sleep(1500); shot('t4-bekleme')
+  const eski = process.env.ONCEKI ? ((await info()) || { rooms: [] }).rooms.length : 0; if (process.env.ONCEKI) { ok(eski == 1, 'önceki sürümde kurulan oyun güncellemeden sonra listede'); await key('DPAD_UP') }
+  await key('DPAD_CENTER'); await sleep(1500); shot('t3-kurulum'); await key('DPAD_CENTER'); const i1 = await until(async () => { const i = await info(); return i && i.rooms.length > eski ? { rooms: i.rooms.sort((a, b) => b.at - a.at) } : null }, 8000); ok(i1, 'kumandayla oturum kuruldu'); await sleep(1500); shot('t4-bekleme')
   let pin = ''; const cr = await chromium.launch({ channel: 'chrome' }), wk = await webkit.launch().catch(() => cr), id = i1.rooms[0].id
   // Şifre televizyon ekranında yazıyor; QR'dan okunur
   const qr = await until(async () => { shot('t4-bekleme'); try { return execFileSync('zbarimg', ['-q', '--raw', out + '/t4-bekleme.png']).toString().trim() } catch { return null } }, 30000); pin = new URL(qr).searchParams.get('p'); ok(/^\d{4}$/.test(pin), 'QR ekrandan okundu')
