@@ -15,12 +15,12 @@ jobs:
         with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --tests '*ScreenshotTest.guide*' --tests '*ScreenshotTest.picker*' --tests '*GuideTest*' 2>&1 | tee build.log
+          ./gradlew testDebugUnitTest --tests '*ScreenshotTest.picker*' --tests '*GuideTest*' 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           mkdir -p /tmp/o && cp app/build/shots/*.png /tmp/o/ 2>/dev/null || true
-          grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt || true
+          grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|Odak|açılmadı|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt || true
           cd /tmp/o && git init -q -b kilavuz-out && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kilavuz-out

@@ -2,6 +2,10 @@ package com.virtus.tombala
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -27,18 +31,21 @@ import org.robolectric.annotation.GraphicsMode
 class GuideTest {
     @get:Rule val rule = createComposeRule()
     private fun key(k: Key) { rule.onRoot().performKeyInput { pressKey(k) }; rule.mainClock.advanceTimeBy(300) }
-    private fun seen(t: String) = assertTrue("$t görünmüyor", rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty())
+    private fun focus() = rule.onAllNodes(isFocused()).fetchSemanticsNodes().map { n -> "${n.boundsInRoot} ${n.config}" }
+    private fun texts() = rule.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
+    private fun seen(t: String) = assertTrue("$t görünmüyor. Odak: ${focus()}; ekran: ${texts()}", rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty())
 
     @Test fun remote() {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         val m = AppModel(ApplicationProvider.getApplicationContext())
         rule.mainClock.autoAdvance = false
         rule.setContent { Root(m) }; rule.mainClock.advanceTimeBy(500)
+        println("Odak başta: ${focus()}")
         for ((i, g) in Guides.ALL.withIndex()) {
             // Her seferinde kılavuz iki kez açılır: ikincisi odağın düğmede kaldığını gösterir
             if (i == 0) key(Key.DirectionDown) else if (i < 4) key(Key.DirectionRight) else key(Key.DirectionDown)
             repeat(2) {
-                key(Key.DirectionCenter); seen(g.name)
+                val before = focus(); key(Key.DirectionCenter); assertTrue("$i açılmadı, odak: $before", texts().contains("Önceki") || texts().contains("Anladım")); seen(g.name)
                 for (p in g.pages) { seen(p.title); key(Key.DirectionCenter) }
                 seen("Hangi oyunu oynayalım?")
             }
