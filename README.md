@@ -9,6 +9,8 @@ Android TV, büyük ekran ve telefon için dört oyun: Tombala (90 sayılı tomb
 
 Yazı tipi: Fredoka (SIL OFL, `licenses/`). Ezgiler: "Jingle Bells" (1857) ve "Good Morning to All" (1893), kamu malı, kendi düzenlememiz. TVuno sesleri: Kenney (CC0) ve kendi üretimimiz (`licenses/SESLER-TVUNO.txt`).
 
+İmza: her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı eski anahtarı, 13 ve üstü yeni anahtarı görür. Anahtarlar depoda değil, GitHub Actions gizli değeri `IMZA_PAKETI` içindedir. Sürüm yalnız `main` dalındaki `build.yml` ile (`yayinla=true`) çıkar; tek anahtarla imzalı APK yayınlanırsa Android 13+ cihazlar bir daha güncellenemez. Yan dalların deneme APK'ları geçici imzalıdır, yayındaki sürümün üstüne kurulmaz.
+
 ## MultiPoly
 
 İstanbul temalı emlak oyunu. Tahta televizyonda durur, herkes aynı ağdaki telefonundan (tarayıcı ya da uygulama) oynar.

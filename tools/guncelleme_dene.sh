@@ -5,6 +5,7 @@ set -euo pipefail
 P="$1"; shift
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb root >/dev/null; sleep 3; adb wait-for-device
+[ "$(adb shell id -u | tr -d '\r')" = 0 ] || { echo "::error::API $API: root yok, deneme yapılamaz"; exit 1; }
 adb uninstall "$P" >/dev/null 2>&1 || true
 hata() { echo "::error::API $API: $*"; exit 1; }
 ac() { adb logcat -c || true; adb shell monkey -p "$P" -c android.intent.category.LAUNCHER -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1 || true; sleep "${BEKLE:-12}"
@@ -15,7 +16,7 @@ for APK in "$@"; do
   UID2=$(adb shell stat -c %u "/data/data/$P" | tr -d '\r')
   if [ $I = 0 ]; then
     UID1=$UID2; ac "$(basename "$APK")"
-    adb shell "echo veri-duruyor > /data/data/$P/files/deneme.txt; chown $UID1:$UID1 /data/data/$P/files/deneme.txt" 
+    adb shell "mkdir -p /data/data/$P/files; chown $UID1:$UID1 /data/data/$P/files; echo veri-duruyor > /data/data/$P/files/deneme.txt; chown $UID1:$UID1 /data/data/$P/files/deneme.txt" 
     adb shell am force-stop "$P"
     # Uygulamanın kendi yazdığı kalıcı dosyaların listesi
     ILK=$(adb shell "cd /data/data/$P && find shared_prefs databases files -type f 2>/dev/null | sort" | tr -d '\r')
