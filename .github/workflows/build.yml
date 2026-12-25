@@ -46,4 +46,4 @@ jobs:
         run: |
           V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           cp app/build/outputs/apk/release/app-release.apk TVOyunlari-$V.apk
-          gh release create v$V TVOyunlari-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly ve Çok Bilmiş"
+          gh release create v$V TVOyunlari-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş ve TVuno"

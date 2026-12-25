@@ -1,6 +1,6 @@
 # TV Oyunları
 
-Android TV, büyük ekran ve telefon için üç oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda).
+Android TV, büyük ekran ve telefon için dört oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda).
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.
@@ -24,5 +24,13 @@ Bilgi yarışması, 1-20 oyuncu. Soruyu gösteren cihaz oyunu yürütür, telefo
 - `quiz/Bank`: şifreli soru paketi ve soru seçimi. `quiz/Quiz`: oyunun akışı, puan, kayıt ve yerel sunucu (Android'siz Kotlin). `assets/bilgi/`: tek sayfa, eski tarayıcılar için ES5.
 - `tools/bilgi/paketle.py`: soruları süzer, konu atar ve şifreler. Soruların düz metni depoya konmaz.
 - `bilgi` dalına her gönderimde `bilgi.yml` çalışır; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
+
+## TVuno
+
+Renk ve sayı eşlemeli kart oyunu, 2-10 oyuncu, sekiz tür ve ev kuralları. Kartlar, simgeler ve ad bu projeye özgüdür; başka bir markayla ilgisi yoktur.
+
+- `uno/Deck`: türler, seçenekler ve desteler. `uno/Engine`: kurallar (saf Kotlin, her hamle denetlenir). `uno/Table`: masa, kopma ve geri dönüş, kayıtlı oyunlar. Bir oyuncunun eli yalnız kendi telefonuna gider.
+- `poly/Party`: televizyonun yürüttüğü oyunların ortak sunucusu. `assets/bilgi/ortak.js`: ortak sayfa parçaları. `assets/uno/kart.js`: kart çizimleri, `uno.js`: ekranlar.
+- `tvuno` dalına her gönderimde `tvuno.yml` çalışır; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
 
 Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).

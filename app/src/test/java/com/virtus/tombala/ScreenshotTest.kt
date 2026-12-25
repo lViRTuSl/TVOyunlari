@@ -63,8 +63,8 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), {}, {}, {}) }
-    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), {}, {}, {}) }
+    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), {}, {}, {}, {}) }
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
     @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")
@@ -111,8 +111,8 @@ class ScreenshotTest {
     @Test fun rules4() = rules(4)
     @Test fun rules5() = rules(5)
     @Test fun curtain1() = shot("gecis1") { _, _ -> Backdrop(); Curtain { 420L } }
-    @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
-    @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }
+    @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}); Curtain { 830L } }
+    @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}); Curtain { 1250L } }
     @Test fun autoOptions() = shot("otomatik") { _, _ -> Backdrop(); AutoOptions(0, rememberFocus()) {} }
     private fun gag(name: String, k: Gag, c: Concept, theme: GameTheme, at: Long) {
         val r = roster(6); var g = Game.start(Rules(Mode.TOMBALA), r.players.map { it.card }, Random(5)); repeat(30) { g = g.draw().first }
@@ -133,9 +133,9 @@ class ScreenshotTest {
     @Test fun roster7() = shot("kadro7") { w, h -> RosterView(roster(7), w, h, true, rememberFocus(), {}, {}, {}, {}) }
     @Test fun roster20() = shot("kadro20") { w, h -> RosterView(roster(20), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2]) { } }
-    @Test fun ask0() = shot("soru0") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}) }
-    @Test fun ask4() = shot("soru4") { w, h -> RosterView(roster(4), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(4), false, rememberFocus(), {}, {}, {}) }
-    @Test fun ask8() = shot("soru8") { w, h -> RosterView(roster(8), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(8), true, rememberFocus(), {}, {}, {}) }
+    @Test fun ask0() = shot("soru0") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun ask4() = shot("soru4") { w, h -> RosterView(roster(4), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(4), false, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun ask8() = shot("soru8") { w, h -> RosterView(roster(8), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(8), true, rememberFocus(), {}, {}, {}, {}) }
 
     private fun party(name: String, goal: Goal, winners: List<Int>, c0: Concept = STANDARD) = shot(name, 2600, Themes.byId(c0.themeId)) { w, h ->
         val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA)
