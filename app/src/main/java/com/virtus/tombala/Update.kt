@@ -93,6 +93,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope) {
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+        if (Build.VERSION.SDK_INT < 25 && this is javax.net.ssl.HttpsURLConnection) runCatching { Roots.factory(app) }.onSuccess { sslSocketFactory = it }
         connectTimeout = 10_000; readTimeout = 20_000
         setRequestProperty("User-Agent", "TombalaTV")
         if (responseCode != 200) throw IOException("HTTP $responseCode")

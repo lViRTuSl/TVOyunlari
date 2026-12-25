@@ -85,6 +85,8 @@ jobs:
           grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
           ./gradlew lintRelease > lint.log 2>&1 || true; grep -hE "NewApi" app/build/reports/lint-results-release.txt lint.log 2>/dev/null | sort -u | head -40 > /tmp/o/lint.txt; tail -3 lint.log >> /tmp/o/lint.txt
           cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk /tmp/o/ 2>/dev/null || true
+          # Güncelleme denemesi için aynı kodun 0.9.0 numaralı hâli
+          ./gradlew assembleDebug -Peski >> lint.log 2>&1 && cp app/build/outputs/apk/debug/app-debug.apk /tmp/o/eski.apk
           cd /tmp/o && git init -q -b poly-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" poly-apk
           grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt

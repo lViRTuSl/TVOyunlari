@@ -217,3 +217,5 @@ button { cursor: pointer; touch-action: manipulation }
 .mrow small, .btn small { margin: 0 !important }
 /* Eski tarayıcı düğmenin içindekileri kendiliğinden genişletmez */
 button { -webkit-align-items: stretch; align-items: stretch } .btn, .tabs button, .chip, .sess, .iconb, .pcs button { align-items: center }
+/* Çok eski tarayıcı, esneyen kutunun içinde yüzde yüksekliği ve yüzde dolguyu hesaplayamaz */
+.pg { height: auto } .cols i { padding-top: 0; width: 1.9em; height: 1.9em }

@@ -19,6 +19,7 @@
   def(E, 'append', function () { for (var i = 0; i < arguments.length; i++) this.appendChild(typeof arguments[i] == 'string' ? document.createTextNode(arguments[i]) : arguments[i]) })
   def(NodeList.prototype, 'forEach', A.forEach)
   if (!window.URLSearchParams) window.URLSearchParams = function (q) { var m = {}; String(q || '').replace(/^\?/, '').split('&').forEach(function (p) { var i = p.indexOf('='); if (p) m[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')) }); this.get = function (k) { return k in m ? m[k] : null } }
+  if (!window.Set) window.Set = function (l) { var a = []; (l || []).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x) }); this.has = function (x) { return a.indexOf(x) >= 0 }; this.add = function (x) { if (!this.has(x)) a.push(x); this.size = a.length; return this }; this.forEach = function (f) { a.forEach(f) }; this.size = a.length }
   if (!window.TextEncoder) window.TextEncoder = function () { this.encode = function (s) { return unescape(encodeURIComponent(s)).split('').map(function (c) { return c.charCodeAt(0) }) } }
   if (!window.AbortController) window.AbortController = function () { this.signal = undefined; this.abort = function () { } }
   if (!window.fetch) window.fetch = function (u) { return new Promise(function (ok, no) { var x = new XMLHttpRequest(); x.open('GET', u); x.timeout = 4000; x.onload = function () { ok({ ok: x.status < 400, status: x.status, json: function () { return Promise.resolve(JSON.parse(x.responseText)) }, text: function () { return Promise.resolve(x.responseText) } }) }; x.onerror = x.ontimeout = no; x.send() }) }
@@ -31,7 +32,9 @@
   document.head.appendChild(el)
   function pairs(b) { var r = {}; b.replace(/--([a-z0-9]+):\s*([^;}]+)/g, function (_, k, v) { r[k] = v.trim() }); return r }
   function render() { wait = 0; if (!text) return; var t = Object.assign({}, T.gece, T[root.getAttribute('data-theme')] || {}, dyn)
-    el.textContent = text.replace(/var\(--([a-z0-9]+)(?:,\s*([^()]+))?\)/g, function (a, k, d) { return t[k] != null ? t[k] : d || a }) }
+    el.textContent = text.replace(/var\(--([a-z0-9]+)(?:,\s*([^()]+))?\)/g, function (a, k, d) { return t[k] != null ? t[k] : d || a }); paint(root) }
+  // Çizimlerin içindeki tema renkleri
+  function paint(n) { var t = Object.assign({}, T.gece, T[root.getAttribute('data-theme')] || {}); ['fill', 'stroke', 'stop-color'].forEach(function (k) { var l = n.querySelectorAll('[' + k + '^="var(--"],[data-v-' + k + ']'), i, m; for (i = 0; i < l.length; i++) { m = l[i].getAttribute('data-v-' + k) || l[i].getAttribute(k).slice(6, -1); if (t[m] != null) { l[i].setAttribute('data-v-' + k, m); l[i].setAttribute(k, t[m]) } } }) }
   function later() { if (!wait) wait = setTimeout(render, 0) }
   var x = new XMLHttpRequest(); x.open('GET', 'eski.css', false); x.send()
   text = x.responseText.replace(/\/\*[\s\S]*?\*\//g, ''); T.gece = pairs(/:root\s*\{([^}]*)\}/.exec(text)[1]); ['gunduz', 'erguvan'].forEach(function (n) { T[n] = pairs(new RegExp('\\[data-theme=' + n + '\\]\\s*\\{([^}]*)\\}').exec(text)[1]) })
@@ -46,6 +49,6 @@
     if (m.o) { l = e.querySelector('.ring'); if (l) l.style.boxShadow = 'inset 0 0 0 ' + (1 + parseFloat(dyn.u || 40) * .035) + 'px ' + m.o }
     if (m.c) { l = e.querySelectorAll('[fill="var(--c)"],[stroke="var(--c)"]'); for (i = 0; i < l.length; i++) ['fill', 'stroke'].forEach(function (k) { if (l[i].getAttribute(k) == 'var(--c)') l[i].setAttribute(k, m.c) }) }
     if (m.g) { if (/\bdeed\b/.test(e.className)) { l = e.querySelector('.dp'); if (l) l.style.borderTop = '.55em solid ' + m.g } else { l = /\btapu\b/.test(e.className) ? e.querySelector('.tb') : e; if (l) l.style.background = 'linear-gradient(rgba(255,255,255,.25), rgba(0,0,0,.15)), ' + m.g } } }
-  function fix(n) { if (n.nodeType != 1) return; one(n); var l = n.querySelectorAll('[style*="--"]'); for (var i = 0; i < l.length; i++) one(l[i]) }
+  function fix(n) { if (n.nodeType != 1) return; one(n); var l = n.querySelectorAll('[style*="--"]'); for (var i = 0; i < l.length; i++) one(l[i]); paint(n) }
   new MutationObserver(function (L) { L.forEach(function (m) { if (m.type == 'attributes') { if (m.target == root) later(); else one(m.target) } else for (var i = 0; i < m.addedNodes.length; i++) fix(m.addedNodes[i]) }) }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-theme', 'style'] })
 })();

@@ -102,7 +102,8 @@ async function pump() {
     if (evs.length && V && V.g && prefs.speed && !document.hidden && evs.length <= 16) for (const e of evs) { seen = e.n; try { await play(e, v) } catch (x) { rolling = false } }
     if (v.g) { seen = Math.max(seen, ...v.g.log.map(e => e.n)); resetPos(v) } else seen = 0
     const old = V; V = v; sent = -1; rolling = false
-    draw(); if (old && old.g && v.g) { groups(old, v); alerts(old, v) }
+    // Çizimde beklenmedik bir hata olsa da ekran bir sonraki durumla sürer, oyun donmaz
+    try { draw(); if (old && old.g && v.g) { groups(old, v); alerts(old, v) } } catch (x) { console.error('Çizim hatası: ' + (x && x.stack || x)) }
   }
   pumping = false
 }
