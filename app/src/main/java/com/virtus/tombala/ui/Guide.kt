@@ -1,0 +1,108 @@
+package com.virtus.tombala.ui
+
+import com.virtus.tombala.uno.Mode
+
+/** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı çizilir. */
+class Tip(val icon: Icon, val title: String, val text: String, val card: UnoCard? = null)
+
+/** [steps]: sırayla yapılanlar, numara alır. [art]: solda kart çizimi olan tombala sayfası, [lines] onun yazısıdır. */
+class GuidePage(val title: String, val note: String = "", val tips: List<Tip> = emptyList(), val steps: Boolean = false, val art: Int = -1, val lines: List<String> = emptyList())
+class Guide(val name: String, val pages: List<GuidePage>)
+
+/** Uygulamadaki bütün kılavuz metni burada durur; oyunun kuralı ya da düğme adı değişirse burası da değişmeli. */
+object Guides {
+    val TOMBALA = Guide("Tombala", listOf(
+        GuidePage("Nasıl oynanır?", "2-20 kişi, yalnız kumandayla, telefon gerekmez", steps = true, tips = listOf(
+            Tip(Icon.PEOPLE, "Oyuncuları ekle", "\"Oyunu başlat\"a bas, herkesin adını yaz. Boş bırakırsan \"Oyuncu 1\" olur."),
+            Tip(Icon.BALL, "Sayı çek", "\"Çekiliş yap\" her basışta bir sayı çeker. Basılı tutarsan otomatik çekiliş açılır."),
+            Tip(Icon.EYE, "Kartını izle", "Ekranda adını taşıyan kart senin. Çıkan sayılar kendiliğinden işaretlenir."),
+            Tip(Icon.CUP, "Kazan", "Bir sırasını ilk dolduran çinko, bütün kartını ilk dolduran tombala yapar."),
+        )),
+        GuidePage("Çinko", art = 2, lines = listOf(
+            "Kartta 3 sıra, her sırada 5 sayı vardır.",
+            "Bir sırasını ilk dolduran 1. çinkoyu, iki sırasını ilk dolduran 2. çinkoyu yapar.",
+            "Aynı sayıyla birlikte tamamlayanlar ödülü paylaşır.",
+        )),
+        GuidePage("Tombala", art = 3, lines = listOf(
+            "15 sayısının hepsi ilk çıkan oyuncu tombala yapar ve birinci olur.",
+            "Oyun ikinci ve üçüncü belli olana kadar sürer. İki kişiyle ilk tombalada biter.",
+            "Kazananlar istatistiğe yazılır.",
+        )),
+        GuidePage("Az kaldı!", art = 4, lines = listOf(
+            "2 sayısı kalan kart parlar, 1 sayısı kalan kart alev alır.",
+            "Alev yerine bomba ya da elektriği Temalar ekranından seçebilirsin.",
+            "Arada top yerine havuç ya da tavşan çıkabilir. Şakadır, gerçek top hemen gelir.",
+        )),
+        GuidePage("Bingo", art = 5, lines = listOf(
+            "75 sayı ve 5'e 5 kartla oynanır, ortadaki yıldız bedavadır.",
+            "Yatay, dikey ya da çapraz bir sırayı ilk dolduran bingo yapar.",
+            "Oyuncu ekleme ekranının üstünden seçilir.",
+        )),
+    ))
+
+    val MULTIPOLY = Guide("MultiPoly", listOf(
+        GuidePage("Nasıl oynanır?", "2-8 kişi, tahta televizyonda, hamleler telefonda", steps = true, tips = listOf(
+            Tip(Icon.TV, "Oyunu kur", "Televizyonda \"Yeni oyun kur\"u seç, sonra \"Oyunu kur\"a bas."),
+            Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını yaz, piyonunu seç. Herkes gelince \"Oyunu başlat\"a basılır."),
+            Tip(Icon.DICE, "Zar at, yer al", "Zarı telefonundan at. Sahipsiz yeri satın al, almazsan açık artırmaya çıkar."),
+            Tip(Icon.CUP, "Kira topla, kazan", "Senin yerine gelen kira öder. Parası biten iflas eder, son kalan kazanır."),
+        )),
+        GuidePage("Bilmen gerekenler", tips = listOf(
+            Tip(Icon.HOUSE, "Ev ve otel", "Bir rengin bütün yerleri senin olunca kira iki katına çıkar. Tapuna dokunup ev, sonra otel dik."),
+            Tip(Icon.SWAP, "Teklif ver", "Oyunculara istediğin an tapu ya da para teklif et. Onlar da karşı teklif verebilir."),
+            Tip(Icon.BARS, "Zindan", "Çift zar at, para öde ya da çıkış kartını kullan. Üst üste üç çift atan zindana gider."),
+            Tip(Icon.MONEY, "Para bitince", "Yapılarını sat ya da tapunu ipotek et. Yine yetmezse iflas edersin."),
+            Tip(Icon.START, "Başlangıç", "Başlangıç karesinden her geçişte para alırsın."),
+            Tip(Icon.CLOCK, "Kısa oyun", "Kurarken \"Süreli\"yi seç. Süre dolunca en zengin oyuncu kazanır."),
+        )),
+    ))
+
+    val BILGI = Guide("Çok Bilmiş", listOf(
+        GuidePage("Nasıl oynanır?", "1-20 kişi, sorular televizyonda, cevaplar telefonda", steps = true, tips = listOf(
+            Tip(Icon.TV, "Konuları seç", "Televizyonda konuları ve soru sayısını seç."),
+            Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını yaz. Herkes gelince \"Oyunu başlat\"a basılır."),
+            Tip(Icon.QUESTION, "Cevapla", "20 saniye içinde telefonundan bir şıkka dokun. Verdiğin cevap değişmez."),
+            Tip(Icon.CUP, "Hızlı ol, kazan", "Doğru cevap en çok 1000 puan, geciktikçe azalır. Sonunda en çok puanı olan kazanır."),
+        )),
+    ))
+
+    val TVUNO = Guide("TVuno", listOf(
+        GuidePage("Nasıl oynanır?", "2-10 kişi, masa televizyonda, kartların telefonda", steps = true, tips = listOf(
+            Tip(Icon.QR, "Kur ve katıl", "Televizyonda oyun türünü seç. Telefonunla QR kodu okut, adını yaz."),
+            Tip(Icon.CARDS, "Kart at", "Yerdeki kartla aynı renkten ya da aynı sayıdan bir kart at. Yoksa desteden çek."),
+            Tip(Icon.BELL, "TVUNO! de", "Tek kartın kalırken TVUNO! düğmesine bas. Unutup yakalanan 2 kart çeker."),
+            Tip(Icon.CUP, "Kazan", "Kartını ilk bitiren eli kazanır, ötekilerin elindeki kartlardan puan alır. 500 puana ilk ulaşan birincidir."),
+        )),
+        GuidePage("Özel kartlar", "Telefonda bir karta dokununca ne yaptığı yazar", listOf(
+            Tip(Icon.CARDS, "Pas", "Sıradaki oyuncu bu turu kaçırır.", UnoCard("s", 0)),
+            Tip(Icon.CARDS, "Yön değiştir", "Sıra ters yöne döner.", UnoCard("r", 3)),
+            Tip(Icon.CARDS, "+2", "Sıradaki 2 kart çeker ve sırasını kaybeder.", UnoCard("d", 2, 2)),
+            Tip(Icon.CARDS, "Renk seç", "Her kartın üstüne gider, rengi sen seçersin.", UnoCard("w", -1)),
+            Tip(Icon.CARDS, "Renk seç +4", "Sıradaki 4 çeker. Elinde yerdeki renk varken atarsan itiraz edilebilir.", UnoCard("wd", -1, 4)),
+            Tip(Icon.CARDS, "Paraşüt", "Elindeki o renkten bütün kartlar birlikte iner.", UnoCard("p", 1)),
+            Tip(Icon.CARDS, "Herkesi atla", "Herkes atlanır, sıra yeniden sana gelir.", UnoCard("e", 0)),
+            Tip(Icon.CARDS, "Çevir", "Deste, yer ve bütün eller öteki yüze döner.", UnoCard("f", 3)),
+        )),
+        // Türlerin adı ve açıklaması kurulum ekranıyla aynı yerden gelir
+        GuidePage("Oyun türleri", "Kurulumda birini seç, ilk oyun için Klasik iyi başlangıç", Mode.entries.map { m ->
+            Tip(Icon.CARDS, m.title, m.info + (if (m.min > 2) ", en az ${m.min} kişi" else "") + (if (m.max < 10) ", en çok ${m.max} kişi" else ""), MODE_CARDS[m.ordinal])
+        }),
+    ))
+
+    val APP = Guide("TV Oyunları", listOf(
+        GuidePage("Uygulama kılavuzu", tips = listOf(
+            Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
+            Tip(Icon.WIFI, "Telefonla katıl", "Telefonun televizyonla aynı ev ağında olsun. QR kodu kamerayla okut, uygulama kurman gerekmez."),
+            Tip(Icon.PHONE, "Televizyon yoksa", "Oyunu bir telefonda ya da tablette aç, ortaya koy. Ötekiler ondaki QR kodu okutur."),
+            Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
+            Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
+            Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),
+        )),
+    ))
+
+    /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */
+    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, APP)
+}
+
+/** Kurulum ekranındaki tür simgeleri (uno.js MICON). */
+private val MODE_CARDS get() = listOf(UnoCard("n", 0, 7), UnoCard("x", -1, 10), UnoCard("f", 3), UnoCard("w", -1), UnoCard("hf", -1), UnoCard("m", 2), UnoCard("wf", -1), UnoCard("two", 1))

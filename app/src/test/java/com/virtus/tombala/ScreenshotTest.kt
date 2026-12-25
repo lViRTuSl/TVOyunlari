@@ -63,8 +63,8 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), {}, {}, {}, {}) }
-    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun picker() = shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }
+    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus()) {} }
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")
     @Test fun game20fly() = game(20, 30, 2800, "oyun20_ucus")
     @Test fun game20late() = game(20, 62, 3300, "oyun20_gec")
@@ -104,12 +104,23 @@ class ScreenshotTest {
     @Test fun partyBirthday() = party("kutlama_dogumgunu", Goal.FULL, listOf(6), BIRTHDAY)
     @Test fun homes() = shot("acilis_yilbasi", 1500, Themes.XMAS) { _, _ -> val c = rememberClock(Unit); Backdrop(c, XMAS.home); androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.place(Area(210f, 60f, 1500f, 330f))) { Logo("TOMBALA", c, androidx.compose.ui.Modifier.place(Area(0f, 0f, 1500f, 330f))) } }
     @Test fun homeBirthday() = shot("acilis_dogumgunu", 1500, Themes.BIRTHDAY) { _, _ -> val c = rememberClock(Unit); Backdrop(c, BIRTHDAY.home) }
-    private fun rules(i: Int) = shot("kural$i", 300) { w, h -> RulesView(i, w, h, rememberFocus(), {}, {}) }
-    @Test fun rules0() = rules(0)
-    @Test fun rules2() = rules(2)
-    @Test fun rules3() = rules(3)
-    @Test fun rules4() = rules(4)
-    @Test fun rules5() = rules(5)
+    private fun guide(n: String, g: Guide, i: Int) = shot("kilavuz_$n${i + 1}", 300) { w, h -> GuideView(g, i, w, h, rememberFocus(), {}, {}) }
+    @Test fun guideTombala() = guide("tombala", Guides.TOMBALA, 0)
+    @Test fun guideTombala2() = guide("tombala", Guides.TOMBALA, 1)
+    @Test fun guideTombala5() = guide("tombala", Guides.TOMBALA, 4)
+    @Test fun guidePoly() = guide("multipoly", Guides.MULTIPOLY, 0)
+    @Test fun guidePoly2() = guide("multipoly", Guides.MULTIPOLY, 1)
+    @Test fun guideQuiz() = guide("bilgi", Guides.BILGI, 0)
+    @Test fun guideUno() = guide("tvuno", Guides.TVUNO, 0)
+    @Test fun guideUno2() = guide("tvuno", Guides.TVUNO, 1)
+    @Test fun guideUno3() = guide("tvuno", Guides.TVUNO, 2)
+    @Test fun guideApp() = guide("uygulama", Guides.APP, 0)
+    // Dik telefon, en dar oran (9:16)
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun pickerSmall() = shot("secim_telefon_dar", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone() = guide("telefon_tvuno", Guides.TVUNO, 1)
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone2() = guide("telefon_multipoly", Guides.MULTIPOLY, 1)
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhone3() = guide("telefon_tombala", Guides.TOMBALA, 1)
+    @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun guidePhone4() = guide("telefon_uygulama", Guides.APP, 0)
     @Test fun curtain1() = shot("gecis1") { _, _ -> Backdrop(); Curtain { 420L } }
     @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
     @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }

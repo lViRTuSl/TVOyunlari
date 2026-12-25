@@ -79,7 +79,7 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onExit: () -> U
     var looks by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
     var rules by remember { mutableStateOf(false) }
-    if (rules) { RulesScreen(w, h) { rules = false }; return }
+    if (rules) { GuideScreen(Guides.TOMBALA, w, h) { rules = false }; return }
     if (stats) { StatsScreen(m, w, h) { stats = false }; return }
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
@@ -100,7 +100,7 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onExit: () -> U
         }
         TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit && update == null, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
-        TvButton("Tanıtım ve kurallar", { rules = true }, b, active = !settings && !exit && update == null, height = 96.dp, size = 42f)
+        TvButton("Nasıl oynanır", { rules = true }, b, active = !settings && !exit && update == null, height = 96.dp, size = 42f)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)

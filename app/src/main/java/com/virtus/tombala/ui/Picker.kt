@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -60,29 +61,45 @@ fun Root(m: AppModel) {
     CompositionLocalProvider(LocalTheme provides Themes.NEON) {
         VirtualScreen(portrait = true) { w, h ->
             val update = m.updater.state; var exit by remember { mutableStateOf(false) }
+            var guide by rememberSaveable { mutableIntStateOf(-1) }; var last by remember { mutableIntStateOf(-1) }
+            if (guide >= 0) return@VirtualScreen GuideScreen(Guides.ALL[guide], w, h) { last = guide; guide = -1 }
             BackHandler { exit = !exit }
             val first = rememberFocus(update == null, exit)
-            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { tombala = true }, { activity.startActivity(Intent(activity, PolyActivity::class.java)) }, { activity.startActivity(Intent(activity, QuizActivity::class.java)) }) { activity.startActivity(Intent(activity, UnoActivity::class.java)) }
+            // Kılavuz kapanınca kumanda açıldığı düğmeye döner
+            val back = remember { FocusRequester() }; LaunchedEffect(Unit) { if (last >= 0) runCatching { back.requestFocus() } }
+            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back) { i ->
+                when (i) { 0 -> tombala = true; 1 -> activity.startActivity(Intent(activity, PolyActivity::class.java)); 2 -> activity.startActivity(Intent(activity, QuizActivity::class.java)); else -> activity.startActivity(Intent(activity, UnoActivity::class.java)) }
+            }
             if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
             if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity.finish() }
         }
     }
 }
 
+/** [onGuide]: "Nasıl oynanır" düğmeleri, sıra [Guides.ALL] ile aynı. [last]: en son kapanan kılavuz, düğmesi [back] ile odaklanır. */
 @Composable
-fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onTombala: () -> Unit, onPoly: () -> Unit, onQuiz: () -> Unit, onUno: () -> Unit) {
+fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onGuide: (Int) -> Unit = {}, last: Int = -1, back: FocusRequester? = null, onGame: (Int) -> Unit) {
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
         Label("Hangi oyunu oynayalım?", if (tall) 76f else 84f, t.text, align = TextAlign.Center)
-        Spacer(Modifier.height(if (tall) 60.dp else 56.dp))
-        val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 470f) / 4, 700f) else 640f
-        val a: @Composable () -> Unit = { GameCard(cw, ch, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda", active, focus, clock, onTombala) { tombalaArt(it, clock) } }
-        val b: @Composable () -> Unit = { GameCard(cw, ch, "MultiPoly", "İstanbul'da al, sat, kirala", active, null, clock, onPoly) { polyArt(it, clock) } }
-        val c: @Composable () -> Unit = { GameCard(cw, ch, "Çok Bilmiş", "14 bin soruluk bilgi yarışması", active, null, clock, onQuiz) { quizArt(it, clock) } }
-        val d: @Composable () -> Unit = { GameCard(cw, ch, "TVuno", "Renk ve sayı eşle, kartını bitir", active, null, clock, onUno) { unoArt(it, clock) } }
-        if (tall) { a(); Spacer(Modifier.height(30.dp)); b(); Spacer(Modifier.height(30.dp)); c(); Spacer(Modifier.height(30.dp)); d() } else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b(); c(); d() }
+        Spacer(Modifier.height(36.dp))
+        // Dik ekranda ikişerli iki sıra
+        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 560f
+        val game: @Composable (Int, String, String, DrawScope.(Pens) -> Unit) -> Unit = { i, title, info, art ->
+            Column {
+                GameCard(cw, ch, title, info, active, if (i == 0) focus else null, clock, { onGame(i) }, art)
+                Spacer(Modifier.height(18.dp))
+                TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 80.dp, size = 36f, requester = if (i == last) back else null)
+            }
+        }
+        val a: @Composable () -> Unit = { game(0, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda") { tombalaArt(it, clock) }; game(1, "MultiPoly", "İstanbul'da al, sat, kirala") { polyArt(it, clock) } }
+        val b: @Composable () -> Unit = { game(2, "Çok Bilmiş", "14 bin soruluk bilgi yarışması") { quizArt(it, clock) }; game(3, "TVuno", "Renk ve sayı eşle, kartını bitir") { unoArt(it, clock) } }
+        if (tall) { Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { a() }; Spacer(Modifier.height(30.dp)); Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { b() } }
+        else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b() }
+        Spacer(Modifier.height(28.dp))
+        TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width(520.dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
     }
 }
 
