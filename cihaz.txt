@@ -1,0 +1,7 @@
+Android 6.0 api 23 ram 1024 gpu swiftshader_indirect
+MemTotal:        1030652 kB
+MemFree:          369536 kB
+Buffers:            8072 kB
+
+
+    versionName=44.0.2403.117
