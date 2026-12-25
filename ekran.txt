@@ -1,0 +1,37 @@
+WebKit yok, iPhone görünümü Chrome ile deneniyor
+TAMAM televizyondaki QR okunuyor: http://127.0.0.9:8770/?s=42VC3Z&p=3639
+TAMAM üç telefon televizyonda görünüyor
+TAMAM düğmelerle 37 hamle oynandı
+TAMAM bütün ekranlar aynı tahtayı gösteriyor
+TAMAM şakacı mod televizyonda konuşuyor
+TAMAM iPhone sayfası yenilenince aynı oyuncu
+TAMAM numarasız telefon adını seçip döndü
+TAMAM uygulama kapanıp açılınca herkes kendiliğinden bağlandı, oyun aynı yerde
+bitti false yapi 28 ROLL borc 0 artirma false cikan 0
+TAMAM sahip simgeleri ve evler tahtada
+TAMAM televizyonda taşan yok 
+TAMAM iphone Tahta sayfası tam oturdu
+TAMAM iphone ekranında taşan yok 
+TAMAM android Tahta sayfası tam oturdu
+TAMAM android ekranında taşan yok 
+TAMAM tablet ekranında taşan yok 
+TAMAM kucuk Tahta sayfası tam oturdu
+TAMAM kucuk ekranında taşan yok 
+TAMAM ipad Tahta sayfası tam oturdu
+TAMAM ipad ekranında taşan yok 
+TAMAM karşı tarafta teklif uyarısı çıktı
+TAMAM başlangıç parası artıyla artıyor, eksiyle azalıyor (160 → 200 → 50)
+TAMAM piyasa ayarı gerçek fiyatlarla açılıyor
+TAMAM uçlar değişince fiyatlar ve uyarı güncelleniyor
+TAMAM seçim yaparken sayfa yerinde kalıyor
+TAMAM Piyasaya dön çalışıyor
+TAMAM kuran olmayan Sil düğmesini görmüyor
+TAMAM aşağı basınca oyuna iniliyor
+TAMAM kumandayla Sil düğmesine gidiliyor
+TAMAM onay oyunun adını ve yarım olduğunu yazıyor, odak Vazgeç'te
+TAMAM Vazgeç oyunu silmiyor
+TAMAM kumandayla onaya gidiliyor
+TAMAM yarım oyun kumandayla silindi
+TAMAM oynayan telefon takılmadan listeye döndü
+TAMAM telefondan dokunarak silindi
+TAMAM sayfada hata yok 
