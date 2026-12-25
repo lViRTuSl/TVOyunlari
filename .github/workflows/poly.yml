@@ -117,6 +117,8 @@ jobs:
           ram-size: 4096M
           emulator-boot-timeout: 300
           disable-animations: false
+          # Varsayılan swiftshader_indirect öykünücünün kendisini çökertiyor (RenderThread, SIGSEGV)
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: timeout 420 node tools/poly/emul.mjs /tmp/o /tmp/apk/app-release.apk
       - if: always()
         run: |
