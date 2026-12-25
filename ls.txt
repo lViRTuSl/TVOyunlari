@@ -1,0 +1,6 @@
+ls: cannot access '/tmp/core*': No such file or directory
+/tmp/android-runner:
+total 12
+drwxr--r--  3 runner runner 4096 Dec 25 01:50 .
+drwxrwxrwt 24 root   root   4096 Dec 25 02:09 ..
+drwx------  6 runner runner 4096 Dec 25 01:50 emu-crash-37.3.10.db

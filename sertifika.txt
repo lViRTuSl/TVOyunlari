@@ -1,0 +1,4 @@
+api.github.com:    i:C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority
+github.com:    i:C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority
+release-assets.githubusercontent.com:    i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+objects.githubusercontent.com:    i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
