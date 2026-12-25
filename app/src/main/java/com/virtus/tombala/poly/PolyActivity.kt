@@ -60,7 +60,8 @@ open class PolyActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.rgb(7, 24, 39)))
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (tv || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) hideBars()
-        if (tv) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        // Telefonun döndürme kilidi açık olsa da oyun ekranı telefonla birlikte döner
+        requestedOrientation = if (tv) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         begin()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {
             val w = web ?: return finish()

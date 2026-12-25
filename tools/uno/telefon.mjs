@@ -1,0 +1,44 @@
+// Telefon ekranlarını dikey ve yatayda dener: kurulum, el ve masada taşan ya da üst üste binen yazı arar. node telefon.mjs <çıktı> <java komutu…>
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { createRequire } from 'node:module'
+const { chromium } = createRequire(process.cwd() + '/')('playwright')
+const out = process.argv[2], cmd = process.argv.slice(3); fs.mkdirSync(out, { recursive: true })
+const sleep = ms => new Promise(r => setTimeout(r, ms)); let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? 'TAMAM ' : 'HATA  ') + m) }, kids = []
+const start = async (...a) => { const s = spawn(cmd[0], [...cmd.slice(1), ...a], { stdio: ['pipe', 'pipe', 'inherit'] }); kids.push(s); let l = ''; s.stdout.on('data', d => l += d); for (let i = 0; i < 300 && !l.includes('hazir'); i++) await sleep(50) }
+const b = await chromium.launch({ channel: 'chrome' }), errs = [], D = { width: 360, height: 780 }, Y = { width: 780, height: 360 }
+const page = async (url, vp = D) => { const c = await b.newContext({ locale: 'tr-TR', viewport: vp, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => errs.push(url + ': ' + e.message)); await p.goto(url); return p }
+/** Görünen yazı kutuları: ekrandan ya da düğmesinden taşan ve birbirine binenler. */
+const look = p => p.evaluate(() => {
+  const L = [], bad = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (w.nextNode()) {
+    const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || e.closest('svg,script,style,#fly,#fx,#toasts,#net,.bk,.tok')) continue; const s = getComputedStyle(e); if (s.visibility == 'hidden' || !e.offsetWidth && !e.getClientRects().length) continue
+    const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) {
+      let k = { l: r.left, r: r.right, t: r.top, b: r.bottom }, box = e.closest('button,.st,.pp,.o1,.card'); if (r.width < 2) continue
+      if (box) { const q = box.getBoundingClientRect(); if (e.scrollWidth <= e.clientWidth + 1 || s.overflow == 'visible') if (r.right > q.right + 2 || r.left < q.left - 2 || (r.bottom > q.bottom + 2 || r.top < q.top - 2) && !e.closest('strong,s')) bad.push('taşan: ' + n.data.trim().slice(0, 24)) }
+      for (let a = e; a && a != document.body; a = a.parentElement) if (getComputedStyle(a).overflow != 'visible') { const q = a.getBoundingClientRect(); k = { l: Math.max(k.l, q.left), r: Math.min(k.r, q.right), t: Math.max(k.t, q.top), b: Math.min(k.b, q.bottom) } }
+      if (k.r - k.l < 1 || k.b - k.t < 1) continue; if (k.r > innerWidth + 1 || k.l < -1) bad.push('ekran dışı: ' + n.data.trim().slice(0, 24)); k.x = n.data.trim().slice(0, 24); k.n = n; L.push(k)
+    }
+  }
+  const ov = (a, c, m) => Math.min(a.r, c.r) - Math.max(a.l, c.l) > m && Math.min(a.b, c.b) - Math.max(a.t, c.t) > m
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i].n != L[j].n && ov(L[i], L[j], 4)) bad.push('üst üste: ' + L[i].x + ' / ' + L[j].x)
+  const T = [...document.querySelectorAll('.st,.dk > .kt,.pi,.hq,.hl b,.hb .btn')].map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: e.className || e.tagName } })
+  for (let i = 0; i < T.length; i++) { if (T[i].l < -1 || T[i].r > innerWidth + 1 || T[i].t < -1 || T[i].b > innerHeight + 1) bad.push('ekran dışı kutu: ' + T[i].x); for (let j = i + 1; j < T.length; j++) if (ov(T[i], T[j], 3) && !(T[i].x == 'pi' && T[j].x == 'pi')) bad.push('kutu üst üste: ' + T[i].x + ' / ' + T[j].x) }
+  if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sayfa yana taşıyor'); return [...new Set(bad)].slice(0, 9)
+})
+const both = async (p, ad, sel, btn) => { for (const [k, vp] of [['dikey', D], ['yatay', Y]]) { await p.setViewportSize(vp); await sleep(900); await p.screenshot({ path: `${out}/${ad}-${k}.png` }); let r = await look(p); if (btn) { const v = await p.evaluate(q => { const e = document.querySelector(q).getBoundingClientRect(); return e.bottom <= innerHeight + 1 && e.top >= 0 && e.right <= innerWidth + 1 }, btn); if (!v) r.push('düğme görünmüyor') } if (sel) { await p.evaluate(q => { const e = document.querySelector(q); e.scrollTop = 99999 }, sel); await sleep(250); await p.screenshot({ path: `${out}/${ad}-${k}-alt.png` }); r = r.concat(await look(p)); await p.evaluate(q => { document.querySelector(q).scrollTop = 0 }, sel) } ok(!r.length, `${ad} ${k} ${r.join(' | ')}`) } await p.setViewportSize(D) }
+const fake = (p, f) => p.evaluate(f => { const v = JSON.parse(JSON.stringify(V)); new Function('v', f)(v); App.view(v) }, f)
+try {
+  const N = ['Ayşe', 'Can', 'Zeynep', 'Mehmet']
+  // TVuno: kurulum, masa ve el
+  await start('MasaKt', '127.0.0.18', fs.mkdtempSync('/tmp/t1-'), '11'); const U = 'http://127.0.0.18:8800'; const t = await page(U + '/?r=board'); await t.waitForSelector('.qr'); await both(t, 'tvuno-kurulum-bos', '#sc', '[data-a=start]'); const P = []; for (const n of N) { const p = await page(U + '/'); await p.fill('#nm', n); await p.click('[data-a=join]'); await p.waitForSelector('.res'); P.push(p) }
+  for (const m of [1, 7]) { await t.evaluate(m => send({ t: 'rules', v: { mode: m } }), m); await sleep(300); await both(t, 'tvuno-kurulum-' + m, '#sc', '[data-a=start]') } await both(P[0], 'tvuno-hazir')
+  for (const m of [1, 7]) {
+    await t.evaluate(m => { send({ t: 'rules', v: { mode: m } }); send({ t: 'start' }) }, m); await t.waitForFunction(() => V.step == 'PLAY'); await P[1].waitForSelector('.hc'); await t.evaluate(() => send({ t: 'hold', on: true })); await sleep(700); await both(t, 'tvuno-masa-4-' + m); if (m == 1) { await both(P[0], 'tvuno-el'); await both(P[1], 'tvuno-el2'); const c = 'var i,k=["n","n","s","r","d"];v.hand=[];for(i=0;i<24;i++)v.hand.push({id:i,f:[k[i%5],i%4,k[i%5]=="n"?i%10:k[i%5]=="d"?2:0,false],can:i%4==1?[0]:undefined});v.g.wait=[v.players.filter(function(p){return p.id==v.me})[0].at];v.my={turn:true,wait:true,draw:true,call:true,drawn:-1};v.g.ev=[];v.paused=v.held=false;v.left=30000'; for (const vp of [D, Y]) { await P[2].setViewportSize(vp); await fake(P[2], c); await sleep(900); await P[2].screenshot({ path: `${out}/tvuno-24-kart-${vp == D ? 'dikey' : 'yatay'}.png` }); ok(!(await look(P[2])).length, '24 kart ' + await look(P[2])); await P[2].evaluate(() => { sel = { m: 'card', id: 1 } }).catch(() => { }); const h = await P[2].locator('#hw').boundingBox(); await P[2].touchscreen.tap(vp.width / 2, h.y + h.height - 40); await sleep(600); await P[2].screenshot({ path: `${out}/tvuno-buyuk-${vp == D ? 'dikey' : 'yatay'}.png` }); ok(!(await look(P[2])).filter(x => !/üst üste/.test(x)).length, 'büyük kart ' + await look(P[2])); await P[2].evaluate(() => App.act.nope()) } }
+    for (const n of [2, 6, 10]) { await fake(t, `var i,p=v.players[0];v.players=[];for(i=0;i<${n};i++)v.players.push(Object.assign({},p,{id:"z"+i,name:["Ayşe","Can","Babaanne","Mehmet","Uzun İsimli Bey"][i%5],color:i,at:i,cards:i==1?1:7+i,on:true}));v.g.ev=[];v.g.wait=[1];v.paused=v.held=false;v.left=20000;v.g.pen=6;`); await both(t, `tvuno-masa-${n}-${m}`) }
+    await t.evaluate(() => send({ t: 'park' })); await t.waitForFunction(() => V.step == 'LOBBY')
+  }
+  // Çok Bilmiş kurulumu
+  await start('EkranKt', '127.0.0.19', fs.mkdtempSync('/tmp/t2-')); const C = 'http://127.0.0.19:8790', q = await page(C + '/?r=board'); await q.waitForSelector('.qr'); for (const n of N) { const p = await page(C + '/'); await p.fill('#nm', n); await p.click('[data-a=join]'); await p.waitForSelector('#hd') } await both(q, 'bilgi-kurulum', '#sc', '[data-a=start]'); await q.click('[data-a=start]'); await q.waitForSelector('#an', { timeout: 15000 }); await sleep(500); for (const [k, vp] of [['dikey', D], ['yatay', Y]]) { await q.setViewportSize(vp); await sleep(700); await q.screenshot({ path: `${out}/bilgi-soru-${k}.png` }); ok(!(await look(q)).length, 'bilgi soru ' + k + ' ' + await look(q)) }
+  // MultiPoly kurulumu
+  await start('TahtaKt', '127.0.0.20', fs.mkdtempSync('/tmp/t3-'), 'telefon', 'app/src/main/assets/poly', ''); const m = await page('http://127.0.0.20:8770/?d=' + 'cd'.repeat(16)); await m.waitForSelector('[data-a=new]', { timeout: 9000 }); await both(m, 'poly-acilis'); await m.click('[data-a=new]'); await m.waitForSelector('#sname'); await both(m, 'poly-kurulum', '#su'); await m.locator('[data-a=smode][data-v=custom]').click(); await sleep(300); await both(m, 'poly-ozel', '#su'); await m.locator('[data-a=create]').click(); await m.waitForSelector('.lobby,#pname', { timeout: 9000 }); await both(m, 'poly-bekleme')
+} catch (e) { ok(false, 'deneme durdu: ' + e.stack.split('\n').slice(0, 5).join(' ')) }
+ok(!errs.length, 'sayfa hatası yok ' + errs.slice(0, 4)); for (const s of kids) s.kill('SIGKILL'); console.log(fail ? fail + ' HATA' : 'HEPSİ TAMAM'); await b.close(); process.exit(fail ? 1 : 0)

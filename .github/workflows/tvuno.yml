@@ -14,12 +14,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: |
-          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/quiz/{Bank,Quiz}.kt app/src/main/java/com/virtus/tombala/uno/{Deck,Engine,Table}.kt tools/bilgi/Ekran.kt tools/uno/Masa.kt -include-runtime -d /tmp/cb.jar 2>&1 | grep -v warning | head -30 &
+          cp tools/poly/Masa.kt /tmp/Tahta.kt
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/quiz/{Bank,Quiz}.kt app/src/main/java/com/virtus/tombala/uno/{Deck,Engine,Table}.kt tools/bilgi/Ekran.kt tools/uno/Masa.kt /tmp/Tahta.kt -include-runtime -d /tmp/cb.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; wait
       - run: |
           ln -s /tmp/pw/node_modules node_modules
           mkdir -p /tmp/o/bilgi; timeout 280 node tools/uno/ekran.mjs /tmp/o java -cp /tmp/cb.jar > /tmp/o/ekran.txt 2>&1 & A=$!
-          timeout 280 node tools/bilgi/ekran.mjs /tmp/bilgi java -cp /tmp/cb.jar > /tmp/o/bilgi/ekran.txt 2>&1; B=$?; wait $A; A=$?; tail -5 /tmp/o/ekran.txt /tmp/o/bilgi/ekran.txt; exit $((A + B))
+          mkdir -p /tmp/o/telefon; timeout 280 node tools/uno/telefon.mjs /tmp/o/telefon java -cp /tmp/cb.jar > /tmp/o/telefon/ekran.txt 2>&1 & C=$!
+          timeout 280 node tools/bilgi/ekran.mjs /tmp/bilgi java -cp /tmp/cb.jar > /tmp/o/bilgi/ekran.txt 2>&1; B=$?; wait $A; A=$?; wait $C; C=$?; tail -5 /tmp/o/telefon/ekran.txt /tmp/o/ekran.txt /tmp/o/bilgi/ekran.txt; exit $((A + B + C))
       - if: always()
         run: |
           cd /tmp/o && git init -q -b tvuno-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

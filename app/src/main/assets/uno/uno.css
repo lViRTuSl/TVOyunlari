@@ -52,3 +52,8 @@
 @-webkit-keyframes nope { 0%, 100% { -webkit-transform: translateX(0) } 20%, 60% { -webkit-transform: translateX(-1em) } 40%, 80% { -webkit-transform: translateX(1em) } } @keyframes nope { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-1em) } 40%, 80% { transform: translateX(1em) } }
 .phn #toasts { bottom: auto; top: 6.6em }
 .lim .btn, .lim h3, .lim .seg button { white-space: nowrap }
+/* Telefon masa olunca */
+.lobs .mos, .lobs .sws { margin-top: 0 } .lobs .mo { width: 50% } .lobs .mo button { height: 6.4em; padding: .4em .6em } .lobs .mo .ki { width: 2.3em; height: 2.3em; margin-right: .5em } .lobs .mo b { font-size: 1.05em } .lobs .mo small, .lobs .sw small { font-size: .82em } .lobs .sw { width: 100% } .lobs .sw button { height: auto; min-height: 3.6em; padding: .5em .8em } .lobs .ulogo { font-size: 1.7em }
+.wide .lobs .sw { width: 50% } .wide .lobs .sw button { height: 5em }
+.sml.nar .hq { width: 8.4em; left: 1.2em } .sml.nar #say { right: 1em; bottom: 2em; max-width: 22em } .sml.nar .pn { font-size: 2em } .sml.nar .pn.hot { font-size: 2.6em } .sml.nar .bn div { font-size: 1.35em } .sml.nar .bn.xl div { font-size: 1.8em } .sml.nar .hp { left: 8%; right: 8% } .sml .hb .btn { padding: .7em 1.2em }
+.sml .hl, .sml .hb { top: calc(1em + env(safe-area-inset-top)) } .sml .hq { bottom: calc(1.2em + env(safe-area-inset-bottom)) } .sml.wide .hl, .sml.wide .hq { left: calc(1.6em + env(safe-area-inset-left)) } .sml.wide .hb { right: calc(1.6em + env(safe-area-inset-right)) }

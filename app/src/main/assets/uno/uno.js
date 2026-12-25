@@ -31,6 +31,7 @@ function apply(m, fresh) {
   fresh = fresh || lastStep != m.step || lastRound != m.round; V = m; W = null; lastStep = m.step; lastRound = m.round
   endAt = Date.now() + m.left; frozen = m.paused || m.left < 0 ? m.left : -1; if (m.g) Kart.set(m.g.dark)
   if (fresh) { if (sheet && m.step != 'PLAY') closeSheet(); if (m.step == 'OVER' || m.step == 'ROUND') { SND.win(); confetti() } else $('fx').innerHTML = ''; hideBig() }
+  if (fresh && small()) size()
   draw(); if (fresh && TV) focusMain()
 }
 window.draw = function () {
@@ -48,13 +49,17 @@ var MODES = ['Klasik', 'Acımasız', 'İki Yüzlü', 'Hep Joker', 'Kart Topu', '
 var MICON = [['n', 0, 7], ['x', -1, 10], ['f', 3, 0], ['w', -1, 0], ['hf', -1, 0], ['m', 2, 0], ['wf', -1, 0], ['two', 1, 0]]
 function lobby() {
   var i, s = V.spec, m = s.modes[V.rules.mode], t = '', w = '', p = '', n = V.players.length, l = ''
-  frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
   for (i = 0; i < s.modes.length; i++) t += '<div class="mo"><button class="f' + (i == V.rules.mode ? ' on' : '') + '" data-a="mode" data-v="' + i + '" data-k="m' + i + '"><span class="fb">' + Kart.icon(MICON[i][0], MICON[i][2], MICON[i][1] < 0 ? '#fff' : Kart.pal(MICON[i][1]).c) + '<span class="grow"><b>' + s.modes[i].t + '</b><small>' + s.modes[i].x + '</small></span></span></button></div>'
   for (i = 0; i < s.sw.length; i++) { var k = s.sw[i].k, must = m.must.indexOf(k) >= 0; if (m.off.indexOf(k) >= 0) continue; w += '<div class="sw"><button class="f' + (V.rules[k] ? ' on' : '') + '"' + (must ? ' disabled' : '') + ' data-a="sw" data-v="' + k + '" data-k="s' + k + '"><i></i><span class="grow"><b>' + s.sw[i].t + '</b><small>' + s.sw[i].x + '</small></span></button></div>' }
   for (i = 0; i < s.limits.length; i++) l += '<button class="f' + (V.rules.limit == s.limits[i] ? ' on' : '') + '" data-a="limit" data-v="' + s.limits[i] + '" data-k="l' + i + '">' + (s.limits[i] ? s.limits[i] + ' sn' : 'Sınırsız') + '</button>'
-  put('ll', '<div class="row">' + LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : '') + '</div><div class="mos">' + t + '</div><div class="sws">' + w + '</div><div class="row lim">' + btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : '') + '<div class="grow"></div><h3>Hamle süresi</h3><div class="seg">' + l + '</div></div>')
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
-  put('lr', (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>')
+  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
+  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>'
+  if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim, go)
+  else {
+    frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
+    put('ll', '<div class="row">' + head + '</div>' + set + '<div class="row lim">' + go + '<div class="grow"></div>' + lim + '</div>'); put('lr', side)
+  }
   if (sheet == 'shelf') shelf()
 }
 function ago(t) { var d = Math.max(0, Date.now() - t) / 60000; return d < 60 ? Math.round(d) + ' dk önce' : d < 1440 ? Math.round(d / 60) + ' saat önce' : Math.round(d / 1440) + ' gün önce' }
@@ -65,27 +70,34 @@ function shelf() {
 
 // Masa: oyuncular çevrede, yığın ve deste ortada
 var U = 16, PX = [], PY = [], S = 1
+/** Dikey telefonda masa: oyuncular üstte ve altta ikişer sırada, saat yönünde. [sütun, sıra] */
+var SLOT = [[0, 0], [1, 0], [1, 1], [1, 2], [1, 3], [0, 3], [-1, 3], [-1, 2], [-1, 1], [-1, 0]], SEAT = { 1: [5], 2: [0, 5], 3: [0, 4, 6], 4: [9, 1, 4, 6], 5: [9, 0, 1, 4, 6], 6: [9, 0, 1, 4, 5, 6], 7: [8, 9, 0, 1, 4, 5, 6], 8: [8, 9, 0, 1, 2, 4, 5, 6], 9: [8, 9, 0, 1, 2, 3, 4, 5, 6], 10: [7, 8, 9, 0, 1, 2, 3, 4, 5, 6] }
+function tall() { return small() && window.innerWidth < window.innerHeight }
+App.fs = function (w, h, wide) { return wide ? Math.min(h / 38, w / 66) : V && V.step == 'PLAY' ? Math.min(w / 36, h / 68) : Math.max(13, Math.min(18, w / 25)) }
 function geo() {
-  U = parseFloat(document.documentElement.style.fontSize); var w = window.innerWidth, h = window.innerHeight, l = V.players.filter(function (p) { return p.at >= 0 }), n = l.length, i, a, nar = w < h; PX = []; PY = []
-  for (i = 0; i < n; i++) { a = (-90 + 360 * i / n + (n == 2 ? 90 : 0)) * Math.PI / 180; PX[i] = w / 2 + Math.cos(a) * w * (nar ? .36 : .385); PY[i] = h * (nar ? .46 : .5) + Math.sin(a) * h * (nar ? .33 : .355) }
+  U = parseFloat(document.documentElement.style.fontSize); var w = window.innerWidth, h = window.innerHeight, l = V.players.filter(function (p) { return p.at >= 0 }), n = l.length, i, a, nar = w < h, q, x = Math.max(0, Math.min(4, (h / U - 68) / 2)); PX = []; PY = []
+  for (i = 0; i < n; i++) {
+    if (tall()) { q = SLOT[(SEAT[n] || SEAT[10])[i]]; PX[i] = w / 2 + q[0] * Math.min(12 * U, w / 2 - 6 * U); PY[i] = [(10.500 + x) * U, (19.500 + x) * U, h - (23.500 + x) * U, h - (14.500 + x) * U][q[1]]; continue }
+    a = (-90 + 360 * i / n + (n == 2 ? 90 : 0)) * Math.PI / 180; PX[i] = w / 2 + Math.cos(a) * w * (nar ? .36 : .385); PY[i] = h * (nar ? .46 : .5) + Math.sin(a) * h * (nar ? .33 : .355)
+  }
   return n
 }
-function pilePos(k) { var w = window.innerWidth, h = window.innerHeight, y = h * (w < h ? .46 : .5); return mode() == 7 ? [w / 2 + (k * 8 - 4) * U, y] : [w / 2 + 4.700 * U, y] }
-function deckPos() { return [window.innerWidth / 2 - (mode() == 7 ? 12.500 : 6) * U, pilePos(0)[1]] }
-function cw() { return (mode() == 7 ? 6.800 : 8.600) * U }
+function pilePos(k) { var w = window.innerWidth, h = window.innerHeight, y = tall() ? h / 2 - 1.500 * U : h * (w < h ? .46 : .5); return mode() == 7 ? [w / 2 + (k * 8 - 4) * U, y] : [w / 2 + (tall() ? 4.200 : 4.700) * U, y] }
+function deckPos() { return [window.innerWidth / 2 - (mode() == 7 ? 12.500 : tall() ? 5 : 6) * U, pilePos(0)[1]] }
+function cw() { return (mode() == 7 ? 6.800 : tall() ? 7.200 : 8.600) * U }
 function at(x, y) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;' }
 function table() {
-  var g = V.g, n = geo(), i, h = '', c = g.piles[0].c, w = cw()
+  var g = V.g, n = geo(), rx = tall() ? 16 : 21, i, h = '', c = g.piles[0].c, w = cw()
   frame('tab', '<div id="glow"></div><div id="ring"></div><div id="deck"></div><div id="piles"></div><div id="seats"></div><div id="pen"></div><div id="hud"></div><div id="say"></div>')
   if (frameKey != 'x' + n + window.innerWidth + mode()) { frameKey = 'x' + n + window.innerWidth + mode(); olds = [[], [], []] }
   var col = mode() == 7 || c < 0 ? '#5C7BD9' : Kart.pal(c).c
   $('glow').style.background = 'radial-gradient(ellipse at 50% 50%, ' + col + ' 0%, rgba(0,0,0,0) 62%)'
-  for (i = 0; i < 14; i++) { var a = i * 2 * Math.PI / 14, dg = Math.atan2(Math.cos(a) * 10.400, -Math.sin(a) * 21) * 180 / Math.PI + (g.dir < 0 ? 180 : 0), y0 = pilePos(0)[1]; h += '<i style="' + at(window.innerWidth / 2 + Math.cos(a) * 21 * U, y0 + Math.sin(a) * 10.400 * U) + 'color:' + col + ';transform:rotate(' + dg.toFixed(0) + 'deg)"><b style="animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's;-webkit-animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's"></b></i>' }
+  for (i = 0; i < 14; i++) { var a = i * 2 * Math.PI / 14, dg = Math.atan2(Math.cos(a) * 10.400, -Math.sin(a) * rx) * 180 / Math.PI + (g.dir < 0 ? 180 : 0), y0 = pilePos(0)[1]; h += '<i style="' + at(window.innerWidth / 2 + Math.cos(a) * rx * U, y0 + Math.sin(a) * 10.400 * U) + 'color:' + col + ';transform:rotate(' + dg.toFixed(0) + 'deg)"><b style="animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's;-webkit-animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's"></b></i>' }
   put('ring', h)
   var d = deckPos(); put('deck', '<div class="dk" style="' + at(d[0], d[1]) + 'width:' + w + 'px;margin:' + -w * .75 + 'px 0 0 ' + -w / 2 + 'px">' + (g.deck > 20 ? '<div class="u2">' + Kart.back + '</div>' : '') + (g.deck > 1 ? '<div class="u1">' + Kart.back + '</div>' : '') + (g.deck ? Kart.back : '<div class="mt"></div>') + (V.rules.cannon ? '<div class="can">' + Kart.icon('hf', 0, '#fff') + '</div>' : '') + '<span>' + g.deck + '</span></div>')
   drawPiles(g); drawSeats(g)
   var pn = g.pen ? '+' + g.pen : g.penColor >= 0 ? Kart.pal(g.penColor).n + ' gelene kadar' : ''
-  put('pen', pn ? '<div class="pn' + (g.pen > 5 ? ' hot' : '') + '" style="' + at(window.innerWidth / 2 - .8 * U, pilePos(0)[1] - 8.800 * U) + '">' + pn + '</div>' : '')
+  put('pen', pn ? '<div class="pn' + (g.pen > 5 ? ' hot' : '') + '" style="' + at(window.innerWidth / 2 - .8 * U, pilePos(0)[1] - (tall() ? 7.400 : 8.800) * U) + '">' + pn + '</div>' : '')
   put('hud', '<div class="hl"><b>TV<i>uno</i></b><span>' + MODES[mode()] + (V.goal ? ' · ' + V.round + '. el · hedef ' + dots(V.goal) : '') + '</span></div>' + (V.url ? '<div class="hq">' + QR.svg(V.url) + '</div>' : '') + '<div class="hb">' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>' + (V.paused ? '<div class="hp">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : ''))
 }
 var frameKey = '', olds = [[], [], []]

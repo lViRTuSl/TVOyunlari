@@ -55,8 +55,13 @@ function frame(kind, html) { var a = $('app'); if (a.getAttribute('data-f') != k
 function size() {
   var w = window.innerWidth, h = window.innerHeight, wide = w > h * 1.120, c = document.documentElement
   c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); if (!board && !wide) c.className = c.className.replace('nar', 'dik')
-  c.style.fontSize = document.body.style.fontSize = (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23)))) + 'px'
+  // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
+  var m = Math.min(w, h), sml = board && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
+  c.style.fontSize = document.body.style.fontSize = (f || (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23))))) + 'px'
 }
+function small() { return document.documentElement.className.indexOf('sml') >= 0 }
+/** Telefonda kurulum: başlık, QR ve ayarlar kayar, başlatma düğmesi altta hep görünür. */
+function smallLobby(head, side, main, foot) { frame('lobs', '<div class="lobs"><div id="sc"><div id="lh" class="row"></div><div id="lr"></div><div id="ll"></div></div><div id="lg"></div></div>'); put('lh', head); put('lr', side); put('ll', main); put('lg', foot) }
 window.addEventListener('resize', function () { size(); if (window.draw) draw() })
 function confetti() { if (N && N.weak && N.weak()) return; var h = ''; for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + hue(i) + ';-webkit-animation-delay:' + -Math.random() * 4 + 's;animation-delay:' + -Math.random() * 4 + 's"></i>'; $('fx').innerHTML = h; setTimeout(function () { if (V && V.step == 'OVER') $('fx').innerHTML = '' }, 14000) }
 function me() { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].id == V.me) return V.players[i]; return null }
