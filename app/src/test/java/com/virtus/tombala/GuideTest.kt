@@ -38,7 +38,7 @@ private object Remote : InputModeManager { override val inputMode = InputMode.Ke
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
 class GuideTest {
     @get:Rule val rule = createComposeRule()
-    private fun key(k: Key) { rule.onRoot().performKeyInput { pressKey(k) }; rule.mainClock.advanceTimeBy(300) }
+    private fun key(k: Key) { rule.onRoot().performKeyInput { pressKey(k) }; repeat(2) { rule.waitForIdle(); rule.mainClock.advanceTimeBy(200) } }
     private fun focus() = rule.onAllNodes(isFocused()).fetchSemanticsNodes().map { n -> "${n.boundsInRoot} ${n.config}" }
     private fun texts() = rule.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
     private fun seen(t: String) = assertTrue("$t görünmüyor. Odak: ${focus()}; ekran: ${texts()}", rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty())
