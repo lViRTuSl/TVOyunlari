@@ -1,0 +1,6 @@
+0.1 basladi
+16.8 hamle 10
+81.6 hamle 20
+97.9 hamle 30
+114.2 hamle 40
+115.8 bitti Can 1, Ayşe 0, Ece 0

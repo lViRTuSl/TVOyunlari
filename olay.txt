@@ -1,0 +1,59 @@
+12-25 15:33:37.229 I/lowmemorykiller(  175): Using psi monitors for memory pressure detection
+12-25 15:33:37.229 I/lowmemorykiller(  175): Process polling is supported
+12-25 15:33:39.410 D/AndroidRuntime(  285): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-25 15:33:39.426 I/AndroidRuntime(  285): Using default boot image
+12-25 15:33:39.426 I/AndroidRuntime(  285): Leaving lock profiling enabled
+12-25 15:33:43.462 I/lowmemorykiller(  175): lmkd data connection established
+12-25 15:33:46.045 I/AndroidRuntime(  857): VM exiting with result code 0, cleanup skipped.
+12-25 15:33:46.048 I/ActivityManager(  492): Process WebViewLoader-x86 (pid 857) has died: psvc PER 
+12-25 15:33:58.065 E/chromium( 2573): [2573:2573:ERROR:pref_service_helper.cc(119)] Cannot initialize chromecast config: /data/user/0/com.google.android.apps.mediashell/app_cast_shell/cast_shell.conf, pref_error=6
+12-25 15:33:58.340 E/chromium( 2573): [2573:2657:ERROR:directory_service_impl.cc(312)] TCP listener error: -1
+12-25 15:33:58.396 W/chromium( 2573): [2573:2573:WARNING:cloud_settings_manager_impl.cc(576)] Cannot initialize device settings config: /data/user/0/com.google.android.apps.mediashell/cache/cloud_settings/cloud_settings.prefs, pref_error=6
+12-25 15:33:58.469 E/chromium( 2573): [2573:2691:ERROR:usonia_main_process.cc(79)] Failed to publish device info trait: [error_code=NOT_FOUND, error_message=No subscribers.]
+12-25 15:33:58.504 I/chromium( 2573): [2573:2573:INFO:chromecast_service.cc(1720)] Initial error code: 0
+12-25 15:34:04.927 E/chromium( 2573): [2573:2661:ERROR:client_auth_signer.cc(205)] Cast certificate verification: CastCertError::ERR_CERTS_MISSING
+12-25 15:34:04.927 I/chromium( 2573): [2573:2661:INFO:metrics_recorder.cc(188)] cast event: Cast.Auth.Error.CertMissing
+12-25 15:34:05.152 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 15:34:05.366 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.Register.Out.Error
+12-25 15:34:11.575 I/ActivityManager(  492): Process com.google.android.gms (pid 1422) has died: fg  BFGS
+12-25 15:34:13.959 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 15:34:23.836 D/AndroidRuntime( 3769): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:34:23.837 I/AndroidRuntime( 3769): Using default boot image
+12-25 15:34:23.837 I/AndroidRuntime( 3769): Leaving lock profiling enabled
+12-25 15:34:24.162 D/AndroidRuntime( 3769): Calling main entry com.android.commands.input.Input
+12-25 15:34:24.876 D/AndroidRuntime( 3769): Shutting down VM
+12-25 15:34:26.705 D/AndroidRuntime( 3822): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:34:26.718 I/AndroidRuntime( 3822): Using default boot image
+12-25 15:34:26.718 I/AndroidRuntime( 3822): Leaving lock profiling enabled
+12-25 15:34:26.870 D/AndroidRuntime( 3822): Calling main entry com.android.commands.input.Input
+12-25 15:34:27.663 D/AndroidRuntime( 3822): Shutting down VM
+12-25 15:34:29.289 D/AndroidRuntime( 3842): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:34:29.294 I/AndroidRuntime( 3842): Using default boot image
+12-25 15:34:29.294 I/AndroidRuntime( 3842): Leaving lock profiling enabled
+12-25 15:34:29.396 D/AndroidRuntime( 3842): Calling main entry com.android.commands.input.Input
+12-25 15:34:30.242 D/AndroidRuntime( 3842): Shutting down VM
+12-25 15:34:33.548 D/AndroidRuntime( 3871): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:34:33.550 I/AndroidRuntime( 3871): Using default boot image
+12-25 15:34:33.550 I/AndroidRuntime( 3871): Leaving lock profiling enabled
+12-25 15:34:33.799 D/AndroidRuntime( 3871): Calling main entry com.android.commands.input.Input
+12-25 15:34:34.111 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 15:34:34.547 D/AndroidRuntime( 3871): Shutting down VM
+12-25 15:34:58.497 I/chromium( 2573): [metrics_stat_logger] Cast.Auth.Error.CertMissing=1
+12-25 15:34:58.497 I/chromium( 2573): [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out.Error=3
+12-25 15:34:58.497 I/chromium( 2573): [metrics_stat_logger] Cloud.Transport.Https.Register.Out.Error=1
+12-25 15:35:00.104 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.Register.Out.Error
+12-25 15:35:06.527 D/AndroidRuntime( 4196): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:35:06.529 I/AndroidRuntime( 4196): Using default boot image
+12-25 15:35:06.529 I/AndroidRuntime( 4196): Leaving lock profiling enabled
+12-25 15:35:06.619 D/AndroidRuntime( 4196): Calling main entry com.android.commands.input.Input
+12-25 15:35:07.981 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 15:35:08.056 D/AndroidRuntime( 4196): Shutting down VM
+12-25 15:35:11.265 D/AndroidRuntime( 4226): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:35:11.267 I/AndroidRuntime( 4226): Using default boot image
+12-25 15:35:11.267 I/AndroidRuntime( 4226): Leaving lock profiling enabled
+12-25 15:35:11.420 D/AndroidRuntime( 4226): Calling main entry com.android.commands.input.Input
+12-25 15:35:12.314 D/AndroidRuntime( 4226): Shutting down VM
+12-25 15:35:58.497 I/chromium( 2573): [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out.Error=1
+12-25 15:35:58.497 I/chromium( 2573): [metrics_stat_logger] Cloud.Transport.Https.Register.Out.Error=1
+12-25 15:36:11.751 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 15:36:49.960 I/chromium( 2573): [2573:2573:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.Register.Out.Error
