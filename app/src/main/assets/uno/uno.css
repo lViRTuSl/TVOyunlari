@@ -50,3 +50,4 @@
 @-webkit-keyframes newc { 0%, 100% { box-shadow: 0 0 0 .1em rgba(255,240,150,0) } 50% { box-shadow: 0 0 1.4em .35em #FFE680 } } @keyframes newc { 0%, 100% { box-shadow: 0 0 0 .1em rgba(255,240,150,0) } 50% { box-shadow: 0 0 1.4em .35em #FFE680 } }
 @-webkit-keyframes grow { from { -webkit-transform: scale(.4) translateY(6em); opacity: .3 } to { -webkit-transform: scale(1) translateY(0); opacity: 1 } } @keyframes grow { from { transform: scale(.4) translateY(6em); opacity: .3 } to { transform: scale(1) translateY(0); opacity: 1 } }
 @-webkit-keyframes nope { 0%, 100% { -webkit-transform: translateX(0) } 20%, 60% { -webkit-transform: translateX(-1em) } 40%, 80% { -webkit-transform: translateX(1em) } } @keyframes nope { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-1em) } 40%, 80% { transform: translateX(1em) } }
+.phn #toasts { bottom: auto; top: 6.6em }
