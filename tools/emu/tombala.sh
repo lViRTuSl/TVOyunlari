@@ -15,7 +15,7 @@ k DPAD_CENTER; sleep 7; s soru
 for i in 1 2 3 4 5 6; do k DPAD_CENTER; sleep 2; k BACK; sleep 2; done
 s kadro; k DPAD_RIGHT DPAD_CENTER; sleep 2; s emin; k DPAD_CENTER; sleep 9; s oyun
 # Oyun bitince uygulama günlüğe yazar; kutlamada basış kutlamayı geçer, bu yüzden basış çekilişten fazladır
-for i in $(seq 1 ${CEKILIS:-130}); do adb shell input keyevent DPAD_CENTER; sleep ${ARA:-3.6}; [ $((i%10)) = 0 ] && { s cekilis$i; b cekilis$i; }; adb logcat -d -s Tombala:I | grep -q "Oyun bitti" && break; done
+for i in $(seq 1 ${CEKILIS:-900}); do adb shell input keyevent DPAD_CENTER; sleep ${ARA:-0.7}; [ $((i%60)) = 0 ] && { s cekilis$i; b cekilis$i; }; adb logcat -d -s Tombala:I | grep -q "Oyun bitti" && break; done
 sleep 6; s son; b son; B=$(adb logcat -d -s Tombala:I | grep -a -o "Oyun bitti.*" | tr -d '\r' | head -1)
 [ -n "$B" ] && echo "TAMAM tombala sonuna kadar oynandı: $B" >> $O/sonuc.txt || echo "HATA  tombala bitmedi" >> $O/sonuc.txt
 A=$(adb shell pidof $P 2>/dev/null | tr -d '\r'); [ -n "$A" ] || A=$(adb shell ps | grep "$P" | head -1)
