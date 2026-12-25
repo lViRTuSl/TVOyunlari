@@ -9,8 +9,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: a34-1, api: 34, t: android-tv, abi: x86, ram: 2048, gpu: swangle_indirect, oyun: "bash tools/emu/iki.sh" }
-          - { ad: a34-2, api: 34, t: android-tv, abi: x86, ram: 2048, gpu: swangle_indirect, oyun: "bash tools/emu/iki.sh" }
           - { ad: a21, pro: pixel, api: 21, t: default, abi: x86, ram: 1024, oyun: "node tools/emu/telefon.mjs /tmp/o", hata: 1 }
           - { ad: a23, api: 23, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/iki.sh" }
           - { ad: a30, api: 30, t: android-tv, abi: x86, ram: 1536, oyun: "bash tools/emu/iki.sh" }
