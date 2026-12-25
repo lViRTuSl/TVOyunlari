@@ -10,7 +10,7 @@ class QuizTest {
     private var t = 0L
     private val dir = File.createTempFile("bilgi", "").let { it.delete(); it.mkdirs(); it }
     private val lines = (0 until 360).map { "${it % 6}\t${1 + it / 6 % 10}\t${it % 4}\tDeneme sorusu $it?\ta$it\tb$it\tc$it\td$it" }
-    private class Screen { val got = ArrayList<Obj>(); val link = Quiz.Link(null) { got += Json.obj(it) }; val view get() = got.last { it.s("t") == "view" } }
+    private class Screen { val got = ArrayList<Obj>(); val link = PartyLink(null) { got += Json.obj(it) }; val view get() = got.last { it.s("t") == "view" } }
     private fun quiz(seed: Int = 1) = Quiz(dir, { Bank.of(lines) }, { t }, Random(seed), clock = false)
     private fun Quiz.to(s: Step) { var n = 0; while (step != s) { t += 100; tick(); check(++n < 2000) } }
     private fun Quiz.say(s: Screen, vararg m: Pair<String, Any?>) = handle(s.link, mapOf(*m))
