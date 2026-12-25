@@ -285,7 +285,7 @@ function bindHand() {
 }
 /** Kart şimdi neden atılamıyor? */
 function reason(x) { var y = V.my, g = V.g; if (V.paused) return 'Oyun durdu'; if (y.give || x.can || x.flex || x.jump) return ''; if (!y.turn) return 'Sıra sende değil'; if (y.take) return V.rules.stack ? 'Cezanın üstüne atılmaz' : 'Önce cezayı çek ya da itiraz et'; if (y.drawn >= 0) return 'Yalnız çektiğin kartı atabilirsin'; if (y.pair) return 'İkinci kart aynı renkten olmalı'; if (x.f[0] == 't' && V.hand.length == 1) return 'Bu kartla el bitirilmez'; return mode() == 7 ? 'Işığı yanan yığınlara uymuyor' : 'Yerdeki karta uymuyor: ' + (g.piles[0].c >= 0 ? low(Kart.pal(g.piles[0].c).n) + ' ya da aynı simge gerek' : '') }
-function why() { var x = sel && card(sel.id); if (x && V.my.turn && reason(x)) { SND.bad(); $('big').classList.add('no'); clearTimeout(why.t); why.t = setTimeout(function () { if (sel && sel.id == x.id && card(x.id) && reason(x)) hideBig() }, 1900) } }
+function why() { var x = sel && card(sel.id); if (x && V.my.turn && reason(x)) { SND.bad(); $('big').classList.add('nah'); clearTimeout(why.t); why.t = setTimeout(function () { if (sel && sel.id == x.id && card(x.id) && reason(x)) hideBig() }, 1900) } }
 function wild(f) { return f[1] < 0 && mode() != 3 && mode() != 7 && f[0] != 'wz' }
 function target(f) { return f[0] == 't' || f[0] == 'ws' || f[0] == 'wt' || V.rules.seven && f[0] == 'n' && f[2] == 7 && V.hand.length > 1 }
 function hideBig() { if (!sel && !$('big').className) return; sel = null; clearTimeout(why.t); $('big').className = ''; $('big').innerHTML = ''; memo.big = null }
