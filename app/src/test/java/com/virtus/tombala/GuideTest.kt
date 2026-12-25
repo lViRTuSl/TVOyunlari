@@ -28,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Deneme ortamı kendini dokunmatik sayar; kumandalı televizyon gibi davranması için. */
+@OptIn(ExperimentalComposeUiApi::class)
 private object Remote : InputModeManager { override val inputMode = InputMode.Keyboard; override fun requestInputMode(inputMode: InputMode) = true }
 
 /** Kumandayla: oyunun altındaki düğme kılavuzu açar, son sayfa kapatır, odak aynı düğmeye döner. */
