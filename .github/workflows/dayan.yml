@@ -9,9 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: a21, pro: pixel, api: 21, t: default, abi: x86, ram: 1024, oyun: "node tools/emu/telefon.mjs /tmp/o", hata: 1 }
-          - { ad: a23, api: 23, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/iki.sh" }
-          - { ad: a30, api: 30, t: android-tv, abi: x86, ram: 1536, onceki: v1.9.0, oyun: "bash tools/emu/iki.sh" }
+          - { ad: a23, api: 23, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/tombala.sh" }
+          - { ad: a25, api: 25, t: android-tv, abi: x86, ram: 1024, oyun: "bash tools/emu/tombala.sh" }
+          - { ad: a30, api: 30, t: android-tv, abi: x86, ram: 1536, oyun: "bash tools/emu/tombala.sh" }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
