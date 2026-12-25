@@ -1,0 +1,2 @@
+MultiPoly sonrası: kurulu 9572 KB; 9572	/data/app/com.virtus.tombala-1;496	/data/data/com.virtus.tombala;8	/data/user_de/0/com.virtus.tombala;total 16;-rw------- 1 u0_a44 u0_a44 4923 2026-12-25 01:53 oturum-GN7VJ7.json;
+Tombala sonrası: kurulu 9572 KB; 9572	/data/app/com.virtus.tombala-1;500	/data/data/com.virtus.tombala;8	/data/user_de/0/com.virtus.tombala;total 16;-rw------- 1 u0_a44 u0_a44 4923 2026-12-25 01:53 oturum-GN7VJ7.json;

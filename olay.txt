@@ -1,0 +1,60 @@
+12-25 01:50:14.536 F/libc    ( 1344): Fatal signal 6 (SIGABRT), code -6 in tid 1344 (mediaextractor)
+12-25 01:50:14.543 I/lowmemorykiller( 1326): Using in-kernel low memory killer interface
+12-25 01:50:15.044 D/AndroidRuntime( 1333): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-25 01:50:15.068 D/AndroidRuntime( 1333): CheckJNI is OFF
+12-25 01:50:18.442 I/lowmemorykiller( 1326): ActivityManager connected
+12-25 01:50:22.391 I/AndroidRuntime( 1772): VM exiting with result code 0, cleanup skipped.
+12-25 01:50:35.107 D/AndroidRuntime( 2668): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:50:35.109 D/AndroidRuntime( 2668): CheckJNI is OFF
+12-25 01:50:35.346 D/AndroidRuntime( 2668): Calling main entry com.android.commands.wm.Wm
+12-25 01:50:35.352 D/AndroidRuntime( 2668): Shutting down VM
+12-25 01:50:35.820 D/AndroidRuntime( 2704): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:50:35.821 D/AndroidRuntime( 2704): CheckJNI is OFF
+12-25 01:50:36.001 D/AndroidRuntime( 2704): Calling main entry com.android.commands.wm.Wm
+12-25 01:50:36.008 D/AndroidRuntime( 2704): Shutting down VM
+12-25 01:50:42.891 D/AndroidRuntime( 3027): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:50:42.910 D/AndroidRuntime( 3027): CheckJNI is OFF
+12-25 01:50:43.100 D/AndroidRuntime( 3027): Calling main entry com.android.commands.am.Am
+12-25 01:50:46.005 D/AndroidRuntime( 3027): Shutting down VM
+12-25 01:51:03.139 D/AndroidRuntime( 3257): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:03.144 D/AndroidRuntime( 3257): CheckJNI is OFF
+12-25 01:51:03.238 D/AndroidRuntime( 3257): Calling main entry com.android.commands.input.Input
+12-25 01:51:03.377 D/AndroidRuntime( 3257): Shutting down VM
+12-25 01:51:04.165 D/AndroidRuntime( 3267): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:04.167 D/AndroidRuntime( 3267): CheckJNI is OFF
+12-25 01:51:04.244 D/AndroidRuntime( 3267): Calling main entry com.android.commands.input.Input
+12-25 01:51:04.400 D/AndroidRuntime( 3267): Shutting down VM
+12-25 01:51:13.311 D/AndroidRuntime( 3353): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:13.313 D/AndroidRuntime( 3353): CheckJNI is OFF
+12-25 01:51:13.358 D/AndroidRuntime( 3353): Calling main entry com.android.commands.input.Input
+12-25 01:51:13.365 D/AndroidRuntime( 3353): Shutting down VM
+12-25 01:51:13.646 F/libc    ( 1334): Fatal signal 6 (SIGABRT), code -6 in tid 1607 (FastMixer)
+12-25 01:51:14.922 F/libc    ( 3371): Fatal signal 6 (SIGABRT), code -6 in tid 3381 (FastMixer)
+12-25 01:51:15.759 D/AndroidRuntime( 3406): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:15.760 D/AndroidRuntime( 3406): CheckJNI is OFF
+12-25 01:51:15.798 D/AndroidRuntime( 3406): Calling main entry com.android.commands.input.Input
+12-25 01:51:15.804 D/AndroidRuntime( 3406): Shutting down VM
+12-25 01:51:20.691 F/libc    ( 3423): Fatal signal 6 (SIGABRT), code -6 in tid 3428 (FastMixer)
+12-25 01:51:24.918 F/libc    ( 3483): Fatal signal 6 (SIGABRT), code -6 in tid 3489 (FastMixer)
+12-25 01:51:30.628 F/libc    ( 3511): Fatal signal 6 (SIGABRT), code -6 in tid 3516 (FastMixer)
+12-25 01:51:34.895 F/libc    ( 3536): Fatal signal 6 (SIGABRT), code -6 in tid 3541 (FastMixer)
+12-25 01:51:40.613 F/libc    ( 3560): Fatal signal 6 (SIGABRT), code -6 in tid 3565 (FastMixer)
+12-25 01:51:44.850 F/libc    ( 3585): Fatal signal 6 (SIGABRT), code -6 in tid 3590 (FastMixer)
+12-25 01:51:50.607 F/libc    ( 3654): Fatal signal 6 (SIGABRT), code -6 in tid 3659 (FastMixer)
+12-25 01:51:51.415 D/AndroidRuntime( 3685): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:51.417 D/AndroidRuntime( 3685): CheckJNI is OFF
+12-25 01:51:51.523 D/AndroidRuntime( 3685): Calling main entry com.android.commands.input.Input
+12-25 01:51:51.793 D/AndroidRuntime( 3685): Shutting down VM
+12-25 01:51:52.457 D/AndroidRuntime( 3695): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:52.459 D/AndroidRuntime( 3695): CheckJNI is OFF
+12-25 01:51:52.512 D/AndroidRuntime( 3695): Calling main entry com.android.commands.input.Input
+12-25 01:51:52.523 D/AndroidRuntime( 3695): Shutting down VM
+12-25 01:51:54.658 D/AndroidRuntime( 3729): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:54.660 D/AndroidRuntime( 3729): CheckJNI is OFF
+12-25 01:51:54.704 D/AndroidRuntime( 3729): Calling main entry com.android.commands.input.Input
+12-25 01:51:54.710 D/AndroidRuntime( 3729): Shutting down VM
+12-25 01:51:54.803 F/libc    ( 3713): Fatal signal 6 (SIGABRT), code -6 in tid 3718 (FastMixer)
+12-25 01:51:56.163 D/AndroidRuntime( 3745): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:51:56.165 D/AndroidRuntime( 3745): CheckJNI is OFF
+12-25 01:51:56.217 D/AndroidRuntime( 3745): Calling main entry com.android.commands.input.Input
+12-25 01:51:56.253 D/AndroidRuntime( 3745): Shutting down VM
