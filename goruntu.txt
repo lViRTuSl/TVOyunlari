@@ -1,0 +1,24 @@
+12-25 01:52:40.319  4498  4498 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 01:52:40.332  4498  4498 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 01:52:41.590  4498  4498 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 01:52:48.725  4498  4498 I Goruntu : 4K katmanı dolu
+12-25 01:52:55.668  4498  4498 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 01:52:55.669  4498  4498 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 01:52:56.196  4498  4498 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 01:53:02.306  4498  4498 I Goruntu : 4K katmanı dolu
+12-25 01:53:35.964  4498  4498 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 01:53:35.965  4498  4498 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 01:53:36.478  4498  4498 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 01:53:42.480  4498  4498 I Goruntu : 4K katmanı dolu
+12-25 01:54:05.214  5112  5112 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 01:54:05.215  5112  5112 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 01:54:06.026  5112  5112 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 01:54:12.673  5112  5112 I Goruntu : 4K katmanı dolu
+12-25 02:10:08.555 13802 13802 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 02:10:08.556 13802 13802 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 02:10:09.840 13802 13802 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 02:10:16.811 13802 13802 I Goruntu : 4K katmanı dolu
+12-25 02:10:31.505 13802 13802 I Goruntu : Çizim 1920 x 1080, basamak 2
+12-25 02:10:31.507 13802 13802 I Goruntu : Pencere 1920x1080, ekran kipi 3840x2160, seçenekler 3840x2160@60
+12-25 02:10:32.416 13802 13802 I Goruntu : Çizim 3840 x 2160, basamak 2
+12-25 02:10:38.419 13802 13802 I Goruntu : 4K katmanı dolu

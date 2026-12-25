@@ -1,0 +1,38 @@
+Performing Streamed Install
+Success
+TAMAM televizyondaki sunucu cevap veriyor
+TAMAM kumandayla oturum kuruldu
+TAMAM QR ekrandan okundu
+TAMAM televizyonda 11 hamle oynandı
+TAMAM televizyonda Ana ekrana çıkılınca oyun sürüyor (11 → 19)
+TAMAM uygulama kapanınca telefon bağlantıyı arıyor
+TAMAM true 19 → 19: uygulama yeniden açılınca telefonlar kendiliğinden döndü, oyun aynı yerde
+TAMAM oyun devam ediyor
+cihaz: List of devices attached emulator-5554 device
+12-25 01:50:33.342   498   559 I ActivityManager: Killing 3121:com.google.android.tv/u0a51 (adj 0): change com.google.android.tv
+12-25 01:50:33.344   498   559 I ActivityManager: Killing 3173:com.android.tv.common/u0a51 (adj 0): change com.google.android.tv
+12-25 01:50:34.435  2606  2660 E chromium: [2606:2660:ERROR:client_auth_signer.cc(205)] Cast certificate verification: CastCertError::ERR_CERTS_MISSING
+12-25 01:50:34.435  2606  2660 I chromium: [2606:2660:INFO:metrics_recorder.cc(188)] cast event: Cast.Auth.Error.CertMissing
+12-25 01:50:34.932  2606  2606 I chromium: [2606:2606:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.Register.Out.Error
+12-25 01:50:44.691   498  3085 I ActivityManager: Killing 1434:com.android.keychain/1000 (adj 975): empty #17
+12-25 01:50:47.974  2606  2606 I chromium: [2606:2606:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-25 01:50:48.423  3470  3470 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:50:48.444  3470  3470 I AndroidRuntime: Using default boot image
+12-25 01:50:48.444  3470  3470 I AndroidRuntime: Leaving lock profiling enabled
+12-25 01:50:49.669  3470  3470 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-25 01:50:51.063  3470  3470 D AndroidRuntime: Shutting down VM
+12-25 01:50:52.866  3519  3519 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 01:50:52.872  3519  3519 I AndroidRuntime: Using default boot image
+12-25 01:50:52.872  3519  3519 I AndroidRuntime: Leaving lock profiling enabled
+12-25 01:50:53.014  3519  3519 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-25 01:50:54.647  3519  3519 D AndroidRuntime: Shutting down VM
+12-25 01:50:55.602   498  3083 I ActivityManager: Killing 1761:com.android.localtransport/1000 (adj 975): empty #17
+12-25 01:50:55.602   498  3083 I ActivityManager: Killing 1735:com.android.externalstorage/u0a29 (adj 975): empty #18
+12-25 01:50:58.910   498  3083 I ActivityManager: Killing 1306:com.android.printspooler/u0a42 (adj 985): empty #17
+12-25 01:51:00.003   498  1167 I ActivityManager: Killing 1262:com.android.tv.provision/u0a52 (adj 975): empty #17
+12-25 01:51:01.800   498  1191 I ActivityManager: Killing 2333:com.android.dynsystem/1000 (adj 975): empty #17
+12-25 01:51:03.303   498  1167 I ActivityManager: Killing 2364:com.android.shell/2000 (adj 985): empty #17
+12-25 01:51:04.295   498  3077 I ActivityManager: Killing 979:com.android.tv.settings/1000 (adj 975): empty #17
+12-25 01:51:09.480  3871  3871 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+TAMAM tombala sonuna kadar oynandı: Oyun bitti, 87 çekiliş
+TAMAM tombala 259 basıştan sonra ayakta
