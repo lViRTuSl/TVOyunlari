@@ -73,7 +73,7 @@ object Guides {
             Tip(Icon.BELL, "TVUNO! de", "Tek kartın kalırken TVUNO! düğmesine bas. Unutup yakalanan 2 kart çeker."),
             Tip(Icon.CUP, "Kazan", "Kartını ilk bitiren eli kazanır, ötekilerin elindeki kartlardan puan alır. 500 puana ilk ulaşan birincidir."),
         )),
-        GuidePage("Özel kartlar", "Telefonda bir karta dokununca ne yaptığı yazar", listOf(
+        GuidePage("Özel kartlar", "Son üçü yalnız bazı türlerde çıkar", listOf(
             Tip(Icon.CARDS, "Pas", "Sıradaki oyuncu bu turu kaçırır.", UnoCard("s", 0)),
             Tip(Icon.CARDS, "Yön değiştir", "Sıra ters yöne döner.", UnoCard("r", 3)),
             Tip(Icon.CARDS, "+2", "Sıradaki 2 kart çeker ve sırasını kaybeder.", UnoCard("d", 2, 2)),

@@ -109,7 +109,7 @@ private fun GameCard(w: Float, h: Float, title: String, info: String, active: Bo
     Focusable(onClick, Modifier.size(w.dp, h.dp), active, 44f, grow = 1.04f, requester = focus) {
         Box(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 44f, 3f)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.size(w.dp, (h - 210f).dp).drawBehind {
+                Spacer(Modifier.size(w.dp, (h - 222f).dp).drawBehind {
                     val r = 44 * density; val p = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(r), CornerRadius(r), CornerRadius.Zero, CornerRadius.Zero)) }
                     clipPath(p) { art(pens) }
                 })

@@ -4,7 +4,7 @@ Android TV, büyük ekran ve telefon için dört oyun: Tombala (90 sayılı tomb
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.
-- `ui/`: ekranlar. `tools/`: simge ve seslerin üretildiği betikler (hepsi özgün).
+- `ui/`: ekranlar. Kılavuz metinlerinin hepsi `ui/Guide.kt` içinde; kural ya da düğme adı değişince orası da güncellenir. `tools/`: simge ve seslerin üretildiği betikler (hepsi özgün).
 - `build` işi testleri çalıştırır, APK ve ekran görüntülerini `ci-out` dalına koyar. `tv` işi APK'yı Android TV öykünücüsünde kumanda tuşlarıyla oynatır.
 
 Yazı tipi: Fredoka (SIL OFL, `licenses/`). Ezgiler: "Jingle Bells" (1857) ve "Good Morning to All" (1893), kamu malı, kendi düzenlememiz. TVuno sesleri: Kenney (CC0) ve kendi üretimimiz (`licenses/SESLER-TVUNO.txt`).

@@ -15,7 +15,7 @@ jobs:
         with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --tests '*ScreenshotTest.guide*' --tests '*ScreenshotTest.picker*' 2>&1 | tee build.log
+          ./gradlew testDebugUnitTest --tests '*ScreenshotTest.guide*' --tests '*ScreenshotTest.picker*' --tests '*GuideTest*' 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
       - if: always()
         run: |
