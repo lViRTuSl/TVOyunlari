@@ -2,6 +2,7 @@ package com.virtus.tombala
 
 import android.app.Presentation
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Point
@@ -13,6 +14,7 @@ import android.util.Log
 import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -58,10 +60,21 @@ class Sharp(private val host: ComponentActivity, private val size: Point, privat
             val m = host.resources.displayMetrics
             val d = (host.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).createVirtualDisplay("oyun", size.x, size.y, m.densityDpi * size.x / maxOf(1, m.widthPixels), h.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
             screen = d; page = Page(d.display).also { p -> p.show(); p.window!!.decorView.post { focus() } }
-            Quality.note(size.x, size.y)
+            Quality.note(size.x, size.y); postDelayed({ look(2) }, 6000)
         }.onFailure { Log.w("Goruntu", "4K katmanı açılmadı", it); post { if (!closed) failed(it.toString()) } }
     }
     override fun surfaceDestroyed(h: SurfaceHolder) { screen?.surface = null }
+
+    /** Bazı televizyonlarda katman simsiyah kalabilir: resme bakılır, boşsa olağan pencereye dönülür. */
+    private fun look(left: Int) {
+        if (closed || !holder.surface.isValid) return
+        val b = Bitmap.createBitmap(64, 36, Bitmap.Config.ARGB_8888)
+        runCatching { PixelCopy.request(this, b, { r ->
+            val full = r == PixelCopy.SUCCESS && IntArray(64 * 36).also { b.getPixels(it, 0, 64, 0, 0, 64, 36) }.any { it and 0xFFFFFF != 0 }
+            Log.i("Goruntu", "4K katmanı ${if (full) "dolu" else "boş ($r)"}")
+            if (!full && !closed) { if (left > 0) postDelayed({ look(left - 1) }, 6000) else failed("4K katmanı boş kaldı") }
+        }, handler ?: return) }
+    }
 
     private val decor get() = page?.window?.decorView
     /** Sanal ekranın penceresine sistem odak vermez; içerik kendini odakta bilmezse kumandayı dinlemez. */
