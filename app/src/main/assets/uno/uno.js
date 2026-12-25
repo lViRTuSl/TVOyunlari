@@ -72,32 +72,32 @@ function shelf() {
 var U = 16, PX = [], PY = [], S = 1
 /** Dikey telefonda masa: oyuncular üstte ve altta ikişer sırada, saat yönünde. [sütun, sıra] */
 var SLOT = [[0, 0], [1, 0], [1, 1], [1, 2], [1, 3], [0, 3], [-1, 3], [-1, 2], [-1, 1], [-1, 0]], SEAT = { 1: [5], 2: [0, 5], 3: [0, 4, 6], 4: [9, 1, 4, 6], 5: [9, 0, 1, 4, 6], 6: [9, 0, 1, 4, 5, 6], 7: [8, 9, 0, 1, 4, 5, 6], 8: [8, 9, 0, 1, 2, 4, 5, 6], 9: [8, 9, 0, 1, 2, 3, 4, 5, 6], 10: [7, 8, 9, 0, 1, 2, 3, 4, 5, 6] }
-function tall() { return small() && window.innerWidth < window.innerHeight }
+function tall() { return small() && vw() < vh() }
 App.fs = function (w, h, wide) { return wide ? Math.min(h / 38, w / 66) : V && V.step == 'PLAY' ? Math.min(w / 36, h / 68) : Math.max(13, Math.min(18, w / 25)) }
 function geo() {
-  U = parseFloat(document.documentElement.style.fontSize); var w = window.innerWidth, h = window.innerHeight, l = V.players.filter(function (p) { return p.at >= 0 }), n = l.length, i, a, nar = w < h, q, x = Math.max(0, Math.min(4, (h / U - 68) / 2)); PX = []; PY = []
+  U = parseFloat(document.documentElement.style.fontSize); var w = vw(), h = vh(), l = V.players.filter(function (p) { return p.at >= 0 }), n = l.length, i, a, nar = w < h, q, x = Math.max(0, Math.min(4, (h / U - 68) / 2)); PX = []; PY = []
   for (i = 0; i < n; i++) {
     if (tall()) { q = SLOT[(SEAT[n] || SEAT[10])[i]]; PX[i] = w / 2 + q[0] * Math.min(12 * U, w / 2 - 6 * U); PY[i] = [(10.500 + x) * U, (19.500 + x) * U, h - (23.500 + x) * U, h - (14.500 + x) * U][q[1]]; continue }
     a = (-90 + 360 * i / n + (n == 2 ? 90 : 0)) * Math.PI / 180; PX[i] = w / 2 + Math.cos(a) * w * (nar ? .36 : .385); PY[i] = h * (nar ? .46 : .5) + Math.sin(a) * h * (nar ? .33 : .355)
   }
   return n
 }
-function pilePos(k) { var w = window.innerWidth, h = window.innerHeight, y = tall() ? h / 2 - 1.500 * U : h * (w < h ? .46 : .5); return mode() == 7 ? [w / 2 + (k * 8 - 4) * U, y] : [w / 2 + (tall() ? 4.200 : 4.700) * U, y] }
-function deckPos() { return [window.innerWidth / 2 - (mode() == 7 ? 12.500 : tall() ? 5 : 6) * U, pilePos(0)[1]] }
+function pilePos(k) { var w = vw(), h = vh(), y = tall() ? h / 2 - 1.500 * U : h * (w < h ? .46 : .5); return mode() == 7 ? [w / 2 + (k * 8 - 4) * U, y] : [w / 2 + (tall() ? 4.200 : 4.700) * U, y] }
+function deckPos() { return [vw() / 2 - (mode() == 7 ? 12.500 : tall() ? 5 : 6) * U, pilePos(0)[1]] }
 function cw() { return (mode() == 7 ? 6.800 : tall() ? 7.200 : 8.600) * U }
 function at(x, y) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;' }
 function table() {
   var g = V.g, n = geo(), rx = tall() ? 16 : 21, i, h = '', c = g.piles[0].c, w = cw()
   frame('tab', '<div id="glow"></div><div id="ring"></div><div id="deck"></div><div id="piles"></div><div id="seats"></div><div id="pen"></div><div id="hud"></div><div id="say"></div>')
-  if (frameKey != 'x' + n + window.innerWidth + mode()) { frameKey = 'x' + n + window.innerWidth + mode(); olds = [[], [], []] }
+  if (frameKey != 'x' + n + vw() + mode()) { frameKey = 'x' + n + vw() + mode(); olds = [[], [], []] }
   var col = mode() == 7 || c < 0 ? '#5C7BD9' : Kart.pal(c).c
   $('glow').style.background = 'radial-gradient(ellipse at 50% 50%, ' + col + ' 0%, rgba(0,0,0,0) 62%)'
-  for (i = 0; i < 14; i++) { var a = i * 2 * Math.PI / 14, dg = Math.atan2(Math.cos(a) * 10.400, -Math.sin(a) * rx) * 180 / Math.PI + (g.dir < 0 ? 180 : 0), y0 = pilePos(0)[1]; h += '<i style="' + at(window.innerWidth / 2 + Math.cos(a) * rx * U, y0 + Math.sin(a) * 10.400 * U) + 'color:' + col + ';transform:rotate(' + dg.toFixed(0) + 'deg)"><b style="animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's;-webkit-animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's"></b></i>' }
+  for (i = 0; i < 14; i++) { var a = i * 2 * Math.PI / 14, dg = Math.atan2(Math.cos(a) * 10.400, -Math.sin(a) * rx) * 180 / Math.PI + (g.dir < 0 ? 180 : 0), y0 = pilePos(0)[1]; h += '<i style="' + at(vw() / 2 + Math.cos(a) * rx * U, y0 + Math.sin(a) * 10.400 * U) + 'color:' + col + ';transform:rotate(' + dg.toFixed(0) + 'deg)"><b style="animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's;-webkit-animation-delay:' + ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2) + 's"></b></i>' }
   put('ring', h)
   var d = deckPos(); put('deck', '<div class="dk" style="' + at(d[0], d[1]) + 'width:' + w + 'px;margin:' + -w * .75 + 'px 0 0 ' + -w / 2 + 'px">' + (g.deck > 20 ? '<div class="u2">' + Kart.back + '</div>' : '') + (g.deck > 1 ? '<div class="u1">' + Kart.back + '</div>' : '') + (g.deck ? Kart.back : '<div class="mt"></div>') + (V.rules.cannon ? '<div class="can">' + Kart.icon('hf', 0, '#fff') + '</div>' : '') + '<span>' + g.deck + '</span></div>')
   drawPiles(g); drawSeats(g)
   var pn = g.pen ? '+' + g.pen : g.penColor >= 0 ? Kart.pal(g.penColor).n + ' gelene kadar' : ''
-  put('pen', pn ? '<div class="pn' + (g.pen > 5 ? ' hot' : '') + '" style="' + at(window.innerWidth / 2 - .8 * U, pilePos(0)[1] - (tall() ? 7.400 : 8.800) * U) + '">' + pn + '</div>' : '')
+  put('pen', pn ? '<div class="pn' + (g.pen > 5 ? ' hot' : '') + '" style="' + at(vw() / 2 - .8 * U, pilePos(0)[1] - (tall() ? 7.400 : 8.800) * U) + '">' + pn + '</div>' : '')
   put('hud', '<div class="hl"><b>TV<i>uno</i></b><span>' + MODES[mode()] + (V.goal ? ' · ' + V.round + '. el · hedef ' + dots(V.goal) : '') + '</span></div>' + (V.url ? '<div class="hq">' + QR.svg(V.url) + '</div>' : '') + '<div class="hb">' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>' + (V.paused ? '<div class="hp">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : ''))
 }
 var frameKey = '', olds = [[], [], []]
@@ -146,7 +146,7 @@ function shake(k) { var a = $('app'); a.classList.remove('sh1', 'sh2'); a.offset
 function wave(c) { SND.color(); var q = pilePos(0), p = Kart.pal(c); el('wv', '', at(q[0], q[1]) + 'background:' + p.c, 1100, 'fx'); el('wt', Kart.sym(c) + '<b>' + p.n + '</b>', 'color:#fff', 1500, 'fx'); sparks(q[0], q[1], p.c, 26) }
 
 function stage(e, m) {
-  var c = window.innerWidth / 2, q = pilePos(e.pile || 0), a = e.p == null ? q : sp(e.p), d = deckPos(), i, n; joke(e, m)
+  var c = vw() / 2, q = pilePos(e.pile || 0), a = e.p == null ? q : sp(e.p), d = deckPos(), i, n; joke(e, m)
   switch (e.k) {
     case 'play': SND.play(); fly(Kart.face(e.f), a, q, 430, 0, (e.q * 31 % 25) - 12, .45, 1); if (mode() != 7) setTimeout(function () { if (e.f[1] < 0 && e.c >= 0) wave(e.c) }, 430 * S); if (e.flex) pop(e.p, 'GÜÇLÜ!', 'good')
       return e.f[1] < 0 && e.c >= 0 ? 1350 : 480
@@ -236,6 +236,7 @@ function play(p, g) {
   if (y.call) s += btn('call', 'TVUNO!', 'one'); if (y['catch'] != null) s += btn('catch', 'Yakala: ' + nm(y['catch']), 'bad1')
   if (y.doubt) s += btn('doubt', 'İtiraz et', 's'); if (y.take) s += btn('take', g.pen ? g.pen + ' kart çek' : 'Rengi bulana kadar çek', 's bad'); if (y.draw) s += btn('draw', V.rules.cannon ? 'Topu ateşle' : V.rules.until ? 'Oynayana kadar çek' : 'Kart çek', 's' + (canAny() ? '' : ' p')); if (y.pass) s += btn('pass', y.pair ? 'Bu kadar' : 'Elimde kalsın', 's')
   put('ac', s); document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
+  document.body.classList[s ? 'add' : 'remove']('act')
   if (sent >= 0 && !card(sent)) sent = -1
   render()
   if (y.wait && !wasTurn) { SND.turn(); buzz() } wasTurn = y.wait
@@ -250,12 +251,14 @@ function canAny() { for (var i = 0, h = hand(); i < h.length; i++) if (h[i].can 
 /** El: elde tutulan yelpaze. Az kart tek sıra, çok kart iki kat durur; köşe sayıları hep görünür. Parmağın altındaki kart büyüyüp öne gelir, komşuları açılır. */
 var HG = { w: 0, h: 0, cw: 0, ch: 0, rows: [], pos: {} }
 function render() {
-  var box = $('hand'), W0 = box.offsetWidth, sh = window.innerHeight, wide = W0 > sh * 1.120, c = Math.min(W0 * (V.hand.length > 28 ? .235 : V.hand.length > 20 ? .26 : .3), sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
+  var box = $('hand'), W0 = box.offsetWidth, sh = vh(), wide = W0 > sh * 1.120, c = Math.min(W0 * (V.hand.length > 28 ? .235 : V.hand.length > 20 ? .26 : .3), sh * (wide ? .23 : .2), 190), ch = c * 1.500, l = V.hand.slice(), i, k, seen = {}
   if (sorted) l.sort(function (a, b) { return key(a) - key(b) || a.id - b.id }); order = l.map(function (x) { return x.id })
   var step1 = (W0 - 40 - c) / Math.max(1, l.length - 1), two = step1 < c * .315, half = two ? Math.ceil(l.length / 2) : l.length, rows = two ? [l.slice(0, half), l.slice(half)] : [l], lift = ch * .5
   HG = { w: W0, cw: c, ch: ch, rows: rows, two: two, lift: lift }; var H = ch * (two ? 1.500 : 1) + ch * .34 + 10; $('hw').style.height = H + 'px'; HG.H = H
   // Yerdeki kart, elden kalan yere sığacak kadar küçülür
-  if (!wide) { var ms = document.querySelectorAll('.mp'), em = parseFloat(document.documentElement.style.fontSize), mw = Math.max(2.600 * em, Math.min(6.400 * em, (sh - H - 18.500 * em) / 1.500)); for (i = 0; i < ms.length; i++) ms[i].style.width = mw + 'px' }
+  var ms = document.querySelectorAll('.mp'), em = parseFloat(document.documentElement.style.fontSize), mw = Math.max(2.600 * em, Math.min((wide ? 5.200 : 6.400) * em, (sh - H - (wide ? 4 : 18.500) * em) / 1.500)); for (i = 0; i < ms.length; i++) ms[i].style.width = mw + 'px'
+  // Yatayda düğmeler sağda, elin hemen üstünde durur
+  $('ac').style.bottom = wide ? H + 'px' : ''
   for (k in els) seen[k] = 1
   for (i = 0; i < l.length; i++) {
     var x = l[i], d = els[x.id], t = JSON.stringify([x.f, x.b, Kart.isDark()]); delete seen[x.id]
@@ -311,9 +314,9 @@ function big() {
   else if (m == 'peek') { h = '<div class="pk1"><h2>' + nm(V.peek.p) + ' oyuncusunun eli</h2><div class="pks">'; for (i = 0; i < V.peek.l.length; i++) h += '<i>' + Kart.face(V.peek.l[i]) + '</i>'; h += '</div><button class="btn p" data-a="nope">Tamam</button></div>' }
   else if (!x) return hideBig()
   else if (m == 'color') h = colors(true, 'Hangi renk olsun?')
-  else if (m == 'who') { h = '<div class="cols"><h2>Kimi seçiyorsun?</h2>'; l = V.players; for (i = 0; i < l.length; i++) if (l[i].id != V.me && l[i].at >= 0 && !l[i].out && !(mode() == 5 && !l[i].cards)) h += '<button class="btn w who1" data-a="who" data-v="' + l[i].id + '">' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + l[i].cards + ' kart</span></button>'; h += '<button class="btn" data-a="nope">Vazgeç</button></div>' }
+  else if (m == 'who') { h = '<div class="cols"><h2>Kimi seçiyorsun?</h2><div class="wl">'; l = V.players; for (i = 0; i < l.length; i++) if (l[i].id != V.me && l[i].at >= 0 && !l[i].out && !(mode() == 5 && !l[i].cards)) h += '<button class="btn w who1" data-a="who" data-v="' + l[i].id + '">' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + l[i].cards + ' kart</span></button>'; h += '</div><button class="btn" data-a="nope">Vazgeç</button></div>' }
   else if (m == 'pile') { h = '<div class="cols"><h2>Hangi yığına?</h2><div class="row" style="justify-content:center">'; for (i = 0; i < x.can.length; i++) h += '<button class="mp1 h' + V.g.piles[x.can[i]].heat + '" data-a="pile" data-v="' + x.can[i] + '">' + Kart.face(V.g.piles[x.can[i]].f) + '</button>'; h += '</div><p class="dim">Kırmızı ışık: her an taşabilir</p><button class="btn" data-a="nope">Vazgeç</button></div>' }
-  else { f = Kart.info(x.f, V.rules.seven); var r = reason(x); h = '<div class="bc" id="bc">' + Kart.face(x.f, -1, x.b) + '</div><h2>' + f[0] + '</h2><p class="dim">' + f[1] + (x.b && mode() == 6 ? ' Güçlü yüzü: ' + Kart.info(x.b)[0] + '.' : '') + '</p>' + (r ? '<p class="rs1">' + r + '</p>' : '<div class="at1">' + (V.my.give ? btn('ver', 'Ortağıma ver', 'p') : (x.can || x.jump ? btn('at', x.jump ? 'Araya gir, at' : 'At', 'p') : '') + (x.flex ? btn('flex', 'Güçlü yüzüyle at', x.can ? '' : 'p') : '')) + (V.my.pass && V.my.drawn == x.id ? btn('pass', 'Elimde kalsın', '') : '') + '</div>') }
+  else { f = Kart.info(x.f, V.rules.seven); var r = reason(x); h = '<div class="bc" id="bc">' + Kart.face(x.f, -1, x.b) + '</div><div class="bt"><h2>' + f[0] + '</h2><p class="dim">' + f[1] + (x.b && mode() == 6 ? ' Güçlü yüzü: ' + Kart.info(x.b)[0] + '.' : '') + '</p>' + (r ? '<p class="rs1">' + r + '</p>' : '<div class="at1">' + (V.my.give ? btn('ver', 'Ortağıma ver', 'p') : (x.can || x.jump ? btn('at', x.jump ? 'Araya gir, at' : 'At', 'p') : '') + (x.flex ? btn('flex', 'Güçlü yüzüyle at', x.can ? '' : 'p') : '')) + (V.my.pass && V.my.drawn == x.id ? btn('pass', 'Elimde kalsın', '') : '') + '</div>') + '</div>' }
   var b = $('big'); b.className = 'on ' + (m == 'card' ? 'cd' : 'fu'); if (memo.big !== h) { memo.big = h; b.innerHTML = h; if (m == 'card') bindBig() }
 }
 function bindBig() {
@@ -337,7 +340,7 @@ function wave2(c) { el('wv', '', 'left:50%;top:40%;background:' + Kart.pal(c).c,
 function feel(ev, fresh) {
   var p = me(), i, e; if (!p || !V.g || fresh) return
   for (i = 0; i < ev.length; i++) { e = ev[i]; var mine = e.p === p.at
-    if ((e.k == 'draw' || e.k == 'shot') && mine && e.why != 'turn') { if (e.n) { toast('+' + e.n + ' kart geldi'); if (e.n >= 4) { U = 16; flames(window.innerWidth / 2, window.innerHeight * .8, true); shake(1); buzz() } } }
+    if ((e.k == 'draw' || e.k == 'shot') && mine && e.why != 'turn') { if (e.n) { toast('+' + e.n + ' kart geldi'); if (e.n >= 4) { U = 16; flames(vw() / 2, vh() * .8, true); shake(1); buzz() } } }
     else if (e.k == 'skip' && mine) { toast('Bu turu kaçırdın'); SND.skip() } else if (e.k == 'color' || e.k == 'play' && e.f[1] < 0 && e.c >= 0 && !mine) { wave2(e.c); toast(Kart.pal(e.c).n + ' seçildi') }
     else if (e.k == 'swap' && (mine || e.o === p.at)) { toast(esc2(seat(mine ? e.o : e.p).name) + ' ile el değiştin'); SND.swap() } else if (e.k == 'rotate') { toast('Eller yana kaydı'); SND.swap() }
     else if (e.k == 'caught' && mine) { toast('Yakalandın! TVUNO demeyi unuttun'); SND.bad() } else if (e.k == 'judge' && (mine || e.o === p.at)) toast(e.guilty ? 'İtiraz haklı çıktı' : 'İtiraz boşa çıktı')

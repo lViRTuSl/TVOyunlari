@@ -52,8 +52,11 @@ function put(id, html) {
   if (k) { var n = el.querySelector('[data-k="' + k + '"]'); if (n) { n.focus(); if (inp) n.selectionStart = n.selectionEnd = n.value.length } }
 }
 function frame(kind, html) { var a = $('app'); if (a.getAttribute('data-f') != kind) { a.setAttribute('data-f', kind); memo = {}; a.innerHTML = html; return true } }
+/** Ekranın eni ve boyu. innerWidth telefon dönerken taşan içerikle birlikte büyüyebilir. */
+function vw() { return document.documentElement.clientWidth || window.innerWidth }
+function vh() { return document.documentElement.clientHeight || window.innerHeight }
 function size() {
-  var w = window.innerWidth, h = window.innerHeight, wide = w > h * 1.120, c = document.documentElement
+  var w = vw(), h = vh(), wide = w > h * 1.120, c = document.documentElement
   c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); if (!board && !wide) c.className = c.className.replace('nar', 'dik')
   // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
   var m = Math.min(w, h), sml = board && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'

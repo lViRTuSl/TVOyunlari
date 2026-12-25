@@ -36,6 +36,6 @@ try {
   }
   await sleep(1500); await shot(t, '13-tv-kursu'); await shot(A, '14-telefon-son'); ok(!(await fits(t)).length, 'kürsü sığıyor ' + await fits(t))
   await t.keyboard.press('Enter'); await t.waitForSelector('.lob'); ok(true, 'yeni oyun bekleme ekranına dönüyor')
-  const D = await page(pixel, U + '/?r=board', 'dik'); await D.waitForSelector('.lob'); await shot(D, '15-telefon-tahta')
+  const D = await page(pixel, U + '/?r=board', 'dik'); await D.waitForSelector('.lobs'); await shot(D, '15-telefon-tahta')
 } catch (e) { ok(false, e.stack) }
 ok(!errs.length, 'sayfa hatası yok ' + errs.join(' | ')); srv.kill('SIGKILL'); await b.close(); console.log(fail ? fail + ' HATA' : 'HEPSİ TAMAM'); process.exit(fail ? 1 : 0)
