@@ -79,9 +79,9 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
         Spacer(Modifier.height(if (tall) 60.dp else 56.dp))
         val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 470f) / 4, 700f) else 640f
         val a: @Composable () -> Unit = { GameCard(cw, ch, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda", active, focus, clock, onTombala) { tombalaArt(it, clock) } }
-        val b: @Composable () -> Unit = { GameCard(cw, ch, "MultiPoly", "İstanbul'da al, sat, kirala. Herkes kendi telefonundan", active, null, clock, onPoly) { polyArt(it, clock) } }
-        val c: @Composable () -> Unit = { GameCard(cw, ch, "Çok Bilmiş", "14 bin soruluk bilgi yarışması. Cevaplar telefondan", active, null, clock, onQuiz) { quizArt(it, clock) } }
-        val d: @Composable () -> Unit = { GameCard(cw, ch, "TVuno", "Renk ve sayı eşle, kartını bitir. Kartların telefonunda", active, null, clock, onUno) { unoArt(it, clock) } }
+        val b: @Composable () -> Unit = { GameCard(cw, ch, "MultiPoly", "İstanbul'da al, sat, kirala", active, null, clock, onPoly) { polyArt(it, clock) } }
+        val c: @Composable () -> Unit = { GameCard(cw, ch, "Çok Bilmiş", "14 bin soruluk bilgi yarışması", active, null, clock, onQuiz) { quizArt(it, clock) } }
+        val d: @Composable () -> Unit = { GameCard(cw, ch, "TVuno", "Renk ve sayı eşle, kartını bitir", active, null, clock, onUno) { unoArt(it, clock) } }
         if (tall) { a(); Spacer(Modifier.height(30.dp)); b(); Spacer(Modifier.height(30.dp)); c(); Spacer(Modifier.height(30.dp)); d() } else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b(); c(); d() }
     }
 }
@@ -114,11 +114,11 @@ private fun DrawScope.tombalaArt(pens: Pens, clock: LongState) {
 
 /** Yelpaze açılmış renkli kartlar. */
 private fun DrawScope.unoArt(pens: Pens, clock: LongState) {
-    val w = size.width; val h = size.height; val u = h / 100f; val ms = clock.longValue
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 116f); val ms = clock.longValue
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1F4C8F), Color(0xFF0B1430)))); drawCircle(Color(0x22FFFFFF), 55 * u, Offset(w * 0.5f, h * 0.95f))
     val l = listOf(Color(0xFF1A1A2B) to "+4", Color(0xFFE3303C) to "7", Color(0xFFF7B500) to "2", Color(0xFF25A24A) to "9", Color(0xFF1C78E5) to "+2")
-    l.forEachIndexed { i, (c, t) -> rotate((i - 2) * 15f + sin(ms / 900f + i * 0.5f) * 1.6f, Offset(w / 2, h * 1.25f)) {
-        val cw = 34 * u; val ch = 51 * u; val o = Offset(w / 2 - cw / 2, h * 0.24f)
+    l.forEachIndexed { i, (c, t) -> rotate((i - 2) * 15f + sin(ms / 900f + i * 0.5f) * 1.6f, Offset(w / 2, h * 0.5f + 78 * u)) {
+        val cw = 34 * u; val ch = 51 * u; val o = Offset(w / 2 - cw / 2, h * 0.5f - 26 * u)
         drawRoundRect(Color(0x55000000), Offset(o.x + u, o.y + 1.5f * u), Size(cw, ch), CornerRadius(4.5f * u)); drawRoundRect(Color.White, o, Size(cw, ch), CornerRadius(4.5f * u))
         drawRoundRect(c, Offset(o.x + 2 * u, o.y + 2 * u), Size(cw - 4 * u, ch - 4 * u), CornerRadius(3 * u))
         val x0 = o.x + 2 * u; val x1 = o.x + cw - 2 * u; drawPath(Path().apply { moveTo(x0, o.y + 20 * u); lineTo(x1, o.y + 9 * u); lineTo(x1, o.y + 31 * u); lineTo(x0, o.y + 42 * u); close() }, if (i == 0) Color(0xFF34344D) else Color.White)
