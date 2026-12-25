@@ -113,7 +113,7 @@ function lobby() {
   var seg = ''; [10, 15, 20, 30].forEach(function (x) { seg += '<button class="f' + (V.total == x ? ' on' : '') + '" data-a="total" data-v="' + x + '" data-k="n' + x + '">' + x + '</button>' })
   put('ll', LOGO + '<p class="dim" style="font-size:1.150em;margin-top:.4em">Doğruyu ilk bilen en çok puanı alır.</p><h3>Konular</h3><div class="tps">' + t + '</div><div class="row" style="margin-top:1em"><h3 style="margin:0 1em 0 0">Soru sayısı</h3><div class="seg">' + seg + '</div></div><div style="margin-top:1.500em">' + btn('start', n ? 'Oyunu başlat' : 'Oyuncu bekleniyor', n ? 'p' : '', V.failed ? 'disabled' : '') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : '') + '</div>')
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
-  put('lr', (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>')
+  put('lr', (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>'); $('lr').className = 'r' + (n > 8 ? ' many' : '')
 }
 
 function game() {
@@ -134,11 +134,11 @@ function holdText() { if (!V.paused) return ''; if (V.held) return 'Oyun durakla
 
 function over() {
   var i, l = V.players, h = '', o = l.length > 2 ? [1, 0, 2] : l.length == 2 ? [1, 0] : [0], r = ''
-  frame('over', '<div class="ov"><div class="mid" style="font-size:1.500em;font-weight:700;flex:none">Kürsü</div><div class="pod" id="pod"></div><div class="rst" id="rs"></div><div class="mid" id="ct" style="margin-top:1em"></div></div>')
+  frame('over', '<div class="ov" id="ov"><div class="pod" id="pod"></div><div class="rst" id="rs"></div><div class="mid" id="ct" style="margin-top:1em;text-align:center"></div></div>')
   function info(p) { return p.right + ' doğru' + (p.right ? ', ort. ' + (p.ms / 1000).toFixed(1).replace('.', ',') + ' sn' : '') }
   if (l.length) for (i = 0; i < o.length; i++) { var p = l[o[i]]; h += '<div class="pc p' + (o[i] + 1) + '">' + av(p) + '<div class="nm cut">' + esc(p.name) + '</div>' + medal(o[i]) + '<div class="bx"><b>' + dots(p.score) + '</b>' + info(p) + '</div></div>' }
-  for (i = 3; i < l.length; i++) r += '<div class="rs"><div><span class="k">' + (i + 1) + '</span>' + av(l[i]) + '<span class="grow cut">' + esc(l[i].name) + '</span><span class="dim sm">' + info(l[i]) + '</span><b class="gold" style="margin-left:1em">' + dots(l[i].score) + '</b></div></div>'
-  put('pod', h); put('rs', r); $('rs').style.fontSize = l.length > 13 ? '.8em' : '1em'; put('ct', btn('again', 'Yeni oyun', 'p') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : ''))
+  for (i = 3; i < l.length; i++) r += '<div class="rs"><div><span class="k">' + (i + 1) + '</span>' + av(l[i]) + '<span class="grow cut">' + esc(l[i].name) + '</span><span class="dim sm">' + (l.length > 11 ? l[i].right + ' doğru' : info(l[i])) + '</span><b class="gold" style="margin-left:1em">' + dots(l[i].score) + '</b></div></div>'
+  put('pod', h); put('rs', r); $('ov').className = 'ov' + (l.length > 11 ? ' many' : ''); put('ct', btn('again', 'Yeni oyun', 'p') + ' &nbsp;' + (N ? btn('exit', 'Oyun seçimi', '') : ''))
 }
 
 // Telefon

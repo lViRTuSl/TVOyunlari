@@ -43,3 +43,27 @@ jobs:
           cd /tmp/o && git init -q -b bilgi-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bilgi-apk
           grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt
+  televizyon:
+    needs: uygulama
+    if: contains(github.event.head_commit.message, '[tv]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: a30, api: 30, ram: 1536, ekran: 3840x2160x640, pencere: 1920x1080x320 }
+          - { ad: a25, api: 25, ram: 1024 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; sudo chmod 666 /dev/kvm; mkdir -p /tmp/o; pip install -q --break-system-packages pillow
+          git clone -q --depth 1 -b bilgi-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa
+      - env: { EKRAN: "${{ matrix.ekran }}", PENCERE: "${{ matrix.pencere }}" }
+        run: timeout 900 bash tools/emu/emu.sh ${{ matrix.api }} android-tv x86 ${{ matrix.ram }} swiftshader_indirect tv_1080p -- bash tools/bilgi/tv.sh /tmp/pa/app-release.apk
+      - if: always()
+        run: |
+          cd /tmp/o && rm -f logcat.txt && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/bilgi-${{ matrix.ad }}
