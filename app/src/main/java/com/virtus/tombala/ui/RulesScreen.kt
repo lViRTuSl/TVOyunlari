@@ -56,6 +56,7 @@ private val PAGES = listOf(
         "Çinkoya ya da tombalaya 2 sayısı kalan kart parlar.",
         "1 sayısı kalan kart alev alır.",
         "Alev yerine bomba ya da elektriği Temalar ekranından seçebilirsin.",
+        "Arada top yerine havuç ya da tavşan çıkabilir. Şakadır, gerçek top hemen gelir.",
     )),
     Page("Bingo", listOf(
         "İkinci oyun türüdür. 75 sayı ve 5'e 5 kartla oynanır, ortadaki yıldız bedavadır.",

@@ -34,13 +34,15 @@ data class Settings(
     val voice: Boolean = true,
     /** Şakacı mod: oyunun her anına kısa bir espri. */
     val jokes: Boolean = false,
+    /** Çekiliş şakaları: ara sıra top yerine komik bir nesne çıkar. */
+    val gags: Boolean = true,
 ) {
     val auto get() = interval > 0
     companion object { val INTERVALS = listOf(0, 5, 10, 20, 30) }
 }
 
 /** Ekranda oynayan çekiliş. */
-data class DrawAnim(val id: Int, val number: Int, val hits: List<Int>, val timing: Timing)
+data class DrawAnim(val id: Int, val number: Int, val hits: List<Int>, val timing: Timing, val gag: Gag? = null, val again: Boolean = false)
 
 /** "Ayşe, Can ve Elif" */
 fun namesText(n: List<String>) = if (n.size < 2) n.joinToString() else n.dropLast(1).joinToString() + " ve " + n.last()
@@ -257,6 +259,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         sound?.say(listOfNotNull("tebrik", j?.id), "Tebrikler ${namesText(g.standings().filter { it.rank == 1 }.map { roster.label(it.card) })}! ${j?.spoken.orEmpty()}")
     }
 
+    private var lastGag: Gag? = null
+    private var gagAt = -9
+    /** Şaka olasılığı: olağan ve gergin anda. */
+    internal var odds = 0.06f to 0.4f
+    /** Çekiliş şakası: seyrek; birden çok kişi tek sayı beklerken sık. Arka arkaya gelmez, aynı nesne yinelenmez. */
+    private fun prank(g: Game): Gag? {
+        val n = g.drawnCount; if (n < gagAt) gagAt = -9
+        if (n < 2 || n - gagAt < 4) return null
+        val tense = g.cards.indices.count { g.distance(it) == 1 } >= 2
+        if (random.nextFloat() >= if (tense) odds.second else odds.first) return null
+        return Gag.entries.filter { it != lastGag }.random(random).also { lastGag = it; gagAt = n }
+    }
+
     /** Bir sayı çeker; kutlama hariç geçen süreyi (ms) verir. */
     private suspend fun step(): Long {
         val g = game ?: return 0
@@ -264,9 +279,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         stepping = true; waitJob?.cancel()
         val t0 = SystemClock.uptimeMillis()
         val (next, res) = g.draw()
-        val timing = concept.scene.timing.scaled(1.2f)
+        var timing = concept.scene.timing.scaled(1.2f)
         busy = true
-        anim = DrawAnim(++ids, res.number, res.hits, timing)
+        val prank = if (settings.gags) prank(g) else null
+        if (prank != null) {
+            // Sıradaki sayı değişmez; yarıda çıkılırsa çekiliş hiç başlamamış sayılır
+            val tm = Gag.timing(timing)
+            clearJoke(); anim = DrawAnim(++ids, res.number, emptyList(), tm, gag = prank)
+            sound?.play(concept.spinFx, concept.scene.timing.spin / tm.spin.toFloat())
+            delay(tm.spin.toLong()); sound?.play(Fx.OUT)
+            delay(tm.reveal * 7L / 10); sound?.play(Fx.GAG)
+            delay(tm.total - tm.spin - tm.reveal * 7L / 10)
+            timing = Gag.after(timing)
+        }
+        anim = DrawAnim(++ids, res.number, res.hits, timing, again = prank != null)
         sound?.play(concept.spinFx, concept.scene.timing.spin / timing.spin.toFloat())
         delay(timing.spin.toLong())
         sound?.play(Fx.OUT)
@@ -329,10 +355,10 @@ class Store(context: Context) {
 
     fun settings() = Settings(
         p.getInt("cekilis", 0).takeIf { it in Settings.INTERVALS } ?: 0, p.getBoolean("stopAtFirst", false), p.getString("theme", "neon")!!,
-        p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true), p.getBoolean("jokes", false),
+        p.getString("heat", "flame")!!, p.getString("concept", "standard")!!, p.getBoolean("effects", true), p.getBoolean("voice", true), p.getBoolean("jokes", false), p.getBoolean("gags", true),
     )
     fun save(s: Settings) = p.edit().remove("interval").putInt("cekilis", s.interval).putBoolean("stopAtFirst", s.stopAtFirst).putString("theme", s.theme)
-        .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).putBoolean("jokes", s.jokes).apply()
+        .putString("heat", s.heat).putString("concept", s.concept).putBoolean("effects", s.effects).putBoolean("voice", s.voice).putBoolean("jokes", s.jokes).putBoolean("gags", s.gags).apply()
 
     fun stats(): List<Stat> = runCatching {
         val a = JSONArray(p.getString("stats", "[]"))

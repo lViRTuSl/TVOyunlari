@@ -61,7 +61,7 @@ abstract class ActorScene : DrawScene {
                 val n = s.number
                 val (o, k) = origin(size.width, size.height)
                 placed(o, k) {
-                    actor(ms, spin, rise, if (n != null && s.busy && u > 0f && u < launch) { c -> smallBall(pens.narrow, n, c, 27f, ballColor(n, s.mode.max)) } else null)
+                    actor(ms, spin, rise, if (n != null && s.busy && u > 0f && u < launch) { c -> if (s.gag != null) gag(s.gag, c, 34f, t) else smallBall(pens.narrow, n, c, 27f, ballColor(n, s.mode.max)) } else null)
                 }
             })
             Spacer(Modifier.fillMaxSize().drawBehind {

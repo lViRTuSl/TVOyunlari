@@ -142,7 +142,7 @@ class StageGeo(val w: Float, val h: Float) {
 /** Çıkan büyük top ve önceki sayılar. Top [from] noktasından, çıkış süresinin [launch] oranında yola çıkar. */
 fun DrawScope.ballShow(s: StageState, pens: Pens, launch: Float, r0: Float, from: () -> Offset) {
     val g = StageGeo(size.width, size.height); val t = s.time().toFloat(); val tm = s.timing
-    val slide = if (s.busy) ease(t / 420f) else 1f
+    val slide = if (s.busy && !s.again) ease(t / 420f) else 1f
     val step = g.hr * 2.35f
     val x0 = g.spot.x - step * 2
     // Önceki sayılar: en yenisi solda, yenisi gelirken sağa kayarlar
@@ -165,6 +165,7 @@ fun DrawScope.ballShow(s: StageState, pens: Pens, launch: Float, r0: Float, from
         val mid = Offset((a.x + g.spot.x) / 2, if (launch > 0f) minOf(a.y, g.spot.y) - g.br * 0.4f else a.y + g.r * 0.25f)
         val p = lerp2(lerp2(a, mid, e), lerp2(mid, g.spot, e), e)
         val rr = mix(r0, g.br, outBack(u))
+        if (s.gag != null) return gagShow(s.gag, pens, tm, t, p, rr, u)
         if (u >= 1f || e > 0.6f) drawCircle(ballColor(n, s.mode.max).copy(alpha = 0.18f), rr * 1.18f, p)
         bigBall(pens.bold, n, p, rr, ballColor(n, s.mode.max), (1 - e) * 4 * PI.toFloat(), ballLetter(n, s.mode.max))
     }

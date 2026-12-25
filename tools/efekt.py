@@ -58,6 +58,12 @@ E8=.14
 save('cinko',fan([(0,[67],E8,.7),(E8,[72],E8,.7),(2*E8,[76],E8,.7),(3*E8,[67,72,76,79],1.0,1.),(3*E8,[48,55],1.0,.8)],2.0,[3*E8],0,(.45,1.5,130)))
 o=.75
 save('tombala',fan([(o,[67,72],E8,.7),(o+E8,[67,72],E8,.7),(o+2*E8,[67,72],E8,.7),(o+3*E8,[72,76,79],.42,.9),(o+3*E8,[48],.42,.8),(o+6*E8,[70,74,77],.28,.8),(o+6*E8,[46],.28,.8),(o+8*E8,[72,77,81],.28,.9),(o+8*E8,[53],.28,.8),(o+10*E8,[72,76,79,84],1.9,1.1),(o+10*E8,[36,48,55],1.9,.9)],5.0,[o+3*E8,o+6*E8,o+8*E8,o+10*E8],o,(o+.4,4.3,650)))
+# Çekiliş şakası: yay gibi sıçrayan "boing" ve minik korna
+t=T(1.1); f0=150+150*np.exp(-t/.5)+70*np.sin(2*np.pi*9*t)*np.exp(-t/.35); ph=2*np.pi*np.cumsum(f0)/SR
+b=sum(np.sin(k*ph)/k for k in (1,2,3,5))*np.exp(-t/.3)*np.minimum(t/.004,1)
+for at,f in ((.5,392),(.68,311)):
+    q=T(.15); put(b,sum(np.sin(2*np.pi*f*k*q*(1-.25*q))/k for k in range(1,9))*np.sin(np.pi*q/.15)**.4,at,.55)
+save('komik',rev(b,.4,.1),.75)
 # Oyun başlangıcı
 b=np.zeros(int(SR*1.4))
 for i,m in enumerate([72,76,79,84]): put(b,bell(N(m),.9),i*.1,.8)

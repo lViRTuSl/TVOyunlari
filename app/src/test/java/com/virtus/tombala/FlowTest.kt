@@ -46,7 +46,7 @@ class FlowTest {
         fun wait(sec: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(sec))
         // 1.1.0'dan kalan hızlı ayar taşınmaz
         app.getSharedPreferences("tombala", Context.MODE_PRIVATE).edit().putInt("interval", 2).commit()
-        val m = AppModel(app)
+        val m = AppModel(app); m.change(m.settings.copy(gags = false))
         assertFalse(m.settings.auto)
         m.newGame(); m.addPlayer(); m.addPlayer(); m.startGame()
         val drawn = { m.game!!.drawnCount }
@@ -61,6 +61,18 @@ class FlowTest {
         for (c in listOf("standard", "xmas")) { m.chooseConcept(c); val n = drawn(); m.setInterval(5); wait(16); assertEquals(n + 3, drawn()); m.setInterval(0); wait(9) }
         m.setInterval(20); m.onStop()
         assertEquals(20, AppModel(app).settings.interval)
+    }
+
+    /** Şaka yalnız görüntüdür: sıra değişmez, ortasında çıkılırsa çekiliş geri alınır. */
+    @Test fun prankKeepsTheDraw() {
+        fun wait(sec: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(sec))
+        val m = AppModel(app); m.odds = 1f to 1f; m.newGame(); repeat(3) { m.addPlayer() }; m.startGame()
+        val order = m.game!!.order
+        repeat(2) { m.mainButton(); wait(30); assertNull(m.anim?.gag) }
+        m.mainButton(); wait(2); assertTrue(m.anim?.gag != null); m.onStop(); wait(30); assertEquals(2, m.game!!.drawnCount)
+        repeat(4) { m.mainButton(); wait(30) }
+        m.mainButton(); wait(2); assertTrue(m.anim?.gag != null); wait(30)
+        assertEquals(7, m.game!!.drawnCount); assertEquals(order, m.game!!.order)
     }
 
     @Test fun reopensWhereItWasLeft() {

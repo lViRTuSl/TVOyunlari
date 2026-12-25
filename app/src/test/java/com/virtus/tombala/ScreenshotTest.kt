@@ -114,6 +114,16 @@ class ScreenshotTest {
     @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
     @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }
     @Test fun autoOptions() = shot("otomatik") { _, _ -> Backdrop(); AutoOptions(0, rememberFocus()) {} }
+    private fun gag(name: String, k: Gag, c: Concept, theme: GameTheme, at: Long) {
+        val r = roster(6); var g = Game.start(Rules(Mode.TOMBALA), r.players.map { it.card }, Random(5)); repeat(30) { g = g.draw().first }
+        val clock = mutableLongStateOf(at)
+        shot(name, 700, theme) { w, h -> GameView(r, g, DrawAnim(1, 41, emptyList(), Gag.timing(c.scene.timing), k), true, clock, c, FlameHeat, boardLayout(6, w, h, Mode.TOMBALA), w, h, null) { Controls(5, true, FocusRequester(), true, false, {}, {}, {}) } }
+    }
+    @Test fun gagXmas() = gag("saka_yilbasi", Gag.RABBIT, XMAS, Themes.XMAS, 3300)
+    @Test fun gagXmasUp() = gag("saka_el", Gag.CARROT, XMAS, Themes.XMAS, 2050)
+    @Test fun gagGlobe() = gag("saka_kure", Gag.PIGEON, STANDARD, Themes.NEON, 2600)
+    @Test fun gagAll() = shot("saka_hepsi") { w, _ -> Backdrop(); androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.place(Area(0f, 0f, w, 1080f))) { Gag.entries.forEachIndexed { i, k -> gag(k, androidx.compose.ui.geometry.Offset(size.width * (0.14f + 0.24f * (i % 4)), size.height * (0.27f + 0.46f * (i / 4))), size.width * 0.09f, 700f) } } }
+    @Test fun gagSettings() = shot("saka_ayarlar") { _, _ -> com.virtus.tombala.ui.SettingsPanel(AppModel(androidx.test.core.app.ApplicationProvider.getApplicationContext())) {} }
     @Test fun game14() = game(14, 40, 2200, "oyun14")
     @Test fun game10() = game(10, 45, 3300, "oyun10")
     @Test fun game6() = game(6, 30, 2800, "oyun6")

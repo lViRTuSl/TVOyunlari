@@ -51,6 +51,10 @@ class StageState(
     val time: () -> Long,
     val drawId: Int,
     val busy: Boolean,
+    /** Şaka: top yerine çıkan nesne. */
+    val gag: Gag? = null,
+    /** Şakadan sonraki gerçek top: önceki sayılar yerlerine çoktan geçti. */
+    val again: Boolean = false,
 )
 
 /** Çekilişin yapıldığı sahne. */

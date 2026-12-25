@@ -195,6 +195,7 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
         SettingRow("Ses efektleri", if (m.settings.effects) "Açık" else "Kapalı") { m.change(m.settings.copy(effects = !m.settings.effects)); m.preview(com.virtus.tombala.Fx.OUT) }
         SettingRow("Seslendirme", if (m.settings.voice) "Açık" else "Kapalı") { m.change(m.settings.copy(voice = !m.settings.voice)) }
         SettingRow("Şakacı mod", if (m.settings.jokes) "Açık" else "Kapalı") { m.change(m.settings.copy(jokes = !m.settings.jokes)) }
+        SettingRow("Çekiliş şakaları", if (m.settings.gags) "Açık" else "Kapalı") { m.change(m.settings.copy(gags = !m.settings.gags)) }
         SettingRow("Güncelleme", m.updater.note) { m.updater.check(byHand = true) }
         Label("Görüntü ${com.virtus.tombala.Quality.drawn}", 30f, LocalTheme.current.textDim, Modifier.padding(top = 10.dp), bold = false)
         // Yeni sürüm bulununca soru ana ekranda çıkar
@@ -207,7 +208,7 @@ fun SettingsPanel(m: AppModel, onClose: () -> Unit) {
 @Composable
 fun SettingRow(title: String, value: String, requester: FocusRequester? = null, onClick: () -> Unit) {
     val t = LocalTheme.current
-    Focusable(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(92.dp), radius = 26f, grow = 1.03f, requester = requester) {
+    Focusable(onClick, Modifier.fillMaxWidth().padding(vertical = 6.dp).height(80.dp), radius = 26f, grow = 1.03f, requester = requester) {
         Row(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 26f).padding(horizontal = 36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Label(title, 36f, t.textDim, bold = false)
             Label(value, 38f, t.accent2)

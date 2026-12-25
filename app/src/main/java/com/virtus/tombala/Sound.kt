@@ -17,7 +17,7 @@ fun numberWords(n: Int) = "${ON[n / 10]} ${BIR[n % 10]}".trim()
 enum class Fx(val res: Int, val volume: Float) {
     SPIN(R.raw.karisma, 0.55f), OUT(R.raw.cikis, 0.7f), LAND(R.raw.konma, 0.6f), HEAT(R.raw.alev, 0.6f),
     CINKO(R.raw.cinko, 0.9f), TOMBALA(R.raw.tombala, 1f), START(R.raw.basla, 0.7f),
-    JINGLE(R.raw.zil, 0.6f), XMAS(R.raw.yilbasi, 1f), BIRTHDAY(R.raw.dogumgunu, 1f),
+    JINGLE(R.raw.zil, 0.6f), GAG(R.raw.komik, 0.8f), XMAS(R.raw.yilbasi, 1f), BIRTHDAY(R.raw.dogumgunu, 1f),
 }
 
 fun stageText(goal: Goal, place: Int, mode: Mode) = when (goal) {

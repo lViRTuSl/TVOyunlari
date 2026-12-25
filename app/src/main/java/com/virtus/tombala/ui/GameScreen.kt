@@ -193,7 +193,7 @@ fun GameView(
             g.lastNumbers(7).let { l -> if (cur != null && l.firstOrNull() == cur) l.drop(1) else if (cur == null) l.drop(1) else l }.take(6)
         }
         concept.scene.Stage(
-            StageState(g.mode, anim?.number ?: g.last, history, g.order.size - g.drawnCount, anim?.timing ?: concept.scene.timing, { clock.longValue }, anim?.id ?: 0, busy),
+            StageState(g.mode, anim?.number ?: g.last, history, g.order.size - g.drawnCount, anim?.timing ?: concept.scene.timing, { clock.longValue }, anim?.id ?: 0, busy, anim?.gag, anim?.again == true),
             Modifier.place(stage),
         )
         NumberBoard(g, gridCols, Modifier.place(Area(c.x + 6, gridY, c.w - 12, gridH)))
