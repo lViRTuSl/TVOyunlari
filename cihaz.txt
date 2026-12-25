@@ -1,0 +1,10 @@
+Android 11 api 30 ram 1536 gpu swiftshader_indirect
+MemTotal:        1512104 kB
+MemFree:           43476 kB
+MemAvailable:     774396 kB
+
+192m
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 90.0.4430.91)
+    versionName=90.0.4430.91
+    versionName=90.0.4430.91
