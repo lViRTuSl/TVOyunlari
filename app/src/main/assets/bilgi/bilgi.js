@@ -76,7 +76,7 @@ function view(m) {
   var step = m.step, first = !V || lastStep != step || lastNo != m.no; V = m; W = null
   endAt = Date.now() + m.left; frozen = m.paused ? m.left : -1
   if (first) {
-    busyPick = -1; tickS = -1; $('fx').innerHTML = ''; if (sheet) closeSheet()
+    busyPick = -1; tickS = -1; $('fx').innerHTML = ''; if (sheet && (step == 'OVER' || step == 'LOBBY')) closeSheet()
     if (step == 'ASK') { SND.ask(); if (!board) buzz() }
     if (step == 'SHOW') { if (board) SND.show(); else SND[m.mine == m.a ? 'good' : 'bad']() }
     if (step == 'OVER') { SND.win(); confetti() }
@@ -170,16 +170,18 @@ function time() {
 setInterval(time, 100)
 
 // Düğmeler
-function openSheet(t, x, l) { sheet = l; $('sheet').innerHTML = '<div class="bx"><h2>' + t + '</h2><p class="dim" style="margin-top:.5em">' + x + '</p>' + l + '</div>'; $('sheet').className = 'on'; focusMain() }
+/** Pencere açıkken süre durur; vazgeçilince sürer. Yetkisi olmayan telefonun isteğini sunucu yok sayar. */
+var heldBy = false
+function openSheet(t, x, l) { sheet = l; if (V && !V.held) { heldBy = true; send({ t: 'hold', on: true }) } $('sheet').innerHTML = '<div class="bx"><h2>' + t + '</h2><p class="dim" style="margin-top:.5em">' + x + '</p>' + l + '</div>'; $('sheet').className = 'on'; focusMain() }
 function closeSheet() { sheet = null; $('sheet').className = ''; $('sheet').innerHTML = ''; focusMain() }
 function home() { location.href = N ? N.home() : '/' }
 var ACT = {
   scan: function () { N.scan() }, host: function () { ask = false; board = true; size(); connect(); draw() }, exit: function () { if (N) N.exit() },
   join: function () { form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } store.set('name', form.name); ctx(); send({ t: 'join', name: form.name }) }, claim: function (v) { send({ t: 'claim', id: +v }) },
   topic: function (v) { send({ t: 'set', topic: +v }) }, total: function (v) { send({ t: 'set', total: +v }) }, start: function () { send({ t: 'start' }) }, next: function () { send({ t: 'next' }) }, again: function () { send({ t: 'again' }) }, leave: function () { send({ t: 'leave' }) },
-  hold: function () { send({ t: 'hold', on: !V.held }) }, bad: function () { openSheet('Soru çıkarılsın mı?', 'Bu soru bir daha çıkmaz. Verilen puan geri alınır, yerine yeni soru gelir.', btn('badok', 'Soruyu çıkar', 'p') + btn('shut', 'Vazgeç', '')) }, badok: function () { closeSheet(); send({ t: 'bad' }) }, shut: closeSheet,
+  hold: function () { send({ t: 'hold', on: !V.held }) }, bad: function () { openSheet('Soru çıkarılsın mı?', 'Bu soru bir daha çıkmaz. Verilen puan geri alınır, yerine yeni soru gelir.', btn('badok', 'Soruyu çıkar', 'p') + btn('shut', 'Vazgeç', '')) }, badok: function () { heldBy = false; closeSheet(); send({ t: 'bad' }) }, shut: function () { if (heldBy) send({ t: 'hold', on: false }); heldBy = false; closeSheet() },
   pick: function (v) { if (V.mine >= 0 || busyPick >= 0) return; busyPick = +v; SND.lock(); send({ t: 'pick', c: +v, no: V.no }); draw() },
-  finish: function () { closeSheet(); send({ t: 'finish' }) }, quit: function () { closeSheet(); if (board && LOCAL && N && TV) N.exit(); else home() }
+  finish: function () { heldBy = false; closeSheet(); send({ t: 'finish' }) }, quit: function () { closeSheet(); if (board && LOCAL && N && TV) N.exit(); else home() }
 }
 document.addEventListener('click', function (e) { var b = e.target; while (b && b !== document && !(b.getAttribute && b.getAttribute('data-a'))) b = b.parentNode; if (!b || b === document || b.disabled) return; ctx(); if ($('nm')) form.name = $('nm').value; ACT[b.getAttribute('data-a')](b.getAttribute('data-v')) })
 document.addEventListener('input', function (e) { if (e.target.id == 'nm') form.name = e.target.value })
@@ -197,7 +199,7 @@ document.addEventListener('keydown', function (e) {
   if (best) best.focus()
 })
 window.appBack = function () {
-  if (sheet) { closeSheet(); return true }
+  if (sheet) { ACT.shut(); return true }
   if (ask) return false
   if (board && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
   openSheet('Çıkmak istiyor musunuz?', board ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (board && V.step != 'OVER' ? btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
