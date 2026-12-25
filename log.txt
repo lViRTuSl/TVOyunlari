@@ -1,0 +1,14 @@
+[    35s] model hazır
+[    38s] örnek ses kodlandı
+[    47s] uno_sira 0.9 sn, 12 sn sürdü
+[    64s] uno_tek2 1.9 sn, 17 sn sürdü
+[    71s] uno_yon2 0.8 sn, 7 sn sürdü
+[    81s] uno_parasut 1.5 sn, 10 sn sürdü
+[    94s] uno_ceza2 2.0 sn, 13 sn sürdü
+[   101s] uno_renk 0.9 sn, 7 sn sürdü
+[   115s] uno_ele 2.1 sn, 14 sn sürdü
+[   123s] uno_hakli 1.2 sn, 9 sn sürdü
+[   141s] uno_karanlik 2.3 sn, 18 sn sürdü
+[   153s] uno_kazan 2.1 sn, 13 sn sürdü
+[   162s] kulak hazır
+[   173s] bitti
