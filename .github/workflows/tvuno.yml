@@ -21,7 +21,7 @@ jobs:
           ln -s /tmp/pw/node_modules node_modules
           mkdir -p /tmp/o/bilgi; timeout -k 5 280 node tools/uno/ekran.mjs /tmp/o java -cp /tmp/cb.jar > /tmp/o/ekran.txt 2>&1 & A=$!
           mkdir -p /tmp/o/telefon; timeout -k 5 280 node tools/uno/telefon.mjs /tmp/o/telefon java -cp /tmp/cb.jar > /tmp/o/telefon/ekran.txt 2>&1 & C=$!
-          timeout -k 5 280 node tools/bilgi/ekran.mjs /tmp/bilgi java -cp /tmp/cb.jar > /tmp/o/bilgi/ekran.txt 2>&1; B=$?; wait $A; A=$?; wait $C; C=$?; tail -5 /tmp/o/telefon/ekran.txt /tmp/o/ekran.txt /tmp/o/bilgi/ekran.txt; exit $((A + B + C))
+          timeout -k 5 280 node tools/bilgi/ekran.mjs /tmp/bilgi java -cp /tmp/cb.jar > /tmp/o/bilgi/ekran.txt 2>&1; B=$?; wait $A; A=$?; wait $C; C=$?; cat /tmp/o/telefon/ekran.txt /tmp/o/ekran.txt /tmp/o/bilgi/ekran.txt | grep -v ^TAMAM || true; exit $((A + B + C))
       - if: always()
         run: |
           cd /tmp/o && git init -q -b tvuno-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
