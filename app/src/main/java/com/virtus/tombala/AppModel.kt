@@ -36,7 +36,7 @@ data class Settings(
     val jokes: Boolean = false,
 ) {
     val auto get() = interval > 0
-    companion object { val INTERVALS = listOf(0, 10, 20, 30) }
+    companion object { val INTERVALS = listOf(0, 5, 10, 20, 30) }
 }
 
 /** Ekranda oynayan çekiliş. */
@@ -190,7 +190,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             while (true) {
                 val spent = step()
                 if (!running || game?.finished != false) break
-                delay((settings.interval * 1000L - spent).coerceAtLeast(1000))
+                // Noel Baba'nın çekilişi 4,6 saniye sürer; 5 saniyelik aralıkta araya bu yüzden az boşluk kalır
+                delay((settings.interval * 1000L - spent).coerceAtLeast(300))
+                // Süren cümle yeni sayı okununca yarıda kesilmesin
+                val t = concept.scene.timing.scaled(1.2f)
+                delay(((sound?.left() ?: 0) - t.spin - t.reveal / 2).coerceAtLeast(0))
             }
             running = false
         }

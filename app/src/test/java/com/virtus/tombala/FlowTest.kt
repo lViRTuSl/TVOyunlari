@@ -57,6 +57,8 @@ class FlowTest {
         m.mainButton(); wait(40); val paused = drawn(); assertTrue(paused in 4..5); assertFalse(m.running)
         m.setInterval(0); wait(40); assertEquals(paused, drawn())
         m.mainButton(); wait(9); assertEquals(paused + 1, drawn())
+        // 5 saniyede bir: üç çekiliş arka arkaya, animasyonlar üst üste binmeden
+        for (c in listOf("standard", "xmas")) { m.chooseConcept(c); val n = drawn(); m.setInterval(5); wait(16); assertEquals(n + 3, drawn()); m.setInterval(0); wait(9) }
         m.setInterval(20); m.onStop()
         assertEquals(20, AppModel(app).settings.interval)
     }

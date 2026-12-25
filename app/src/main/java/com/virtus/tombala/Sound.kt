@@ -65,6 +65,9 @@ class SoundBox(context: Context) {
         quiet(); next(clips, text)
     }
 
+    /** Konuşan kaydın bitmesine kalan süre (ms). */
+    fun left(): Long = player?.let { p -> runCatching { if (p.isPlaying) (p.duration - p.currentPosition).toLong() else 0L }.getOrDefault(0L) } ?: 0L
+
     private fun quiet() { player?.let { runCatching { it.release() } }; player = null; tts?.stop() }
 
     private fun next(clips: List<String>, text: String) {

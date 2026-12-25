@@ -20,7 +20,8 @@ def bg(w,h):
     return im
 C=[(255,82,82),(255,214,0),(29,211,197),(124,92,255),(255,92,158),(255,152,0),(76,217,100)]
 b=bg(320,180)
-for i,ch in enumerate('TOMBALA'): b.alpha_composite(ball(48,C[i],ch),(3+i*44+0,66+(6 if i%2 else -6)))
+for i,ch in enumerate('TV'): b.alpha_composite(ball(66,C[i*3],ch),(92+i*70,14+(4 if i else 0)))
+for i,ch in enumerate('OYUNLARI'): b.alpha_composite(ball(40,C[(i+1)%7],ch),(2+i*39+(1 if i else 0),106+(6 if i%2 else -4)))
 b.convert('RGB').save(R+'drawable-xhdpi/tv_banner.png')
 fg=Image.new('RGBA',(432,432)); fg.alpha_composite(ball(150,C[2],'7'),(96,108)); fg.alpha_composite(ball(196,C[0],'90'),(150,150)); fg.save(R+'mipmap-xxxhdpi/ic_fore.png')
 ic=bg(432,432); ic.alpha_composite(fg); m=Image.new('L',(432,432)); ImageDraw.Draw(m).rounded_rectangle([66,66,366,366],60,fill=255)

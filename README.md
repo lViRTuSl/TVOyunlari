@@ -1,4 +1,4 @@
-# Tombala TV
+# TV Oyunları
 
 Android TV ve büyük ekranlar için tombala (90 sayı) ve bingo (75 sayı). 2-20 oyuncu, tek ekran, kumanda ya da dokunma.
 

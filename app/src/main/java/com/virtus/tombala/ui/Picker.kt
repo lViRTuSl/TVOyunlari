@@ -72,6 +72,7 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
         Label("Hangi oyunu oynayalım?", if (tall) 76f else 84f, t.text, align = TextAlign.Center)
         Spacer(Modifier.height(if (tall) 60.dp else 56.dp))
         val cw = if (tall) minOf(w - 100f, 900f) else minOf(820f, (w - 160f) / 2); val ch = if (tall) minOf((h - 420f) / 2, 700f) else 640f
