@@ -83,8 +83,8 @@ class ScreenshotTest {
     @Test fun ocean() = game(16, 48, 2200, "tema_okyanus", theme = Themes.OCEAN, heat = ElectricHeat)
     @Test fun sunset() = game(8, 48, 1500, "tema_gunbatimi", theme = Themes.SUNSET)
     @Test fun candy() = game(20, 48, 2200, "tema_seker", theme = Themes.CANDY)
-    @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", "standard", w, h, rememberFocus(), {}, {}, {}, {}) }
-    @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", "xmas", w, h, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun looks() = shot("gorunum", 900) { w, h -> LooksView("neon", "flame", "standard", w, h, rememberFocus(), {}, {}, {}) }
+    @Test fun looksCandy() = shot("gorunum_seker", 1300, Themes.CANDY) { w, h -> LooksView("candy", "bomb", "xmas", w, h, rememberFocus(), {}, {}, {}) }
     @Test fun rosterCandy() = shot("kadro_seker", 0, Themes.CANDY) { w, h -> RosterView(roster(5), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun bingo20() = game(20, 14, 2800, "bingo20", mode = Mode.BINGO)
     @Test fun bingo8() = game(8, 14, 3300, "bingo8", mode = Mode.BINGO, heat = ElectricHeat)
@@ -111,8 +111,8 @@ class ScreenshotTest {
     @Test fun rules4() = rules(4)
     @Test fun rules5() = rules(5)
     @Test fun curtain1() = shot("gecis1") { _, _ -> Backdrop(); Curtain { 420L } }
-    @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}); Curtain { 830L } }
-    @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}); Curtain { 1250L } }
+    @Test fun curtain2() = shot("gecis2") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 830L } }
+    @Test fun curtain3() = shot("gecis3") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}); Curtain { 1250L } }
     @Test fun autoOptions() = shot("otomatik") { _, _ -> Backdrop(); AutoOptions(0, rememberFocus()) {} }
     private fun gag(name: String, k: Gag, c: Concept, theme: GameTheme, at: Long) {
         val r = roster(6); var g = Game.start(Rules(Mode.TOMBALA), r.players.map { it.card }, Random(5)); repeat(30) { g = g.draw().first }
@@ -130,12 +130,12 @@ class ScreenshotTest {
     @Test fun game2() = game(2, 50, 2200, "oyun2")
 
     @Test fun rosterEmpty() = shot("kadro0") { w, h -> RosterView(Roster(Mode.TOMBALA), w, h, true, FocusRequester(), {}, {}, {}, {}) }
-    @Test fun roster7() = shot("kadro7") { w, h -> RosterView(roster(7), w, h, true, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun roster7() = shot("kadro7") { w, h -> RosterView(roster(7), w, h, true, rememberFocus(), {}, {}, {}) }
     @Test fun roster20() = shot("kadro20") { w, h -> RosterView(roster(20), w, h, true, FocusRequester(), {}, {}, {}, {}) }
     @Test fun keyboard() = shot("klavye") { _, _ -> Backdrop(); NameKeyboard("Oyuncu 3 ismini yaz", "Oyuncu 3", "Işıl", PLAYER_COLORS[2]) { } }
-    @Test fun ask0() = shot("soru0") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}, {}) }
-    @Test fun ask4() = shot("soru4") { w, h -> RosterView(roster(4), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(4), false, rememberFocus(), {}, {}, {}, {}) }
-    @Test fun ask8() = shot("soru8") { w, h -> RosterView(roster(8), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(8), true, rememberFocus(), {}, {}, {}, {}) }
+    @Test fun ask0() = shot("soru0") { w, h -> RosterView(roster(0), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(0), false, rememberFocus(), {}, {}, {}) }
+    @Test fun ask4() = shot("soru4") { w, h -> RosterView(roster(4), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(4), false, rememberFocus(), {}, {}, {}) }
+    @Test fun ask8() = shot("soru8") { w, h -> RosterView(roster(8), w, h, false, null, {}, {}, {}, {}); AddQuestion(roster(8), true, rememberFocus(), {}, {}, {}) }
 
     private fun party(name: String, goal: Goal, winners: List<Int>, c0: Concept = STANDARD) = shot(name, 2600, Themes.byId(c0.themeId)) { w, h ->
         val r = roster(20); val b = boardLayout(20, w, h, Mode.TOMBALA)
