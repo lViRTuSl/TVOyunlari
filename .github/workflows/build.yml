@@ -7,7 +7,8 @@ on:
     inputs: { yayinla: { type: boolean, default: false }, eski: { type: boolean, default: false } }
 permissions:
   contents: write
-concurrency: { group: build, cancel-in-progress: true }
+# Yayın kendi sırasındadır: başka bir dalın ya da main'e gelen yeni commit'in derlemesi onu iptal etmez
+concurrency: { group: "${{ inputs.yayinla && 'yayin' || format('build-{0}', github.ref) }}", cancel-in-progress: "${{ !inputs.yayinla }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,12 +26,17 @@ jobs:
           chmod +x gradlew
           ./gradlew --continue testDebugUnitTest assembleRelease assembleDebug 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
+      - name: İki anahtarla imzala (yanlışsa durur)
+        env: { IMZA_PAKETI: '${{ secrets.IMZA_PAKETI }}' }
+        run: |
+          A=app/build/outputs/apk/release/app-release.apk; tools/imzala.sh $A /tmp/imzali.apk app/imza/parmakizi.txt && mv /tmp/imzali.apk $A
       - name: Güncelleme denemesi için eski sürüm
         if: ${{ inputs.eski }}
+        env: { IMZA_PAKETI: '${{ secrets.IMZA_PAKETI }}' }
         run: |
           mkdir -p /tmp/o && cp app/build/outputs/apk/release/app-release.apk /tmp/yeni.apk
           ./gradlew assembleRelease -Peski 2>&1 | tail -5
-          cp app/build/outputs/apk/release/app-release.apk /tmp/o/app-eski.apk && cp /tmp/yeni.apk app/build/outputs/apk/release/app-release.apk
+          tools/imzala.sh app/build/outputs/apk/release/app-release.apk /tmp/o/app-eski.apk app/imza/parmakizi.txt && cp /tmp/yeni.apk app/build/outputs/apk/release/app-release.apk
       - name: Sonuçları ci-out dalına koy
         if: always()
         run: |
@@ -40,10 +46,60 @@ jobs:
           cd /tmp/o && git init -q -b ci-out && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
-      - name: Sürüm yayınla
+      - name: Yayın öncesi deneme için APK'lar
         if: ${{ inputs.yayinla }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          mkdir -p cikti && cp app/build/outputs/apk/release/app-release.apk cikti/yeni.apk
+          gh release download -p '*.apk' -O cikti/son.apk && gh release download v1.0.0 -p '*.apk' -O cikti/ilk.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.yayinla }}
+        with: { name: apk, path: cikti, retention-days: 7 }
+
+  # Yayından önce: yayındaki son sürümün ve ilk sürümün üstüne kurulup veriler duruyor mu diye bakılır.
+  dene:
+    if: ${{ inputs.yayinla }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 23, t: default, abi: x86_64 }
+          - { api: 30, t: android-tv, abi: x86 }
+          - { api: 30, t: google_apis, abi: x86_64 }
+          - { api: 33, t: google_apis, abi: x86_64 }
+          - { api: 34, t: google_apis, abi: x86_64 }
+          - { api: 36, t: google_apis, abi: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.t }}
+          arch: ${{ matrix.abi }}
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            tools/guncelleme_dene.sh com.virtus.tombala apk/son.apk apk/yeni.apk
+            tools/guncelleme_dene.sh com.virtus.tombala apk/ilk.apk apk/yeni.apk
+
+  yayinla:
+    if: ${{ inputs.yayinla }}
+    needs: [build, dene]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Sürüm yayınla
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
           V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
-          cp app/build/outputs/apk/release/app-release.apk TVOyunlari-$V.apk
+          cp apk/yeni.apk TVOyunlari-$V.apk
           gh release create v$V TVOyunlari-$V.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş ve TVuno"
