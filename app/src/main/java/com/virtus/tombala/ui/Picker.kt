@@ -155,7 +155,7 @@ private fun DrawScope.tombalaArt(pens: Pens, clock: LongState) {
 
 /** Yelpaze açılmış renkli kartlar. */
 private fun DrawScope.unoArt(pens: Pens, clock: LongState) {
-    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 116f); val ms = clock.longValue
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 128f); val ms = clock.longValue
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1F4C8F), Color(0xFF0B1430)))); drawCircle(Color(0x22FFFFFF), 55 * u, Offset(w * 0.5f, h * 0.95f))
     val l = listOf(Color(0xFF1A1A2B) to "+4", Color(0xFFE3303C) to "7", Color(0xFFF7B500) to "2", Color(0xFF25A24A) to "9", Color(0xFF1C78E5) to "+2")
     l.forEachIndexed { i, (c, t) -> rotate((i - 2) * 15f + sin(ms / 900f + i * 0.5f) * 1.6f, Offset(w / 2, h * 0.5f + 78 * u)) {
