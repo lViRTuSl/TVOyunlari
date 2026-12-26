@@ -443,6 +443,9 @@ class Engine(val rules: Rules, val players: List<Pl>, private val random: Random
         act(pid, mapOf("a" to when (phase) { Phase.ROLL -> "roll"; Phase.BUY -> "decline"; Phase.CARD -> "ok"; else -> "end" }, "step" to step))
     }
 
+    /** Oynayan kişi kalmadı: oyun en zengin bilgisayarla kapanır. */
+    fun stop() { if (!over) finish() }
+
     private fun raise(q: Pl, need: Int) {
         for (i in props(q.id).sortedBy { sq(it).price }) { if (q.cash >= need) return; mortgage(q, i) }
         while (q.cash < need) { val i = props(q.id).filter { level[it] > 0 }.maxByOrNull { units(level[it]) } ?: break; if (sell(q, i) != null) break }

@@ -167,7 +167,7 @@ class Node(
     private fun create(m: Obj): Room {
         val pin = m.s("pin").filter { it in '0'..'9' }.takeIf { it.length == 4 } ?: Room.newPin()
         val r = Room(Room.newId(), m.s("name").filter { it >= ' ' }.trim().take(24).ifEmpty { "MultiPoly" }, pin, m.s("dev"), now, ::changed)
-        r.created = System.currentTimeMillis(); r.updated = r.created; r.rules = Rules(m.o("rules") ?: emptyMap())
+        r.created = System.currentTimeMillis(); r.updated = r.created; r.rules = Rules(m.o("rules") ?: emptyMap()); r.setBots(m.i("bots"))
         rooms[r.id] = r; changed(r); return r
     }
 

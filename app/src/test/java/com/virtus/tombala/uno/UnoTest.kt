@@ -106,4 +106,39 @@ class UnoTest {
         val r = Rules(mapOf("mode" to 0)).with(mapOf("cannon" to true)); assertTrue(r.cannon); assertTrue(r.with(mapOf("until" to true)).let { it.until && !it.cannon }); assertFalse(r.with(mapOf("mode" to Mode.JOKER.ordinal)).cannon)
         val a = Rules(mapOf("mode" to Mode.ACIMASIZ.ordinal)); assertTrue(a.stack && a.seven && a.until && a.goal == 1000); assertTrue(a.with(mapOf("cannon" to true)).let { it.cannon && !it.until }); assertTrue(a.with(mapOf("until" to false)).until)
     }
+
+    /** Telefonun gördüğünden geçerli bir hamle çıkarır. */
+    private fun answer(v: Obj, r: Random): Obj? {
+        val my = v.o("my") ?: return null; if (!my.b("wait")) return null; val h = v.objs("hand"); val c = h.filter { it["can"] != null }
+        return when { my.b("give") -> mapOf("t" to "give", "card" to h[0].i("id")); my.b("ask") -> mapOf("t" to "color", "c" to r.nextInt(4))
+            c.isNotEmpty() -> c.random(r).let { x -> mapOf("t" to "play", "card" to x.i("id"), "pile" to x.ints("can")[0], "c" to r.nextInt(4), "who" to v.objs("players").first { it.i("id") != v.i("me") && it.i("at") >= 0 && !it.b("out") && it.i("cards") > 0 }.i("id")) }
+            my.b("take") -> mapOf("t" to "take"); my.b("draw") -> mapOf("t" to "draw"); my.b("pass") -> mapOf("t" to "pass"); else -> null }
+    }
+
+    @Test fun tekBasinaBilgisayaraKarsi() {
+        for (mode in Mode.entries) for (seed in 0 until 12) {
+            val r = Random(seed * 13 + mode.ordinal); File(dir, "acik.txt").delete(); var z = Table(dir, { t }, r, false)
+            val me = Screen(); z.say(me, "t" to "hello", "dev" to "ben", "host" to true); z.say(me, "t" to "join", "name" to "Can")
+            z.say(me, "t" to "rules", "v" to Rules.SWITCHES.associate { it.key to (r.nextBoolean() && !(mode == Mode.TAKIM && it.key == "goal")) } + mapOf("mode" to mode.ordinal, "level" to seed % 3, "bots" to if (seed < 4) -1 else Rules.BOTS[2 + seed % 4]))
+            assertNull(me.view["blocked"]); z.say(me, "t" to "start"); assertEquals("$mode", Step.PLAY, z.step); if (seed < 4) assertEquals(4, z.players.size)
+            val n = z.players.size; var k = 0; var late: Screen? = null; var s = me
+            while (z.step != Step.OVER && k++ < 90_000) {
+                t += 300; z.tick(); if (z.step == Step.PLAY) answer(s.view, r)?.let { z.say(s, "t" to "act", "a" to it) }
+                // Arada uygulama kapanıp açılır, bir arkadaş gelip bilgisayarın yerine oturur
+                if (k == 200) { z.close(); z = Table(dir, { t }, r, false); s = Screen(); z.say(s, "t" to "hello", "dev" to "ben", "host" to true); assertEquals(n, z.players.size) }
+                if (k == 400 && seed % 2 == 0) late = z.phone("ece", "Ece")
+                if (k > 60_000) { z.say(s, "t" to "finish") }
+            }
+            assertTrue("$mode $seed bitmedi", k < 60_000); if (late != null && z.players.any { it.name == "Ece" && it.at >= 0 }) assertEquals("$mode", n, z.players.size)
+            z.say(s, "t" to "again"); assertTrue(z.players.none { it.bot }); z.close()
+        }
+        // Kapalıysa eskisi gibi en az iki kişi gerekir
+        File(dir, "acik.txt").delete(); val z = Table(dir, { t }, Random(1), false); val tv = z.board(); z.phone("a", "Ayşe"); z.say(tv, "t" to "rules", "v" to mapOf("mode" to 0, "bots" to 0)); assertEquals("En az 2 oyuncu gerekiyor", tv.view.s("blocked"))
+        z.say(tv, "t" to "rules", "v" to mapOf("bots" to -1)); z.phone("b", "Can"); assertEquals(0, tv.view.i("bots")); z.say(tv, "t" to "start"); assertTrue("iki kişiye bilgisayar eklenmez", z.players.none { it.bot })
+    }
+
+    @Test fun bilgisayarinHamlesiHepGecerli() {
+        for (mode in Mode.entries) for (s in 0 until 150) { val r = Random(s); var rules = Rules(mapOf("mode" to mode.ordinal)); for (w in Rules.SWITCHES) rules = rules.with(mapOf(w.key to r.nextBoolean())); val g = Engine(rules, 4, r, null, s % 4); var k = 0
+            while (!g.over) { val i = g.waiting()[0]; val b = Brain(g, i, s % 3, r); if (i == g.cur && b.catches()) assertNull(g.act(i, mapOf("t" to "catch"))); if (g.over || i !in g.waiting()) continue; val m = b.move(); if (b.calls(m)) g.act(i, mapOf("t" to "call")); assertNull("$mode $m", g.act(i, m)); assertTrue("$mode $s bitmedi", ++k < 20_000) } }
+    }
 }

@@ -18,6 +18,8 @@ function icon(k) { return '<svg class="ic" viewBox="0 0 24 24" fill="#fff">' + I
 function pill(k) { return '<span class="pill k' + k + '">' + icon(k) + esc(V.names[k]) + '</span>' }
 function mark(ok) { return '<svg class="mk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="' + (ok ? '#17B26F' : '#E8456B') + '"/><path d="' + (ok ? 'M6.500 12.500l3.800 3.800 7.200-8' : 'M8 8l8 8M16 8l-8 8') + '" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
 var AB = 'ABCD', LOGO = App.logo
+/** Yarışta tek kişi mi var? */
+function solo() { return V.players.length == 1 }
 // Durum
 App.view = function (m) {
   var step = m.step, first = !V || lastStep != step || lastNo != m.no; V = m; W = null
@@ -25,7 +27,7 @@ App.view = function (m) {
   if (first) {
     if (small()) size()
     busyPick = -1; tickS = -1; $('fx').innerHTML = ''; if (sheet && (step == 'OVER' || step == 'LOBBY')) closeSheet()
-    if (step == 'ASK') { SND.ask(); if (!board) buzz() }
+    if (step == 'ASK') { SND.ask(); if (!board && !(own && solo())) buzz() }
     if (step == 'SHOW') { if (board) SND.show(); else SND[m.mine == m.a ? 'good' : 'bad']() }
     if (step == 'OVER') { SND.win(); confetti() }
   }
@@ -36,7 +38,7 @@ window.draw = function () {
   if (ask) return drawAsk()
   if (!V && !W) { frame('wait', '<div class="rdy"><div class="spin"></div></div>'); return }
   if (W) return drawWho()
-  if (board) (({ LOBBY: lobby, OVER: over })[V.step] || game)(); else phone()
+  if (board || own && V.step == 'LOBBY') (({ LOBBY: lobby, OVER: over })[V.step] || game)(); else phone()
 }
 
 // Büyük ekran
@@ -45,8 +47,8 @@ function lobby() {
   for (i = 0; i < 6; i++) t += '<div class="tp"><button class="f k' + i + (V.topics.indexOf(i) >= 0 ? ' on' : '') + '" data-a="topic" data-v="' + i + '" data-k="tp' + i + '"><span class="fb">' + icon(i) + '<span><b>' + esc(V.names[i]) + '</b><small>' + (V.counts ? dots(V.counts[i]) + ' soru' : '') + '</small></span></span></button></div>'
   var seg = ''; [10, 15, 20, 30].forEach(function (x) { seg += '<button class="f' + (V.total == x ? ' on' : '') + '" data-a="total" data-v="' + x + '" data-k="n' + x + '">' + x + '</button>' })
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
-  var set = '<h3>Konular</h3><div class="tps">' + t + '</div><div class="row cnt" style="margin-top:1em"><h3 style="margin:0 1em 0 0">Soru sayısı</h3><div class="seg">' + seg + '</div></div>', go = btn('start', n ? 'Oyunu başlat' : 'Oyuncu bekleniyor', n ? 'p' : '', V.failed ? 'disabled' : ''), out = N ? btn('exit', 'Oyun seçimi', small() ? 's' : '') : ''
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>'
+  var set = '<h3>Konular</h3><div class="tps">' + t + '</div><div class="row cnt" style="margin-top:1em"><h3 style="margin:0 1em 0 0">Soru sayısı</h3><div class="seg">' + seg + '</div></div>', go = btn('start', n ? own && n == 1 ? 'Tek başına başla' : 'Oyunu başlat' : 'Oyuncu bekleniyor', n ? 'p' : '', V.failed ? 'disabled' : ''), out = N ? btn('exit', 'Oyun seçimi', small() ? 's' : '') : ''
+  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
   if (small()) return smallLobby(LOGO + '<div class="grow"></div>' + out, side, set, go)
   frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
   put('ll', LOGO + '<p class="dim" style="font-size:1.150em;margin-top:.4em">Doğruyu ilk bilen en çok puanı alır.</p>' + set + '<div style="margin-top:1.500em">' + go + ' &nbsp;' + out + '</div>')
@@ -83,18 +85,23 @@ function phone() {
   var v = V, p = me(), b = '', i; if (!p) return
   var boss = v.boss == v.me, lob = v.step == 'LOBBY'
   frame('ph', '<div class="ph"><div class="hd row" id="hd"></div><div class="bar" id="bar"><i id="fill"></i></div><div id="bd" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>')
-  put('hd', av(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (lob ? '' : '<span class="dim" style="margin-right:.8em">' + p.rank + '. sıra</span><b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>'))
+  put('hd', face(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (lob ? '' : '<span class="dim" style="margin-right:.8em">' + (solo() ? v.no + ' / ' + v.total : p.rank + '. sıra') + '</span><b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>'))
   $('bar').style.visibility = v.step == 'ASK' ? 'visible' : 'hidden'
   if (lob || v.step == 'READY') b = '<div class="res">' + (lob ? '<h1>Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">Sorular büyük ekranda çıkacak, buradan cevaplayacaksın.</p>' + (boss ? btn('start', 'Oyunu başlat', 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + btn('leave', 'Ayrıl', 's') : '<h1>Soru ' + v.no + '</h1><p style="margin-top:.8em">' + pill(v.topic) + '</p>') + '</div>'
   else if (v.step == 'ASK') {
     var sel = v.mine >= 0 ? v.mine : busyPick; b = '<div class="q' + (v.q.length > 110 ? ' l' : '') + '">' + esc(v.q) + '</div><div class="two">'
     for (i = 0; i < 4; i++) b += '<button class="pk f a' + i + (sel < 0 ? '' : sel == i ? ' sel' : ' no') + '" data-a="pick" data-v="' + i + '"' + (sel < 0 ? '' : ' disabled') + '><span class="fb"><span class="h">' + AB.charAt(i) + '</span><span class="grow">' + esc(v.c[i]) + '</span></span></button>'
-    b += '</div><p class="mid dim sm" style="margin-top:.7em">' + (v.paused ? 'Oyun durdu' : sel < 0 ? 'Hızlı olan daha çok puan alır' : 'Cevabın alındı, ötekiler bekleniyor') + '</p>'
+    b += '</div><p class="mid dim sm" style="margin-top:.7em">' + (v.paused ? 'Oyun durdu' : sel < 0 ? solo() ? 'Ne kadar hızlı, o kadar çok puan' : 'Hızlı olan daha çok puan alır' : solo() ? 'Cevabın alındı' : 'Cevabın alındı, ötekiler bekleniyor') + '</p>'
   } else if (v.step == 'SHOW') {
     var ok = v.mine == v.a; b = '<div class="res">' + mark(ok) + '<h1>' + (ok ? 'Doğru!' : v.mine < 0 ? 'Süre bitti' : 'Yanlış') + '</h1>' + (ok ? '<div class="pt">+' + p.gain + '</div>' : '<p style="margin-top:.6em">Doğru cevap: <b>' + esc(v.c[v.a]) + '</b></p>') + '</div>' + (boss ? '<div class="row"><div class="grow">' + btn('bad', 'Soru hatalı', 's w bad') + '</div><div style="width:.6em"></div><div class="grow">' + btn('next', v.no < v.total ? 'Sıradaki soru' : 'Sonuçlar', 's w p') + '</div></div>' : '')
-  } else b = '<div class="res">' + (p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1><div class="pt">' + dots(p.score) + ' puan</div><p class="dim" style="margin:.6em 0 1em">' + v.no + ' soruda ' + p.right + ' doğru</p>' + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + btn('leave', 'Ayrıl', 's') + '</div>'
+  } else b = '<div class="res">' + (solo() || !v.tv && vw() > vh() ? '' : p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (solo() ? cheer(p.right / Math.max(1, v.no)) : p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1><div class="pt">' + dots(p.score) + ' puan</div><p class="dim" style="margin:.6em 0 1em">' + v.no + ' soruda ' + p.right + ' doğru' + (p.right ? ', ortalama ' + (p.ms / 1000).toFixed(1).replace('.', ',') + ' sn' : '') + '</p>' + (v.tv || solo() ? '' : list1()) + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + (!own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') + '</div>'
   put('bd', b); time()
 }
+
+/** Tek kişilik oyunun sonunda doğru oranına göre söz. */
+function cheer(r) { return r >= .9 ? 'Çok bilmişsin!' : r >= .7 ? 'Harika!' : r >= .5 ? 'Fena değil!' : r > 0 ? 'Bir daha dene' : 'Isınma turuydu' }
+/** Televizyon yoksa sıralama telefonda görünür. */
+function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length && i < 8; i++) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + dots(l[i].score) + '</span></div>'; return '<div class="ls1' + (l.length > 5 || vw() > vh() ? ' many1' : '') + '">' + h + '</div>' }
 
 // Süre
 function time() {
@@ -102,7 +109,7 @@ function time() {
   var l = V.step == 'SHOW' ? 0 : Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()), f = l / V.dur, s = Math.ceil(l / 1000), hot = V.step == 'ASK' && s <= 5
   if ($('arc')) { $('ring').className = 'ring' + (hot ? ' hot' : ''); $('ring').style.visibility = V.step == 'SHOW' ? 'hidden' : 'visible'; $('arc').setAttribute('stroke-dashoffset', 270.200 * (1 - f)); $('arc').setAttribute('stroke', hot ? '#FF6B7C' : '#FFCB47'); $('sec').textContent = s }
   if ($('fill')) { $('fill').style.width = f * 100 + '%'; $('bar').className = 'bar' + (hot ? ' hot' : '') }
-  if (hot && s != tickS && s > 0 && frozen < 0) { tickS = s; if (board) SND.tick() }
+  if (hot && s != tickS && s > 0 && frozen < 0) { tickS = s; if (board || own) SND.tick() }
 }
 setInterval(time, 100)
 
@@ -116,8 +123,9 @@ ACT.pick = function (v) { if (V.mine >= 0 || busyPick >= 0) return; busyPick = +
 window.appBack = function () {
   if (sheet) { ACT.shut(); return true }
   if (ask) return false
-  if (board && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
-  openSheet('Çıkmak istiyor musunuz?', board ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (board && V.step != 'OVER' ? btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  if ((board || own) && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
+  var tab = board || own, on = tab && V.step != 'OVER'
+  openSheet('Çıkmak istiyor musunuz?', tab ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('finish', own && solo() ? 'Oyunu bitir, sonucu göster' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 size(); draw(); if (!ask) connect()
 })()

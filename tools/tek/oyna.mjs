@@ -1,0 +1,14 @@
+// Sanal televizyondaki oyuna tek sahte telefon katılır, karşısında bilgisayarlar oynar: node oyna.mjs <uno|bilgi|poly>
+const g = process.argv[2], t0 = Date.now(), log = s => console.log(((Date.now() - t0) / 1000).toFixed(1), g, s), D = 'a'.repeat(32), port = { uno: 8800, bilgi: 8790, poly: 8770 }[g]
+const w = new WebSocket(`ws://127.0.0.1:${port}/ws`), send = m => w.send(JSON.stringify(m)), later = (m, ms) => setTimeout(() => send(m), ms); let n = 0, went = false, last = '', bots = 0
+const end = (ok, s) => { log(s); process.exit(ok ? 0 : 1) }; w.onerror = () => end(false, 'bağlanamadı'); setTimeout(() => end(n > 20, 'SÜRE, hamle ' + n), g == 'poly' ? 100000 : 170000)
+w.onopen = () => { if (g == 'poly') return send({ t: 'create', name: 'Deneme', pin: '1111', bots: 3, dev: D, rules: {} }); send({ t: 'hello', dev: D }); send({ t: 'join', name: 'Can' }) }
+w.onmessage = e => { const m = JSON.parse(e.data); if (m.t == 'opened') return send({ t: 'hello', s: m.s, role: 'play', dev: D, pin: '1111' }); if (m.t == 'who' && g == 'poly') return send({ t: 'join', name: 'Can' }); if (m.t == 'err') log('uyarı ' + m.x); if (m.t != 'view') return
+  if (g == 'bilgi') { if (m.step == 'LOBBY' && !went && m.players.length) { went = true; send({ t: 'set', total: 5 }); later({ t: 'start' }, 3000) } if (m.step == 'ASK' && m.mine < 0 && last != m.no) { last = m.no; n++; log('soru ' + n); later({ t: 'pick', c: n % 4, no: m.no }, 1500) } if (m.step == 'OVER' && went) end(n == 5, 'bitti ' + m.players[0].score); return }
+  if (g == 'uno') { if (m.step == 'LOBBY' && !went && m.players.length) { went = true; log(m.bots + ' bilgisayar'); send({ t: 'rules', v: { mode: 0, goal: false } }); later({ t: 'start' }, 4000) }
+    if (m.step == 'OVER' && went) end(true, 'bitti ' + m.players.map(p => p.name + ' ' + p.cards).join(', ')); if (m.step != 'PLAY' || !m.my || last == m.g.rev) return; last = m.g.rev; if (++n % 10 == 0) log('hamle ' + n); if (!m.my.wait) return
+    const a = x => later({ t: 'act', a: x }, 900), o = m.hand.find(c => c.can); if (m.my.ask) a({ t: 'color', c: 2 }); else if (o) { if (m.my.call) send({ t: 'act', a: { t: 'call' } }); a({ t: 'play', card: o.id, c: 1 }) } else a({ t: m.my.take ? 'take' : m.my.pass ? 'pass' : 'draw' }); return }
+  const v = m.g; if (!v) { if (!went && m.me) { went = true; log(m.seats.length + ' koltuk'); later({ t: 'start' }, 12000) } return }
+  for (const x of v.log) if (x.n > bots) { bots = x.n; if (['buy', 'sold', 'trade', 'offer', 'bid'].includes(x.t)) log(x.x); n++ }
+  const k = v.step + '/' + (v.au ? v.au.high : '') + v.phase; if (last == k) return; const A = (a, o) => { last = k; later({ t: 'act', a, step: v.step, ...o }, 900) }, me = m.seats.find(s => s.id == m.me)
+  if (v.au) { if (v.au.by != m.me && !v.au.passed.includes(m.me)) A('pass') } else if (v.wait == m.me && !v.debt) A({ ROLL: 'roll', BUY: 'buy', CARD: 'ok' }[v.phase] || 'end') }

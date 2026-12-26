@@ -20,6 +20,12 @@ class OkeyTest {
         val h = t("r9 r10 r11 r12 k13 y13 r13 b3 b4 f y7 y8 j k1 k2 k6 r4 y4 b12 y1 r6 b11"); val s = Solver(w, false, true).solve(h); assertTrue("${s.points}", s.points >= 117); assertEquals(h.size, s.groups.sumOf { it.ids.size } + s.rest.size)
         assertEquals(14, Solver(w, true, false).solve(t("b6 b7 b8 b9 k11 y11 r11 r12 r13 r1 y6 y7 j y9")).covered); assertEquals(7, pairsOf(t("r1 r1 b2 b2 k3 k3 y4 y4 r9 r9 b8 b8 y6 j"), w).first.size)
     }
+    /** İlan etmeden de yedi çiftle bitilir; ilan eden seriyle bitiremez. */
+    @Test fun pairs() {
+        for (on in listOf(true, false)) { val g = Engine(Rules(mapOf("yuzbir" to false, "vow" to on)), 2, Random(3), null, 0); val x = kindOf(g.w.joker * 2); val c = (0 until 52).filter { it != x && it != g.indicator }.take(7)
+            assertEquals(2, g.wins(c.flatMap { listOf(it * 2, it * 2 + 1) })); assertEquals(2, g.wins(c.take(6).flatMap { listOf(it * 2, it * 2 + 1) } + c[6] * 2 + x * 2)); assertEquals(0, g.wins(c.take(5).flatMap { listOf(it * 2, it * 2 + 1) } + listOf(c[5], c[6], c[5] + 26, c[6] + 13).map { it * 2 }))
+        }
+    }
     /** Bilgisayarlar her ayarla baştan sona oynar: taş kaybolmaz, oyun takılmaz, kayıttan aynı sürer. */
     @Test fun plays() {
         val rnd = Random(7); var fin = 0; var empty = 0; val n = 120; val kinds = HashMap<String, Int>()

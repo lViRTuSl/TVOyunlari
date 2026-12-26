@@ -82,5 +82,5 @@ function info(f, seven) {
 }
 return { face: face, back: BACK, info: info, pal: pal, sym: function (c) { return '<svg class="sy" viewBox="-10 -10 20 20">' + sym(c, 1) + '</svg>' }, set: function (d) { dark = !!d }, isDark: function () { return dark }, icon: function (k, n, c) { return '<svg class="ki" viewBox="-26 -26 52 52">' + icon(k, n, c) + '</svg>' } }
 })()
-var App = { key: 'tu', mode: 0, title: 'TVuno', info: 'Masa büyük ekranda, kartların telefonunda', host: 'Masayı bu cihaz göstersin', safe: 'Yerin ve kartların duruyor.', logo: '' }
+var App = { key: 'tu', mode: 0, title: 'TVuno', info: 'Masa büyük ekranda, kartların telefonunda', own: 'Televizyon gerekmez. Tek başına bilgisayara karşı ya da arkadaşlarınla: herkes masayı ve kartlarını kendi telefonunda görür.', invite: 'Kamerayla okutur, sıradaki elde masaya oturur.', host: 'Masayı bu cihaz göstersin', safe: 'Yerin ve kartların duruyor.', logo: '' }
 App.logo = '<div class="ulogo"><i class="l0">T</i><i class="l1">V</i><i class="l2">u</i><i class="l3">n</i><i class="l4">o</i></div>'

@@ -148,7 +148,7 @@ class Rules(m: Obj = emptyMap()) {
             Switch("steal", "Yerden okey alma", "Yerine gerçek taşı koyan okeyi alır.", false, 1),
             Switch("show", "Göstergeli", "Eşini ilk turda gösteren, ötekilerden 1 puan düşürür.", true, 0),
             Switch("paint", "Renkli gösterge", "Gösterge kırmızı ya da siyahsa puanlar iki katı.", false, 0),
-            Switch("vow", "Çifte gidiş ilanı", "Çifte giden bunu söyler, yalnız çiftle bitirir.", false, 0),
+            Switch("vow", "Çifte gidiş ilanı", "Çifte giden isterse duyurur, o el yalnız çiftle bitirir.", false, 0),
             Switch("team", "Eşli", "Karşılıklı oturanlar ortak, puan birlikte.", false, -1),
             Switch("bots", "Bilgisayar tamamlasın", "Boş koltuklara bilgisayar oyuncusu oturur.", true, -1),
             Switch("help", "Kolay oyun modu", "İsteyenin telefonunda öneri çıkar.", true, -1),

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: |
-          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/tabu/{Deck,Tabu}.kt tools/tabu/Masa.kt -include-runtime -d /tmp/tb.jar 2>&1 | grep -v warning | head -30 &
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/tabu/{Deck,Tabu}.kt tools/tabu/Masa.kt -include-runtime -d /tmp/tb.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; wait
       - run: |
           ln -s /tmp/pw/node_modules node_modules

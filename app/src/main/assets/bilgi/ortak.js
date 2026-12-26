@@ -10,7 +10,7 @@ function newDev() { var s = ''; while (s.length < 32) s += 'abcdef0123456789'.ch
 var ck = /mpdev=([0-9a-zA-Z]+)/.exec(document.cookie), fromUrl = /[?&]d=([0-9a-zA-Z]{16,64})/.exec(SEARCH), dev = N ? N.dev() : fromUrl ? fromUrl[1] : store.get('dev') || (ck ? ck[1] : newDev()); store.set('dev', dev)
 /** Soruyu gösteren ekran mı? Televizyonda hep öyle; uygulamalı telefonda sorulur. */
 var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board, own = /[?&]r=own/.test(SEARCH)
-/** [own]: televizyonsuz oyun; bu telefon masayı yürütür ve sahibi de oynar. Yalnız oyun sayfası isterse açılır. */
+/** [own]: televizyonsuz oyun; bu telefon masayı yürütür ve sahibi de oynar. Oyun sayfası isterse açılır (App.own düğmenin altındaki açıklama). */
 var form = { name: store.get('name') || '' }, sheet = null
 
 // Ses: tarayıcıda üretilir
@@ -31,7 +31,7 @@ function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
   var w = ws = new WebSocket('ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
   w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
-  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') App.view(m); else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x) }
+  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; App.view(m); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x) }
   w.onclose = function () { if (w === ws) lost() }
 }
 function lost() { wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }
@@ -43,7 +43,9 @@ function toast(x) { var d = document.createElement('div'); d.className = 'toast'
 
 // Çizimler
 function hue(i) { return 'hsl(' + Math.round(i * 137.500 % 360) + ',' + (i % 2 ? 62 : 74) + '%,' + (i % 3 == 1 ? 46 : 54) + '%)' }
-function av(p) { return '<span class="av" style="background:' + hue(p.color) + '">' + esc(p.name.charAt(0).toLocaleUpperCase('tr')) + '</span>' }
+var ROBOT = '<svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="7" width="18" height="13" rx="4"/><rect x="11" y="2" width="2" height="5"/><circle cx="12" cy="2.500" r="2"/></g><circle cx="8.500" cy="13" r="2" fill="#4A6184"/><circle cx="15.500" cy="13" r="2" fill="#4A6184"/></svg>'
+/** Oyuncunun yuvarlağı: baş harfi, bilgisayarsa kendi renginde robot. */
+function av(p) { return p.bot ? '<span class="av rbt" style="background:' + hue(p.color) + '">' + ROBOT + '</span>' : '<span class="av" style="background:' + hue(p.color) + '">' + esc(p.name.charAt(0).toLocaleUpperCase('tr')) + '</span>' }
 function dots(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.') }
 function btn(a, t, c, d) { return '<button class="btn f ' + (c || '') + '" data-a="' + a + '" data-k="' + a + '" ' + (d || '') + '>' + t + '</button>' }
 function medal(i) { var c = [['#FFD65A', '#C98A0C'], ['#E4EAF3', '#8492A8'], ['#F0B07C', '#9C5524']][i]; return '<svg class="md" viewBox="0 0 24 24"><path d="M7 1h4l2 7H9zM17 1h-4l-2 7h4z" fill="' + ['#E8456B', '#2F7DE8', '#17996B'][i] + '"/><circle cx="12" cy="15" r="7.500" fill="' + c[1] + '"/><circle cx="12" cy="15" r="6" fill="' + c[0] + '"/><text x="12" y="18" text-anchor="middle" font-size="8.500" font-weight="700" fill="#3A2300" font-family="Fredoka">' + (i + 1) + '</text></svg>' }
@@ -74,10 +76,12 @@ window.addEventListener('resize', function () { size(); if (window.draw) draw() 
 function confetti() { if (N && N.weak && N.weak()) return; var h = ''; for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + hue(i) + ';-webkit-animation-delay:' + -Math.random() * 4 + 's;animation-delay:' + -Math.random() * 4 + 's"></i>'; $('fx').innerHTML = h; setTimeout(function () { if (V && V.step == 'OVER') $('fx').innerHTML = '' }, 14000) }
 function me() { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].id == V.me) return V.players[i]; return null }
 
+/** Oyunu yürüten telefonda adın yuvarlağı menüyü de açar. */
+function face(p) { return own ? '<button class="mnb" data-a="menu" aria-label="Menü">' + av(p) + '<i></i></button>' : av(p) }
 /** Telefonun ilk ekranı: ad yazılır ya da kopan oyuncu kendi adını seçer. */
 function drawAsk() {
   frame('page', '<div class="page"><div class="in" id="pg"></div></div>')
-  put('pg', '<div class="mid" style="margin:2em 0 1.500em">' + App.logo + '<p class="dim" style="margin-top:.5em">' + App.info + '</p></div>' + (N.canScan() ? btn('scan', 'Televizyondaki oyuna katıl', 'p w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyonda ' + App.title + ' açıkken çıkan QR kodu okutursun.</p>' : '') + btn('host', '' + App.host + '', 'w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyon yoksa bu ekran ortada durur, ötekiler QR ile katılır.</p>' + btn('exit', 'Oyun seçimi', 's w'))
+  put('pg', '<div class="mid" style="margin:2em 0 1.500em">' + App.logo + '<p class="dim" style="margin-top:.5em">' + App.info + '</p></div>' + (App.own ? btn('own', 'Bu telefonda oyna', 'p w') + '<p class="dim sm mid" style="margin-top:.6em">' + App.own + '</p>' : '') + (N.canScan() ? btn('scan', 'Televizyondaki oyuna katıl', App.own ? 'w' : 'p w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyonda ' + App.title + ' açıkken çıkan QR kodu okutursun.</p>' : '') + btn('host', '' + App.host + '', 'w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyon yoksa bu ekran ortada durur, ötekiler QR ile katılır.</p>' + btn('exit', 'Oyun seçimi', 's w'))
 }
 
 function drawWho() {
@@ -94,6 +98,8 @@ function openSheet(t, x, l) { sheet = l; if (V && !V.held) { heldBy = true; send
 function closeSheet() { sheet = null; $('sheet').className = ''; $('sheet').innerHTML = ''; focusMain() }
 function home() { location.href = N ? N.home() : '/' }
 App.act = {
+  own: function () { ask = false; own = true; size(); connect(); draw() }, menu: function () { window.appBack() },
+  invite: function () { closeSheet(); openSheet('Arkadaşını çağır', App.invite, '<div style="width:12em;margin:.8em auto 0">' + QR.svg(V.url) + '</div>' + btn('shut', 'Tamam', 'p')) },
   scan: function () { N.scan() }, host: function () { ask = false; board = true; size(); connect(); draw() }, exit: function () { if (N) N.exit() },
   join: function () { form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } store.set('name', form.name); ctx(); send({ t: 'join', name: form.name }) }, claim: function (v) { send({ t: 'claim', id: +v }) },
   start: function () { send({ t: 'start' }) }, next: function () { send({ t: 'next' }) }, again: function () { send({ t: 'again' }) }, leave: function () { send({ t: 'leave' }) }, hold: function () { send({ t: 'hold', on: !V.held }) },

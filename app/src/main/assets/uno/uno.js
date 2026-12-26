@@ -12,10 +12,10 @@ var SND = {
 var TONE = SND, REC = { play: ['ucus1', 'ucus2', 'ucus3'], draw: ['cek'], turn: ['sira'], bad: ['eyvah'], color: ['renk'], skip: ['yay'], rev: ['yon'], one: ['tek'], shot: ['patla'], bomb: ['bomba'], chute: ['parasut'], flip: ['karanlik'], win: ['kazan'], swap: ['degis'], deal: ['basla'] }, VOL = { draw: .5, play: .8, turn: .9, color: .7, bad: .8 }, PS = {}
 var VOICE = ['basla', 'tek', 'tek2', 'yon', 'yon2', 'pas', 'parasut', 'ceza', 'ceza2', 'ceza3', 'renk', 'degis', 'ele', 'yaka', 'hakli', 'bosa', 'karanlik', 'el', 'kazan'], said = 0
 TONE.deal = TONE.swap; TONE.bomb = TONE.shot; SND = {}
-Object.keys(REC).forEach(function (k) { PS[k] = function () { var l = REC[k]; return sample(l[Math.floor(Math.random() * l.length)], VOL[k] || 1) || TONE[k]() }; SND[k] = function () { if (board) PS[k]() } })
+Object.keys(REC).forEach(function (k) { PS[k] = function () { var l = REC[k]; return sample(l[Math.floor(Math.random() * l.length)], VOL[k] || 1) || TONE[k]() }; SND[k] = function () { if (board || own) PS[k]() } })
 /** Kısa konuşma, yalnız masadan. Üst üste binmesin diye arada en az beş saniye olur, büyük anlar beklemez. */
-function talk(l, at, big) { var t = Date.now(); if (!board || !big && t - said < 5000) return; l = l.split(' '); if (sample('k_' + l[Math.floor(Math.random() * l.length)], 1, at)) said = t + 1000 * (at || 0) }
-function loadAll() { if (loadAll.ok) return; loadAll.ok = true; if (!board) return load(['sira', 'ucus1', 'ucus2', 'ucus3', 'cek', 'eyvah', 'kazan', 'k_sira']); var l = [], k; for (k in REC) l = l.concat(REC[k]); load(l.concat(VOICE.map(function (v) { return 'k_' + v }))) }
+function talk(l, at, big) { var t = Date.now(); if (!(board || own) || !big && t - said < 5000) return; l = l.split(' '); if (sample('k_' + l[Math.floor(Math.random() * l.length)], 1, at)) said = t + 1000 * (at || 0) }
+function loadAll() { if (loadAll.ok) return; loadAll.ok = true; if (!board && !own) return load(['sira', 'ucus1', 'ucus2', 'ucus3', 'cek', 'eyvah', 'kazan', 'k_sira']); var l = [], k; for (k in REC) l = l.concat(REC[k]); load(l.concat(VOICE.concat(own ? ['sira'] : []).map(function (v) { return 'k_' + v }))) }
 function low(s) { return s.toLocaleLowerCase('tr') }
 function seat(at) { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].at === at) return V.players[i]; return { name: '?', color: 0 } }
 function nm(at) { return esc(seat(at).name) }
@@ -51,7 +51,7 @@ window.draw = function () {
   if (!V && !W) { frame('wait', '<div class="rdy"><div class="spin"></div></div>'); return }
   document.body.className = (V && V.g && V.g.dark ? 'dark' : '') + (board ? ' brd' : ' phn') + (weak ? ' weak' : '')
   if (W) { hideBig(); return drawWho() }
-  if (!board) return phone()
+  if (!board && !(own && V.step == 'LOBBY')) return phone()
   if (V.step == 'LOBBY') lobby(); else if (V.step == 'PLAY') table(); else ends()
 }
 
@@ -60,17 +60,20 @@ function modeName() { return V.spec ? V.spec.modes[V.rules.mode].t : MODES[V.rul
 var MODES = ['Klasik', 'Acımasız', 'İki Yüzlü', 'Hep Joker', 'Kart Topu', 'Takım', 'Güç Kartı', 'Üç Yığın']
 var MICON = [['n', 0, 7], ['x', -1, 10], ['f', 3, 0], ['w', -1, 0], ['hf', -1, 0], ['m', 2, 0], ['wf', -1, 0], ['two', 1, 0]]
 function lobby() {
-  var i, s = V.spec, m = s.modes[V.rules.mode], t = '', w = '', p = '', n = V.players.length, l = ''
+  var i, s = V.spec, m = s.modes[V.rules.mode], t = '', w = '', p = '', n = V.players.length, l = '', bs = '', lv = ''
   for (i = 0; i < s.modes.length; i++) t += '<div class="mo"><button class="f' + (i == V.rules.mode ? ' on' : '') + '" data-a="mode" data-v="' + i + '" data-k="m' + i + '"><span class="fb">' + Kart.icon(MICON[i][0], MICON[i][2], MICON[i][1] < 0 ? '#fff' : Kart.pal(MICON[i][1]).c) + '<span class="grow"><b>' + s.modes[i].t + '</b><small>' + s.modes[i].x + '</small></span></span></button></div>'
   for (i = 0; i < s.sw.length; i++) { var k = s.sw[i].k, must = m.must.indexOf(k) >= 0; if (m.off.indexOf(k) >= 0) continue; w += '<div class="sw"><button class="f' + (V.rules[k] ? ' on' : '') + '"' + (must ? ' disabled' : '') + ' data-a="sw" data-v="' + k + '" data-k="s' + k + '"><i></i><span class="grow"><b>' + s.sw[i].t + '</b><small>' + s.sw[i].x + '</small></span></button></div>' }
   for (i = 0; i < s.limits.length; i++) l += '<button class="f' + (V.rules.limit == s.limits[i] ? ' on' : '') + '" data-a="limit" data-v="' + s.limits[i] + '" data-k="l' + i + '">' + (s.limits[i] ? s.limits[i] + ' sn' : 'Sınırsız') + '</button>'
+  for (i = 0; i < s.bots.length; i++) bs += '<button class="f' + (V.rules.bots == s.bots[i] ? ' on' : '') + '" data-a="bots" data-v="' + s.bots[i] + '" data-k="b' + i + '">' + (s.bots[i] < 0 ? 'Oto' : s.bots[i] || 'Yok') + '</button>'
+  for (i = 0; i < s.levels.length; i++) lv += '<button class="f' + (V.rules.level == i ? ' on' : '') + '" data-a="level" data-v="' + i + '" data-k="v' + i + '">' + s.levels[i] + '</button>'
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
-  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + '<div class="ppl">' + p + '</div>'
-  if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim, go)
+  if (V.bots && n) p += '<span class="pp">' + av({ bot: true, color: 3 }) + V.bots + ' bilgisayar</span>'
+  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : n == 1 && V.bots ? 'Bilgisayara karşı başla' : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', rob = '<h3>Bilgisayar</h3><div class="seg">' + bs + '</div>', pow = '<div class="seg">' + lv + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
+  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
+  if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim + rob + '<p class="dim sm" style="margin:.5em 0 .7em">Oto: tek başınaysan üç rakip oturur.</p>' + pow, go)
   else {
     frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
-    put('ll', '<div class="row">' + head + '</div>' + set + '<div class="row lim">' + go + '<div class="grow"></div>' + lim + '</div>'); put('lr', side)
+    put('ll', '<div class="row">' + head + ' &nbsp;' + go + '</div>' + set + '<div class="row lim">' + lim + '<div class="grow"></div>' + rob + '<div style="width:.7em"></div>' + pow + '</div>'); put('lr', side)
   }
   if (sheet == 'shelf') shelf()
 }
@@ -258,12 +261,14 @@ function phone() {
   hideBig(); els = {}; prevHand = null
   var boss = v.boss == v.me, b = '<div class="res">'
   frame('ph', '<div class="ph"><div class="hd row" id="hd"></div><div id="bd" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>')
-  put('hd', av(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (v.goal && v.step != 'LOBBY' ? '<b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>' : ''))
+  put('hd', face(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (v.goal && v.step != 'LOBBY' ? '<b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>' : ''))
   if (v.step == 'LOBBY') b += LOGO + '<h1 style="margin-top:.7em">Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">Oyun: ' + modeName() + '. Kartların bu ekranda açılacak.</p>' + (boss ? btn('start', v.blocked || 'Oyunu başlat', v.blocked ? 'w' : 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + btn('leave', 'Ayrıl', 's')
-  else if (v.step == 'PLAY') b += p.out ? '<h1>Elendin</h1><p class="dim" style="margin-top:.6em">25 karta ulaştın. Oyunu televizyondan izle.</p>' : '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Bu el sürüyor, sıradaki elde kart alacaksın.</p>' + btn('leave', 'Ayrıl', 's')
-  else { var win = g && p.at >= 0 && (p.at == g.winner || mode() == 5 && p.team == seat(g.winner).team); b += (v.step == 'OVER' && p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (v.step == 'OVER' ? (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') : win ? 'Eli sen kazandın!' : 'Eli ' + (g ? nm(g.winner) : '') + ' kazandı') + '</h1>' + (v.goal ? '<div class="pt">' + dots(p.score) + ' puan</div>' : '') + '<div style="height:1em"></div>' + (boss ? btn(v.step == 'OVER' ? 'again' : 'next', v.step == 'OVER' ? 'Yeni oyun' : 'Sıradaki el', 'p w') : '') + (v.step == 'OVER' ? btn('leave', 'Ayrıl', 's') : '') }
+  else if (v.step == 'PLAY') b += p.out ? '<h1>Elendin</h1><p class="dim" style="margin-top:.6em">25 karta ulaştın. Oyunu buradan izle.</p>' : '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Bu el sürüyor, sıradaki elde kart alacaksın.</p>' + btn('leave', 'Ayrıl', 's')
+  else { var win = g && p.at >= 0 && (p.at == g.winner || mode() == 5 && p.team == seat(g.winner).team); b += (v.step == 'OVER' && p.rank < 4 && (v.tv || vw() < vh()) ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (v.step == 'OVER' ? (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') : win ? 'Eli sen kazandın!' : 'Eli ' + (g ? nm(g.winner) : '') + ' kazandı') + '</h1>' + (v.goal ? '<div class="pt">' + dots(p.score) + ' puan</div>' : '') + '<div style="height:1em"></div>' + (v.tv ? '' : list1()) + (boss ? btn(v.step == 'OVER' ? 'again' : 'next', v.step == 'OVER' ? 'Yeni oyun' : 'Sıradaki el', 'p w') : '') + (v.step != 'OVER' ? '' : !own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') }
   put('bd', b + '</div>')
 }
+/** Televizyon yoksa sıralama telefonda görünür. */
+function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length; i++) if (l[i].at >= 0) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + (V.goal ? (l[i].last ? '+' + l[i].last + ' · ' : '') + dots(l[i].score) : l[i].out ? 'Elendi' : l[i].cards ? l[i].cards + ' kart' : 'Bitti') + '</span></div>'; return '<div class="ls1' + (l.length > 6 || vw() > vh() ? ' many1' : '') + '">' + h + '</div>' }
 /** Akış satırı: son hamleler yazıyla. */
 var feed = []
 function note(e, v) {
@@ -303,9 +308,9 @@ function myTurn() {
 function play(p, g) {
   var y = V.my, i, h = '', s = '', nx = !g.over && !p.out && nextAt(V) === p.at && !y.turn
   if (frame('hand', '<div class="hp1"><div id="tb"><div id="glow"></div><div id="ring"></div><div id="deck"></div><div id="piles"></div><div id="seats"></div><div id="pen"></div></div><div class="row" id="hd"></div><div id="md"></div><div id="inf"><div id="fd"></div><div id="tu"></div><div id="ac"></div></div><div id="hw"><div id="hand"></div></div></div>')) { els = {}; prevHand = null; bindHand() }
-  put('hd', av(p) + '<div class="nme" id="nme"><b class="cut">' + esc(p.name) + '</b><small>' + (p.out ? 'Elendin' : V.hand.length + ' kart') + (V.goal ? ' · <span class="gold">' + dots(p.score) + ' puan</span>' : '') + '</small></div>' + (mode() == 6 ? '<em class="' + (p.power ? 'gr' : 'rd') + '"></em>' : '') + '<div class="grow"></div><small class="rt">' + MODES[mode()] + (V.goal ? ', ' + V.round + '. el<br>hedef ' + dots(V.goal) : '') + '</small>')
+  put('hd', face(p) + '<div class="nme" id="nme"><b class="cut">' + esc(p.name) + '</b><small>' + (p.out ? 'Elendin' : V.hand.length + ' kart') + (V.goal ? ' · <span class="gold">' + dots(p.score) + ' puan</span>' : '') + '</small></div>' + (mode() == 6 ? '<em class="' + (p.power ? 'gr' : 'rd') + '"></em>' : '') + '<div class="grow"></div><small class="rt">' + MODES[mode()] + (V.goal ? ', ' + V.round + '. el<br>hedef ' + dots(V.goal) : '') + '</small>')
   drawFeed()
-  var t = V.paused ? (V.held ? 'Oyun duraklatıldı' : 'Televizyon bekleniyor') : p.out ? 'Elendin, oyunu buradan izle' : y.give ? 'Ortağına vereceğin karta dokun' : y.ask ? 'Bir renk seç' : y.turn && y.doubt ? nm(g.doubt) + ' ' + (g.pen ? '+' + g.pen : 'renk avı') + ' attı. Elinde o renk var mıydı?' : y.turn && y.take ? 'Ceza sende: ' + (g.pen ? '+' + g.pen : '') + '. Üstüne at ya da çek' : y.pair ? 'Aynı renkten bir kart daha atabilirsin' : y.turn ? 'Sıra sende!' : 'Sıra: ' + (g.wait.length ? nm(g.wait[0]) : '')
+  var t = V.paused ? (V.held ? 'Oyun duraklatıldı' : 'Masayı açan cihaz bekleniyor') : p.out ? 'Elendin, oyunu buradan izle' : y.give ? 'Ortağına vereceğin karta dokun' : y.ask ? 'Bir renk seç' : y.turn && y.doubt ? nm(g.doubt) + ' ' + (g.pen ? '+' + g.pen : 'renk avı') + ' attı. Elinde o renk var mıydı?' : y.turn && y.take ? 'Ceza sende: ' + (g.pen ? '+' + g.pen : '') + '. Üstüne at ya da çek' : y.pair ? 'Aynı renkten bir kart daha atabilirsin' : y.turn ? 'Sıra sende!' : 'Sıra: ' + (g.wait.length ? nm(g.wait[0]) : '')
   put('tu', '<div class="tu' + (V.paused ? '' : y.wait ? ' me' : nx ? ' nx' : '') + (t.length > 26 ? ' lg1' : '') + '"><h2>' + t + '</h2>' + (nx && !V.paused ? '<b class="nx2">Sonra sen, hazırlan</b>' : '') + '<span id="tm"></span></div>')
   if (y.call) s += btn('call', 'TVUNO!', 'one'); if (y['catch'] != null) s += btn('catch', 'Yakala: ' + nm(y['catch']), 'bad1')
   if (y.doubt) s += btn('doubt', 'İtiraz et', 's'); if (y.take) s += btn('take', g.pen ? g.pen + ' kart çek' : 'Rengi bulana kadar çek', 's bad'); if (y.draw) s += btn('draw', V.rules.cannon ? 'Topu ateşle' : V.rules.until ? 'Oynayana kadar çek' : 'Kart çek', 's' + (canAny() ? '' : ' p')); if (y.pass) s += btn('pass', y.pair ? 'Bu kadar' : 'Elimde kalsın', 's')
@@ -417,12 +422,12 @@ function feel(ev, fresh) {
 }
 
 // Süre
-function time() { var t = $('tm'); if (!t || !V) return; var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000); if (V.left < 0) { t.textContent = ''; return } var s = board && V.step == 'PLAY' ? (l <= 15 ? l : '') : !board ? l + ' sn' : l + ' sn'; if (t.textContent != s) t.textContent = s }
+function time() { var t = $('tm'); if (!t || !V) return; var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000); if (V.left < 0) { t.textContent = ''; return } var s = V.step == 'PLAY' && V.g && V.g.wait.some(function (a) { return seat(a).bot }) ? '' : board && V.step == 'PLAY' ? (l <= 15 ? l : '') : l + ' sn'; if (t.textContent != s) t.textContent = s }
 setInterval(time, 250)
 
 // Düğmeler
 var A = App.act
-A.mode = function (v) { send({ t: 'rules', v: { mode: +v } }) }; A.limit = function (v) { send({ t: 'rules', v: { limit: +v } }) }; A.sw = function (k) { var o = {}; o[k] = !V.rules[k]; send({ t: 'rules', v: o }) }
+A.mode = function (v) { send({ t: 'rules', v: { mode: +v } }) }; A.bots = function (v) { send({ t: 'rules', v: { bots: +v } }) }; A.level = function (v) { send({ t: 'rules', v: { level: +v } }) }; A.limit = function (v) { send({ t: 'rules', v: { limit: +v } }) }; A.sw = function (k) { var o = {}; o[k] = !V.rules[k]; send({ t: 'rules', v: o }) }
 A.shelf = shelf; A.load = function (v) { closeSheet(); send({ t: 'open', id: v }) }; A.del = function (v) { openSheet('Oyun silinsin mi?', 'Kayıtlı oyun silinir, geri alınamaz.', btn('shelf', 'Vazgeç', 'p') + btn('delok', 'Evet, sil', 'bad', 'data-v="' + v + '"')) }; A.delok = function (v) { send({ t: 'del', id: v }); closeSheet() }
 A.park = function () { heldBy = false; closeSheet(); send({ t: 'park' }) }
 A.at = function () { sel.flex = false; next() }; A.flex = function () { sel.flex = true; next() }; A.ver = function () { act({ t: 'give', card: sel.id }); hideBig() }
@@ -432,9 +437,9 @@ window.appBack = function () {
   if (sheet) { A.shut(); return true }
   if (sel && sel.m != 'ask') { A.nope(); return true }
   if (ask) return false
-  if (board && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
-  var on = board && V.step != 'OVER'
-  openSheet('Çıkmak istiyor musunuz?', board ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Kartların durur. Yokken sıran gelirse yerine basit bir hamle yapılır.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  if ((board || own) && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
+  var tab = board || own, on = tab && V.step != 'OVER'
+  openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Kartların durur. Yokken sıran gelirse yerine basit bir hamle yapılır.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 window.addEventListener('resize', function () { if (V && V.hand && $('hand')) render() })
 size(); draw(); if (!ask) connect()
