@@ -132,7 +132,6 @@
 3 Senaryo: yazmak, film, metin, dizi, hikâye, oyuncu, diyalog
 
 [Müzik]
-1 Zil: kapı, çalmak, okul, ses, bisiklet, basmak, ders
 1 Piyano: tuş, siyah, beyaz, çalmak, kuyruklu, Fazıl Say, pedal
 1 Gitar: tel, çalmak, pena, akor, elektro, müzik, rock
 1 Davul: çalmak, vurmak, Ramazan, zurna, düğün, tokmak, ses

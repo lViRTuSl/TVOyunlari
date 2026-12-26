@@ -9,7 +9,8 @@ var store = { get: function (k) { try { return localStorage.getItem(App.key + '.
 function newDev() { var s = ''; while (s.length < 32) s += 'abcdef0123456789'.charAt(Math.floor(Math.random() * 16)); return s }
 var ck = /mpdev=([0-9a-zA-Z]+)/.exec(document.cookie), fromUrl = /[?&]d=([0-9a-zA-Z]{16,64})/.exec(SEARCH), dev = N ? N.dev() : fromUrl ? fromUrl[1] : store.get('dev') || (ck ? ck[1] : newDev()); store.set('dev', dev)
 /** Soruyu gösteren ekran mı? Televizyonda hep öyle; uygulamalı telefonda sorulur. */
-var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board
+var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board, own = /[?&]r=own/.test(SEARCH)
+/** [own]: televizyonsuz oyun; bu telefon masayı yürütür ve sahibi de oynar. Yalnız oyun sayfası isterse açılır. */
 var form = { name: store.get('name') || '' }, sheet = null
 
 // Ses: tarayıcıda üretilir
@@ -29,7 +30,7 @@ function send(m) { if (ws && ws.readyState == 1) ws.send(JSON.stringify(m)) }
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
   var w = ws = new WebSocket('ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
-  w.onopen = function () { send({ t: 'hello', board: board, dev: dev }) }
+  w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
   w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') App.view(m); else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x) }
   w.onclose = function () { if (w === ws) lost() }
 }
@@ -61,9 +62,9 @@ function vw() { return document.documentElement.clientWidth || window.innerWidth
 function vh() { return document.documentElement.clientHeight || window.innerHeight }
 function size() {
   var w = vw(), h = vh(), wide = w > h * 1.120, c = document.documentElement
-  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); if (!board && !wide) c.className = c.className.replace('nar', 'dik')
+  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); var ob = board || own && (!V || V.step == 'LOBBY'); if (!ob && !wide) c.className = c.className.replace('nar', 'dik')
   // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
-  var m = Math.min(w, h), sml = board && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
+  var m = Math.min(w, h), sml = ob && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
   c.style.fontSize = document.body.style.fontSize = (f || (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23))))) + 'px'
 }
 function small() { return document.documentElement.className.indexOf('sml') >= 0 }
@@ -102,7 +103,7 @@ App.act = {
 document.addEventListener('click', function (e) { var b = e.target; while (b && b !== document && !(b.getAttribute && b.getAttribute('data-a'))) b = b.parentNode; if (!b || b === document || b.disabled) return; ctx(); if ($('nm')) form.name = $('nm').value; App.act[b.getAttribute('data-a')](b.getAttribute('data-v')) })
 document.addEventListener('input', function (e) { if (e.target.id == 'nm') form.name = e.target.value })
 
-// Kumanda
+// Kumanda. App.rows açıksa önce aynı sıradaki (yukarı ve aşağıda aynı sütundaki) düğmeye gidilir
 function spots() { var r = sheet ? $('sheet') : $('app'), l = r.querySelectorAll('.f'), o = []; for (var i = 0; i < l.length; i++) if (!l[i].disabled && l[i].offsetParent) o.push(l[i]); return o }
 function focusMain() { if (TV) setTimeout(function () { var l = spots(), b = null, i; for (i = 0; i < l.length; i++) if (/ p\b/.test(l[i].className)) b = l[i]; if (!b) for (i = 0; i < l.length; i++) if (l[i].getAttribute('data-a') == 'hold') b = l[i]; b = b || l[0]; if (b) b.focus() }, 30) }
 document.addEventListener('keydown', function (e) {
@@ -111,7 +112,7 @@ document.addEventListener('keydown', function (e) {
   if (!d || e.target.tagName == 'INPUT' && d[0]) return
   var l = spots(), f = document.activeElement, best = null, bs = 1e9; if (!l.length) return; e.preventDefault(); if (l.indexOf(f) < 0) return focusMain()
   var a = f.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2
-  l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (c < bs) { bs = c; best = n } })
+  l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (App.rows && Math.abs(d[0] ? y : x) > (d[0] ? a.height + r.height : a.width + r.width) / 2) c += 3000; if (c < bs) { bs = c; best = n } })
   if (best) best.focus()
 })
 window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/$/.exec(t); if (!m) return toast('Bu bir ' + App.title + ' kodu değil'); location.href = t }

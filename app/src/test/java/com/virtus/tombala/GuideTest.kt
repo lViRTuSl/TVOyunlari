@@ -50,7 +50,7 @@ class GuideTest {
         println("Odak başta: ${focus()}")
         for ((i, g) in Guides.ALL.withIndex()) {
             // Her seferinde kılavuz iki kez açılır: ikincisi odağın düğmede kaldığını gösterir
-            if (i == 0) key(Key.DirectionDown) else if (i < 4) key(Key.DirectionRight) else key(Key.DirectionDown)
+            if (i == 0) key(Key.DirectionDown) else if (i < Guides.ALL.lastIndex) key(Key.DirectionRight) else key(Key.DirectionDown)
             repeat(2) {
                 val before = focus(); key(Key.DirectionCenter); assertTrue("$i açılmadı, odak: $before", texts().contains("Önceki") || texts().contains("Anladım")); seen(g.name)
                 for (p in g.pages) { seen(p.title); key(Key.DirectionCenter) }
@@ -58,7 +58,7 @@ class GuideTest {
             }
         }
         // Kılavuzdan yukarı: sağ üstteki indirme kodu büyür, kapanınca odak ona döner
-        key(Key.DirectionUp); key(Key.DirectionUp); key(Key.DirectionRight); key(Key.DirectionRight); key(Key.DirectionRight); key(Key.DirectionUp)
+        key(Key.DirectionUp); key(Key.DirectionUp); repeat(Guides.ALL.size - 2) { key(Key.DirectionRight) }; key(Key.DirectionUp)
         repeat(2) { val before = focus(); key(Key.DirectionCenter); assertTrue("İndirme açılmadı, odak: $before", texts().contains("Android telefon")); key(Key.DirectionCenter); seen("Hangi oyunu oynayalım?") }
     }
 }

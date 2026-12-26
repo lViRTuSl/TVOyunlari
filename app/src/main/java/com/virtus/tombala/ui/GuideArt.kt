@@ -61,8 +61,22 @@ private val GOLD = Color(0xFFFFD04A)
 private val shapes = HashMap<String, Path>()
 private fun shape(d: String) = shapes.getOrPut(d) { path(d) }
 
+private val TILE = listOf(Color(0xFFE02F3E), Color(0xFFEE9B00), Color(0xFF1877E0), Color(0xFF22253A))
+private val MARKS = listOf("M12 21.500C-3 12 3 1.500 12 7.500 21 1.500 27 12 12 21.500z", "M12 1.500l3.200 6.900 7.500.9-5.500 5.200 1.400 7.400L12 18.300l-6.600 3.600 1.400-7.400L1.300 9.300l7.500-.9z", "M12 1C19 10 20.500 12.500 20.500 15a8.500 8 0 0 1-17 0C3.500 12.500 5 10 12 1z", "M4 3h16v18H4z")
+/** Okey taşı, eni [w]: renk 0 kırmızı, 1 sarı, 2 mavi, 3 siyah; -1 sahte okey, -2 arkası dönük. Çizimi okey/tas.js'teki taşın sadesidir. */
+fun DrawScope.okeyTile(c: Int, n: Int, w: Float, pens: Pens) {
+    val r = CornerRadius(w * 0.15f); drawRoundRect(Color(0x44000000), Offset(w * 0.02f, w * 0.1f), Size(w, w * 1.3f), r); drawRoundRect(Color(0xFFC4B690), Offset(0f, w * 0.06f), Size(w, w * 1.3f), r)
+    drawRoundRect(if (c == -2) Color(0xFFEFE4CB) else Color(0xFFFCF8EC), Offset.Zero, Size(w, w * 1.3f), r)
+    when (c) {
+        -1 -> withTransform({ translate(w * 0.1f, w * 0.25f); scale(w * 0.02f, w * 0.02f, Offset.Zero) }) { drawPath(shape("M20 1l3.700 10L33 6.500 29 16l10 4-10 4 4 9.500L23.700 29 20 39l-3.700-10L7 33.500 11 24 1 20l10-4L7 6.500 16.300 11z"), Color(0xFF7A3BE0)) }
+        -2 -> withTransform({ translate(w * 0.17f, w * 0.27f); scale(w * 0.011f, w * 0.011f, Offset.Zero) }) { drawPath(shape("M20 4l10 11L40 4M5 17h50v36H5z"), Color(0xFFC9B88E), style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+        else -> { pens.bold.draw(this, "$n", w / 2, w * 0.49f, w * 0.72f, TILE[c]); withTransform({ translate(w * 0.36f, w * 0.91f); scale(w * 0.0117f, w * 0.0117f, Offset.Zero) }) { drawPath(shape(MARKS[c]), TILE[c]) } }
+    }
+}
+
 /** 100x150 oranında kart, kutunun ortasına sığdırılır. */
 fun DrawScope.unoCard(card: UnoCard, pens: Pens) {
+    if (card.k == "okey") { val tw = minOf(size.width, size.height / 1.36f); return translate((size.width - tw) / 2, (size.height - tw * 1.36f) / 2) { okeyTile(card.c, card.n, tw, pens) } }
     val s = minOf(size.width / 100f, size.height / 150f)
     withTransform({ translate((size.width - 100 * s) / 2, (size.height - 150 * s) / 2); scale(s, s, Offset.Zero) }) {
         val wild = card.c < 0; val col = if (wild) Color(0xFF1A1A2B) else UNO[card.c]

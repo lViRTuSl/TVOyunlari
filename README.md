@@ -1,6 +1,8 @@
 # TV Oyunları
 
-Android TV, büyük ekran ve telefon için dört oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda).
+Android TV, büyük ekran ve telefon için altı oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve Okey (düz okey ve 101; ıstaka telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda).
+
+**TabuTV kelime kartları** `kartlar/tabu.txt` dosyasındadır. Main dalında bu dosya değişince uygulamalar kartları kendiliğinden alır, yeni sürüm gerekmez.
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.
@@ -36,3 +38,9 @@ Renk ve sayı eşlemeli kart oyunu, 2-10 oyuncu, sekiz tür ve ev kuralları. Ka
 - `tvuno` dalına her gönderimde `tvuno.yml` çalışır; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
 
 Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).
+
+## Okey
+
+- `okey/Tiles`: taşlar, en iyi dizilişi bulan arama, seçenekler. `okey/Engine`: düz okey ve 101 kuralları (saf Kotlin). `okey/Brain`: öneri ve bilgisayar oyuncusu, yalnız o koltuğun görebildiğini kullanır. `okey/Table`: masa, kopma ve geri dönüş, kayıtlı oyunlar.
+- `assets/okey/tas.js`: taş çizimleri, `okey.js`: ekranlar. Kural metni üç yerde durur, birlikte güncellenir: `okey.js` (HOW, ALLR) ve `ui/Guide.kt`.
+- `okey` dalına her gönderimde `okey.yml` Okey ve TabuTV'yi dener; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
