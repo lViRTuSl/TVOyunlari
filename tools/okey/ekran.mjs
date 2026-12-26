@@ -1,5 +1,5 @@
 // Okey'i gerçek tarayıcıda dener, görüntü alır: node ekran.mjs <çıktı> <java komutu…>
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { createRequire } from 'node:module'
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { createRequire } from 'node:module'; import { yerlestir, AT } from './el.mjs'
 const { chromium } = createRequire(process.cwd() + '/')('playwright')
 const out = process.argv[2], cmd = process.argv.slice(3), IP = '127.0.0.21', U = `http://${IP}:8810`, T = fs.mkdtempSync('/tmp/ok-'); fs.mkdirSync(out, { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? 'TAMAM ' : 'HATA  ') + m) }
@@ -56,5 +56,11 @@ try {
   { const t = await page({ viewport: { width: 1920, height: 1080 } }, U + '/?r=board&tv=1', 'tv2'), A = await page(tel(D), U + '/', 'Can2'); await A.fill('#nm', 'Can'); await A.click('[data-a=join]'); await A.waitForSelector('.res'); await t.waitForFunction(() => V && V.step == 'LOBBY')
   await t.evaluate(() => send({ t: 'start' })); await A.waitForSelector('.ht'); srv.kill('SIGKILL'); await sleep(900); await start(); await A.waitForFunction(() => V && V.step == 'PLAY' && !document.getElementById('net').className, null, { timeout: 15000 }); ok(true, 'televizyon kapanıp açılınca el sürüyor'); await sleep(600)
   await t.waitForFunction(() => V && V.step == 'PLAY' && !document.getElementById('net').className, null, { timeout: 15000 }); await t.evaluate(() => send({ t: 'park' })); await t.waitForFunction(() => V.step == 'LOBBY' && V.saved.length); await t.click('[data-a=shelf]'); await shot(t, '27-tv-kayitli'); await t.click('[data-a=load]'); await t.waitForFunction(() => V.step == 'PLAY'); ok(true, 'kayıtlı oyun sürüyor') }
+  // Altı çift, okey ve tek taş: "At"a bırakınca bitirmek sorulur, çifte gidiş onayı işlenir
+  { for (const c of b.contexts()) await c.close(); srv.kill('SIGKILL'); await sleep(300); fs.rmSync(T, { recursive: true }); fs.mkdirSync(T); await start(); const w = await page(tel(D), U + '/?r=own&d=' + 'cd'.repeat(16), 'cift'); await w.waitForSelector('#nm'); await w.fill('#nm', 'Demir'); await w.click('[data-a=join]'); await w.waitForSelector('.lobs')
+    await w.evaluate(() => { send({ t: 'rules', v: { yuzbir: false, vow: true, limit: 0 } }); send({ t: 'start' }) }); await w.waitForSelector('.ht'); await sleep(400)
+    for (const ilan of [false, true]) { const at = await w.evaluate(() => me().at); srv.kill('SIGKILL'); await sleep(300); yerlestir(T, at, { vow: true }); await start(); await w.reload(); await mine(w, false); await sleep(700)
+      if (ilan) { await w.tap('[data-a=vow]'); await sleep(500); await shot(w, '50-cifte-git'); await w.tap('[data-a=vowok]'); await w.waitForFunction(() => me().vow, null, { timeout: 4000 }).then(() => ok(true, 'çifte gidiş onayı işlendi'), () => ok(false, 'çifte gidiş onayı işlendi')) }
+      await drag(w, await mid(w, `.ht[data-id="${AT}"]`), await mid(w, '#zat')); await w.waitForSelector('[data-a=finok]', { timeout: 4000 }); await see(w, '51-bitirmek-ister-misin' + (ilan ? '-ilan' : '')); await sleep(500); await w.tap('[data-a=finok]'); await w.waitForFunction(() => V.step != 'PLAY' && V.g.by[1], null, { timeout: 4000 }).then(() => ok(true, 'yedi çiftle bitti, ilan ' + ilan), () => ok(false, 'yedi çiftle bitti, ilan ' + ilan)) } }
 } catch (e) { ok(false, e.stack.split('\n').slice(0, 6).join(' ')) }
 ok(!errs.length, 'sayfa hatası yok ' + [...new Set(errs)].join(' | ')); srv.kill('SIGKILL'); await b.close(); console.log(fail ? fail + ' HATA' : 'HEPSİ TAMAM'); process.exit(fail ? 1 : 0)

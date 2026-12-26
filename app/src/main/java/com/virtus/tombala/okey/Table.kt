@@ -92,7 +92,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
             // Masa kaydedilir, sonra bekleme ekranından sürdürülür
             "park" -> if (step == Step.PLAY || step == Step.ROUND) { save(); lobby(false); note("Oyun kaydedildi") }
             "finish" -> if (step == Step.PLAY || step == Step.ROUND) { step = Step.OVER; save(); tell() }
-            "hold" -> if (step == Step.PLAY) { held = m.b("on"); tell() }
+            // Duraklama hemen işlenir: onay penceresini kapatan hamle bekleme sırasında gelip kaybolmasın
+            "hold" -> if (step == Step.PLAY) { held = m.b("on"); tick(); tell() }
             "kick" -> players.firstOrNull { it.id == m.i("id") }?.let { if (step != Step.PLAY || it.at < 0) remove(it, "Masadan çıkarıldın") }
             "open" -> if (step == Step.LOBBY && hosting(l)) { val here = players.toList(); if (runCatching { open(m.s("id")) }.getOrDefault(false)) { links.forEach { if (!it.board) { it.seen = of(it.dev) != null; if (!it.seen) who(it, if (here.any { p -> p.dev == it.dev }) "Kayıtlı oyun açıldı, adını seç ya da katıl" else null) } }; save(); tell() } else say(l, "Bu oyun açılamadı") }
             "del" -> if (step == Step.LOBBY && hosting(l)) { m.s("id").takeIf { x -> x.all { it.isLetterOrDigit() } }?.let { File(dir, "masa-$it.json").delete() }; tell() }
@@ -182,6 +183,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
         val tip = if (turn && p.help && rules["help"] && !g.over) once("h${id}/$round/${g.rev}/$i") { Brain(g, i).hint() ?: Unit } as? Hint else null
         return mapOf("me" to p.id, "help" to p.help, "hand" to h.toList(), "runs" to listOf(s.first, s.second), "pairs" to listOf(c.first.map { it.ids }, c.second.sortedBy { if (g.w.isJoker(it)) 99 else g.w.real(it) }),
             "my" to linkedMapOf("turn" to turn, "draw" to (turn && g.phase == Phase.DRAW), "deck" to g.deck.size, "take" to (turn && g.phase == Phase.DRAW && g.side() >= 0), "end" to (turn && g.phase == Phase.DRAW && g.deck.isEmpty()), "back" to (turn && g.canBack()), "taken" to (if (turn) g.taken else -1), "drawn" to (if (turn) g.drawn else -1), "show" to g.canShow(i), "vow" to (rules["vow"] && !g.big && !g.vowed[i] && !g.over), "open" to g.opened[i], "need" to g.need(i, false), "needc" to g.need(i, true),
+                // Atılınca eli bitiren taşlar
+                "wins" to (if (turn && !g.big && g.phase == Phase.PLAY) once("f$id/$round/${g.rev}/$i") { val k = h.distinctBy { kindOf(it) }.filter { g.wins(h - it) != 0 }.map { kindOf(it) }; h.filter { kindOf(it) in k } } else emptyList<Int>()),
                 "lay" to (if (g.big && turn) h.filter { g.spots(it).isNotEmpty() }.associate { it.toString() to g.spots(it).map { m -> m.id } } else emptyMap<String, Any>()), "tip" to tip?.let { mapOf("t" to it.title, "x" to it.text, "l" to it.tiles, "a" to it.act) }))
     }
 
