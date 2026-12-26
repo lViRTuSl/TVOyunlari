@@ -64,7 +64,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; sudo chmod 666 /dev/kvm; mkdir -p /tmp/o; pip install -q --break-system-packages pillow
           git clone -q --depth 1 -b tekbasina-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa
       - env: { EKRAN: "${{ matrix.ekran }}", PENCERE: "${{ matrix.pencere }}" }
-        run: timeout 900 bash tools/emu/emu.sh ${{ matrix.api }} android-tv x86 ${{ matrix.ram }} swiftshader_indirect tv_1080p -- bash tools/uno/tv.sh /tmp/pa/app-release.apk
+        run: timeout 900 bash tools/emu/emu.sh ${{ matrix.api }} android-tv x86 ${{ matrix.ram }} swiftshader_indirect tv_1080p -- bash -c 'bash tools/tek/tv.sh /tmp/pa/app-release.apk; bash tools/okey/tv.sh /tmp/pa/app-release.apk'
       - if: always()
         run: |
           cd /tmp/o && rm -f logcat.txt && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

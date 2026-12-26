@@ -94,14 +94,14 @@ function phone() {
     b += '</div><p class="mid dim sm" style="margin-top:.7em">' + (v.paused ? 'Oyun durdu' : sel < 0 ? solo() ? 'Ne kadar hızlı, o kadar çok puan' : 'Hızlı olan daha çok puan alır' : solo() ? 'Cevabın alındı' : 'Cevabın alındı, ötekiler bekleniyor') + '</p>'
   } else if (v.step == 'SHOW') {
     var ok = v.mine == v.a; b = '<div class="res">' + mark(ok) + '<h1>' + (ok ? 'Doğru!' : v.mine < 0 ? 'Süre bitti' : 'Yanlış') + '</h1>' + (ok ? '<div class="pt">+' + p.gain + '</div>' : '<p style="margin-top:.6em">Doğru cevap: <b>' + esc(v.c[v.a]) + '</b></p>') + '</div>' + (boss ? '<div class="row"><div class="grow">' + btn('bad', 'Soru hatalı', 's w bad') + '</div><div style="width:.6em"></div><div class="grow">' + btn('next', v.no < v.total ? 'Sıradaki soru' : 'Sonuçlar', 's w p') + '</div></div>' : '')
-  } else b = '<div class="res">' + (solo() ? '' : p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (solo() ? cheer(p.right / Math.max(1, v.no)) : p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1><div class="pt">' + dots(p.score) + ' puan</div><p class="dim" style="margin:.6em 0 1em">' + v.no + ' soruda ' + p.right + ' doğru' + (p.right ? ', ortalama ' + (p.ms / 1000).toFixed(1).replace('.', ',') + ' sn' : '') + '</p>' + (v.tv || solo() ? '' : list1()) + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + (!own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') + '</div>'
+  } else b = '<div class="res">' + (solo() || !v.tv && vw() > vh() ? '' : p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (solo() ? cheer(p.right / Math.max(1, v.no)) : p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1><div class="pt">' + dots(p.score) + ' puan</div><p class="dim" style="margin:.6em 0 1em">' + v.no + ' soruda ' + p.right + ' doğru' + (p.right ? ', ortalama ' + (p.ms / 1000).toFixed(1).replace('.', ',') + ' sn' : '') + '</p>' + (v.tv || solo() ? '' : list1()) + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + (!own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') + '</div>'
   put('bd', b); time()
 }
 
 /** Tek kişilik oyunun sonunda doğru oranına göre söz. */
 function cheer(r) { return r >= .9 ? 'Çok bilmişsin!' : r >= .7 ? 'Harika!' : r >= .5 ? 'Fena değil!' : r > 0 ? 'Bir daha dene' : 'Isınma turuydu' }
 /** Televizyon yoksa sıralama telefonda görünür. */
-function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length && i < 8; i++) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + dots(l[i].score) + '</span></div>'; return '<div class="ls1' + (l.length > 5 ? ' many1' : '') + '">' + h + '</div>' }
+function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length && i < 8; i++) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + dots(l[i].score) + '</span></div>'; return '<div class="ls1' + (l.length > 5 || vw() > vh() ? ' many1' : '') + '">' + h + '</div>' }
 
 // Süre
 function time() {

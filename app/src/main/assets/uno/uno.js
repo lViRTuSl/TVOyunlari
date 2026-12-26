@@ -73,7 +73,7 @@ function lobby() {
   if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim + rob + '<p class="dim sm" style="margin:.5em 0 .7em">Oto: tek başınaysan üç rakip oturur.</p>' + pow, go)
   else {
     frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
-    put('ll', '<div class="row">' + head + '</div>' + set + '<div class="row lim">' + lim + '<div class="grow"></div>' + rob + ' &nbsp;' + pow + '</div><div class="go">' + go + '</div>'); put('lr', side)
+    put('ll', '<div class="row">' + head + ' &nbsp;' + go + '</div>' + set + '<div class="row lim">' + lim + '<div class="grow"></div>' + rob + '<div style="width:.7em"></div>' + pow + '</div>'); put('lr', side)
   }
   if (sheet == 'shelf') shelf()
 }
@@ -264,11 +264,11 @@ function phone() {
   put('hd', face(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (v.goal && v.step != 'LOBBY' ? '<b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>' : ''))
   if (v.step == 'LOBBY') b += LOGO + '<h1 style="margin-top:.7em">Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">Oyun: ' + modeName() + '. Kartların bu ekranda açılacak.</p>' + (boss ? btn('start', v.blocked || 'Oyunu başlat', v.blocked ? 'w' : 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + btn('leave', 'Ayrıl', 's')
   else if (v.step == 'PLAY') b += p.out ? '<h1>Elendin</h1><p class="dim" style="margin-top:.6em">25 karta ulaştın. Oyunu buradan izle.</p>' : '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Bu el sürüyor, sıradaki elde kart alacaksın.</p>' + btn('leave', 'Ayrıl', 's')
-  else { var win = g && p.at >= 0 && (p.at == g.winner || mode() == 5 && p.team == seat(g.winner).team); b += (v.step == 'OVER' && p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (v.step == 'OVER' ? (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') : win ? 'Eli sen kazandın!' : 'Eli ' + (g ? nm(g.winner) : '') + ' kazandı') + '</h1>' + (v.goal ? '<div class="pt">' + dots(p.score) + ' puan</div>' : '') + '<div style="height:1em"></div>' + (v.tv ? '' : list1()) + (boss ? btn(v.step == 'OVER' ? 'again' : 'next', v.step == 'OVER' ? 'Yeni oyun' : 'Sıradaki el', 'p w') : '') + (v.step != 'OVER' ? '' : !own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') }
+  else { var win = g && p.at >= 0 && (p.at == g.winner || mode() == 5 && p.team == seat(g.winner).team); b += (v.step == 'OVER' && p.rank < 4 && (v.tv || vw() < vh()) ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (v.step == 'OVER' ? (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') : win ? 'Eli sen kazandın!' : 'Eli ' + (g ? nm(g.winner) : '') + ' kazandı') + '</h1>' + (v.goal ? '<div class="pt">' + dots(p.score) + ' puan</div>' : '') + '<div style="height:1em"></div>' + (v.tv ? '' : list1()) + (boss ? btn(v.step == 'OVER' ? 'again' : 'next', v.step == 'OVER' ? 'Yeni oyun' : 'Sıradaki el', 'p w') : '') + (v.step != 'OVER' ? '' : !own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') }
   put('bd', b + '</div>')
 }
 /** Televizyon yoksa sıralama telefonda görünür. */
-function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length; i++) if (l[i].at >= 0) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + (V.goal ? (l[i].last ? '+' + l[i].last + ' · ' : '') + dots(l[i].score) : l[i].out ? 'Elendi' : l[i].cards ? l[i].cards + ' kart' : 'Bitti') + '</span></div>'; return '<div class="ls1' + (l.length > 6 ? ' many1' : '') + '">' + h + '</div>' }
+function list1() { var h = '', i, l = V.players; for (i = 0; i < l.length; i++) if (l[i].at >= 0) h += '<div class="row' + (l[i].id == V.me ? ' me1' : '') + '"><i>' + l[i].rank + '</i>' + av(l[i]) + '<b class="grow cut">' + esc(l[i].name) + '</b><span>' + (V.goal ? (l[i].last ? '+' + l[i].last + ' · ' : '') + dots(l[i].score) : l[i].out ? 'Elendi' : l[i].cards ? l[i].cards + ' kart' : 'Bitti') + '</span></div>'; return '<div class="ls1' + (l.length > 6 || vw() > vh() ? ' many1' : '') + '">' + h + '</div>' }
 /** Akış satırı: son hamleler yazıyla. */
 var feed = []
 function note(e, v) {
