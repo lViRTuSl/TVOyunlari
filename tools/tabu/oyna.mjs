@@ -8,5 +8,5 @@ for (const w of L) w.onmessage = e => { const m = JSON.parse(e.data); if (m.t !=
   if (m.step == 'OVER' && w == L[0]) { log('bitti ' + m.sides.map(s => s.name + ' ' + s.score).join(', ')); process.exit(0) }
   if (m.step == 'SUM' && w == L[0] && w.s != turns) { w.s = turns; setTimeout(() => send(w, { t: 'next' }), 3000) }
   if (m.role != 'tell') return; if (m.step == 'READY' && w.r != m.round + '.' + m.cur) { w.r = m.round + '.' + m.cur; w.no = 0; turns++; setTimeout(() => send(w, { t: 'ready' }), 1500) }
-  if (m.step == 'PLAY' && m.card && w.no != m.no) { w.no = m.no; log('kart ' + ++n); setTimeout(() => send(w, { t: n % 5 ? 'yes' : 'oops', no: m.no }), 2600) } }
+  if (m.step == 'PLAY' && m.card && w.no != m.no) { w.no = m.no; log('kart ' + ++n); if (n == 14) return send(L[0], { t: 'finish' }); setTimeout(() => send(w, { t: n % 5 ? 'yes' : 'oops', no: m.no }), 2600) } }
 setTimeout(() => { log('SÜRE DOLDU, kart ' + n); process.exit(1) }, 240000)
