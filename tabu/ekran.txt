@@ -1,0 +1,66 @@
+TAMAM 01-tv-bos 
+TAMAM QR okunuyor
+TAMAM 40-telefon-masa-kurulum-dikey 
+TAMAM 30-tv-kurulum-20 
+TAMAM 40-telefon-masa-kurulum-yatay 
+TAMAM başlat düğmesi altta görünüyor
+TAMAM 31-tv-kurulum-20-2takim 
+TAMAM 02-tv-kurulum 
+TAMAM 03-telefon-takim-dikey 
+TAMAM 03-telefon-takim-yatay 
+TAMAM 41-telefon-masa-tur-dikey 
+TAMAM 04-telefon-kelime 
+TAMAM eklenen kelime konu olarak çıkıyor
+TAMAM 41-telefon-masa-tur-yatay 
+TAMAM 05-tv-sira 
+TAMAM 42-telefon-masa-tur-sonu-dikey 
+TAMAM 06-telefon-hazir-dikey 
+TAMAM 42-telefon-masa-tur-sonu-yatay 
+TAMAM 32-tv-4-takim 
+TAMAM 06-telefon-hazir-yatay 
+TAMAM 43-telefon-masa-kursu-dikey 
+TAMAM 33-tv-4-takim-tur-sonu 
+TAMAM 43-telefon-masa-kursu-yatay 
+TAMAM 07-telefon-bekle 
+TAMAM kart denetleyende de var
+TAMAM kelime televizyonda ve tahmin edende yok
+TAMAM 08-anlatan-dikey 
+TAMAM 08-anlatan-yatay 
+TAMAM 09-denetleyen-dikey 
+TAMAM 09-denetleyen-yatay 
+TAMAM 10-tahmin-eden-dikey 
+TAMAM 10-tahmin-eden-yatay 
+TAMAM 11-tv-bildi 
+TAMAM 12-tahmin-bildi-dikey 
+TAMAM 12-tahmin-bildi-yatay 
+TAMAM 13-tv-tabu 
+TAMAM 14-denetleyen-tabu-dikey 
+TAMAM 14-denetleyen-tabu-yatay 
+TAMAM puan: 3 bilindi, 1 tabu
+TAMAM düdük geri alınıyor
+TAMAM 34-tv-kursu-20 
+TAMAM kapanıp açılınca kaldığı yerden sürüyor
+TAMAM 15-tv-koptu 
+TAMAM kopan anlatan aynı karta döndü
+TAMAM 16-tv-tur-sonu 
+TAMAM 17-anlatan-tur-sonu-dikey 
+TAMAM 17-anlatan-tur-sonu-yatay 
+TAMAM 18-denetleyen-tur-sonu-dikey 
+TAMAM 18-denetleyen-tur-sonu-yatay 
+TAMAM geri tuşu soruyor
+TAMAM 20-tv-kursu 
+TAMAM 21-telefon-son-dikey 
+TAMAM 21-telefon-son-yatay 
+TAMAM 22-tv-cark 
+TAMAM 23-cark-anlatan-dikey 
+TAMAM 23-cark-anlatan-yatay 
+TAMAM 24-cark-denetleyen-dikey 
+TAMAM 24-cark-denetleyen-yatay 
+TAMAM 25-tv-cark-tur 
+TAMAM 26-usta-anlatan-dikey 
+TAMAM 26-usta-anlatan-yatay 
+TAMAM 27-usta-denetleyen-dikey 
+TAMAM 27-usta-denetleyen-yatay 
+TAMAM 28-tv-usta 
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM

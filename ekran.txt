@@ -1,0 +1,58 @@
+TAMAM 01-tv-kurulum-okey 
+TAMAM 02-tv-kurulum-101 
+TAMAM 05-telefon-kurulum 
+TAMAM 05-telefon-kurulum-yatay 
+TAMAM 10-tv-okey-bas 
+TAMAM okey taş ıstakada sürükleniyor
+TAMAM okey basılı tutunca arkası dönüyor
+TAMAM 12-telefon-okey-cek 
+TAMAM okey desteden sürüklenerek çekiliyor
+TAMAM 14-telefon-okey-at 
+TAMAM okey taş sürüklenerek atılıyor
+TAMAM 16-telefon-okey-yatay 
+TAMAM 20-tv-okey-orta 
+TAMAM 21-telefon-okey-orta 
+TAMAM 22-telefon-okey-orta-yatay 
+TAMAM 23-telefonmasa-okey 
+TAMAM 24-elsonu-okey-tv 
+TAMAM 24-elsonu-okey-telefon 
+TAMAM 24-elsonu-okey-telefon-yatay 
+TAMAM 24-elsonu-okey-telefonmasa 
+TAMAM 24-tv-okey-elsonu 
+TAMAM 25-telefon-okey-elsonu 
+TAMAM 25-telefon-okey-elsonu-yatay 
+TAMAM 26-tv-okey-kursu 
+TAMAM 10-tv-101-bas 
+TAMAM 101 taş ıstakada sürükleniyor
+TAMAM 101 basılı tutunca arkası dönüyor
+TAMAM 24-elsonu-101-tv 
+TAMAM 24-elsonu-101-telefon 
+TAMAM 24-elsonu-101-telefon-yatay 
+TAMAM 24-elsonu-101-telefonmasa 
+TAMAM 30-kalabalik-tv 
+TAMAM 30-kalabalik-dikey 
+TAMAM 30-kalabalik-kucuk 
+TAMAM 30-kalabalik-yatay 
+TAMAM 30-kalabalik-telefonmasa 
+TAMAM 30-kalabalik-telefonmasa-yatay 
+TAMAM 24-tv-101-elsonu 
+TAMAM 25-telefon-101-elsonu 
+TAMAM 25-telefon-101-elsonu-yatay 
+TAMAM 26-tv-101-kursu 
+TAMAM 40-televizyonsuz-kurulum 
+TAMAM 40-televizyonsuz-kurulum-yatay 
+TAMAM tek başına başlama düğmesi
+TAMAM üç rakibi bilgisayar oynuyor
+TAMAM 41-tek-basina 
+TAMAM televizyonsuz el sürüyor, hamle 12
+TAMAM 43-tek-basina-yatay 
+TAMAM arkadaş katıldı, oyun kaydedildi
+TAMAM televizyon kapanıp açılınca el sürüyor
+TAMAM kayıtlı oyun sürüyor
+TAMAM 51-bitirmek-ister-misin 
+TAMAM yedi çiftle bitti, ilan false
+TAMAM çifte gidiş onayı işlendi
+TAMAM 51-bitirmek-ister-misin-ilan 
+TAMAM yedi çiftle bitti, ilan true
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM
