@@ -1,0 +1,30 @@
+{
+"okey_basla": [
+"Taşlar dağıtıldı, haydi bakalım!",
+"Taşlar dağıtıldı. Haydi bakalım."
+],
+"okey_gosterge": [
+"Gösterge bende!",
+"Gösterge bende."
+],
+"okey_acti": [
+"Elini açtı!",
+"Elini açtı."
+],
+"okey_cift": [
+"Çiftle açtı, helal olsun!",
+"Çiftli açtı. Helal olsun."
+],
+"okey_okey": [
+"Okeyi attı, bitirdi! Alkışlar!",
+"Okey attı. Bitirdi. Alkışlar."
+],
+"okey_bitti": [
+"Ve bitti! Istakalar aşağı!",
+"Ve bitti. İstakalar aşağı."
+],
+"okey_ceza": [
+"Eyvah, ceza geldi!",
+"Eyvah. Ceza geldi."
+]
+}

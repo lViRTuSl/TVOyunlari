@@ -1,0 +1,11 @@
+[    34s] model hazır
+[    38s] örnek ses kodlandı
+[    51s] okey_basla 1.9 sn, 17 sn sürdü
+[    58s] okey_gosterge 1.1 sn, 8 sn sürdü
+[    70s] okey_acti 0.8 sn, 11 sn sürdü
+[    81s] okey_cift 1.7 sn, 11 sn sürdü
+[    98s] okey_okey 2.3 sn, 17 sn sürdü
+[   111s] okey_bitti 1.9 sn, 14 sn sürdü
+[   123s] okey_ceza 1.6 sn, 12 sn sürdü
+[   131s] kulak hazır
+[   141s] bitti
