@@ -104,4 +104,4 @@ jobs:
           cp apk/yeni.apk TVOyunlari-$V.apk
           # Sabit adlı eş dosya: ana ekrandaki indirme kodu (DOWNLOAD_URL) hep bunu indirir
           cp apk/yeni.apk TVOyunlari.apk
-          gh release create v$V TVOyunlari-$V.apk TVOyunlari.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş ve TVuno"
+          gh release create v$V TVOyunlari-$V.apk TVOyunlari.apk --title "TV Oyunları $V" --notes "Android TV ve telefon için Tombala, MultiPoly, Çok Bilmiş, TVuno, Okey ve TabuTV"

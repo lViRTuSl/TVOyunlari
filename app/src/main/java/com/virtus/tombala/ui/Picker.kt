@@ -48,6 +48,7 @@ import com.virtus.tombala.okey.OkeyActivity
 import com.virtus.tombala.poly.PolyActivity
 import com.virtus.tombala.poly.isTv
 import com.virtus.tombala.quiz.QuizActivity
+import com.virtus.tombala.tabu.TabuActivity
 import com.virtus.tombala.uno.UnoActivity
 import kotlin.math.sin
 
@@ -87,6 +88,7 @@ private val GAMES = listOf(
     GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java) { p, c -> quizArt(p, c) },
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
     GameEntry("Okey", "Normal okey ve 101 okey", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
+    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
 )
 
 /** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
@@ -156,7 +158,7 @@ private fun DrawScope.tombalaArt(pens: Pens, clock: LongState) {
 
 /** Yelpaze açılmış renkli kartlar. */
 private fun DrawScope.unoArt(pens: Pens, clock: LongState) {
-    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 116f); val ms = clock.longValue
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 128f); val ms = clock.longValue
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1F4C8F), Color(0xFF0B1430)))); drawCircle(Color(0x22FFFFFF), 55 * u, Offset(w * 0.5f, h * 0.95f))
     val l = listOf(Color(0xFF1A1A2B) to "+4", Color(0xFFE3303C) to "7", Color(0xFFF7B500) to "2", Color(0xFF25A24A) to "9", Color(0xFF1C78E5) to "+2")
     l.forEachIndexed { i, (c, t) -> rotate((i - 2) * 15f + sin(ms / 900f + i * 0.5f) * 1.6f, Offset(w / 2, h * 0.5f + 78 * u)) {
@@ -178,6 +180,25 @@ private fun DrawScope.okeyArt(pens: Pens, clock: LongState) {
     }
     drawRoundRect(Color(0x55000000), Offset(cx - 60 * u, h * 0.745f), Size(120 * u, 15 * u), CornerRadius(4 * u))
     drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFB87443), Color(0xFF6B3819)), h * 0.72f, h * 0.72f + 15 * u), Offset(cx - 60 * u, h * 0.72f), Size(120 * u, 15 * u), CornerRadius(4 * u))
+}
+
+/** Konuşma balonu, yasak işaretli kart ve düdük. */
+private fun DrawScope.tabuArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 110f); val ms = clock.longValue; val cx = w / 2; val cy = h * 0.52f; val red = Color(0xFFE5293E)
+    drawRect(Brush.linearGradient(listOf(Color(0xFFE8552E), Color(0xFF7A2FA8), Color(0xFF1787D8)), Offset.Zero, Offset(w, h)))
+    for (i in 0 until 9) rotate(i * 40f + ms / 90f, Offset(cx, cy)) { drawPath(Path().apply { moveTo(cx, cy); lineTo(cx - 14 * u, cy - 140 * u); lineTo(cx + 14 * u, cy - 140 * u); close() }, Color(0x14FFFFFF)) }
+    fun bubble(x: Float, y: Float, bw: Float, bh: Float, tail: Float, t: String, c: Color) {
+        drawPath(Path().apply { moveTo(x + tail * u, y + bh / 2 * u - u); lineTo(x + tail * 1.7f * u, y + (bh / 2 + 9) * u); lineTo(x + tail * 0.2f * u, y + bh / 2 * u - u); close() }, Color.White)
+        drawRoundRect(Color.White, Offset(x - bw / 2 * u, y - bh / 2 * u), Size(bw * u, bh * u), CornerRadius(8 * u)); pens.bold.draw(this, t, x, y, 15 * u, c)
+    }
+    rotate(-6f + sin(ms / 800f) * 2f, Offset(cx, cy)) {
+        val cw = 42 * u; val ch = 58 * u; val o = Offset(cx - cw / 2, cy - ch / 2 + 6 * u)
+        drawRoundRect(Color(0x55000000), Offset(o.x + u, o.y + 1.6f * u), Size(cw, ch), CornerRadius(6 * u)); drawRoundRect(Color(0xFFFFFDF6), o, Size(cw, ch), CornerRadius(6 * u))
+        drawRoundRect(Color(0xFF7A3BE0), Offset(o.x + 2 * u, o.y + 2 * u), Size(cw - 4 * u, 17 * u), CornerRadius(4.5f * u)); drawRoundRect(Color.White, Offset(o.x + 9 * u, o.y + 8.5f * u), Size(cw - 18 * u, 4 * u), CornerRadius(2 * u))
+        for (i in 0 until 4) { val y = o.y + (25 + i * 8) * u; drawCircle(red, 2 * u, Offset(o.x + 6.5f * u, y), style = Stroke(1.1f * u)); drawLine(red, Offset(o.x + 5.2f * u, y - 1.3f * u), Offset(o.x + 7.8f * u, y + 1.3f * u), 1.1f * u); drawRoundRect(Color(0xFFD9CFEF), Offset(o.x + 12 * u, y - 1.6f * u), Size((22 - i * 3 % 5 * 2) * u, 3.2f * u), CornerRadius(1.6f * u)) }
+    }
+    bubble(cx - 33 * u, cy - 28 * u + sin(ms / 500f) * u, 27f, 21f, 6f, "?!", Color(0xFFE8552E)); bubble(cx + 34 * u, cy - 18 * u - sin(ms / 500f) * u, 25f, 19f, -6f, "…", Color(0xFF1787D8))
+    val r = 13 * u + sin(ms / 260f) * 0.5f * u; val c = Offset(cx + 27 * u, cy + 24 * u); drawCircle(Color.White, r * 1.25f, c); drawCircle(red, r * 0.85f, c, style = Stroke(r * 0.3f)); drawLine(red, Offset(c.x - r * 0.55f, c.y - r * 0.55f), Offset(c.x + r * 0.55f, c.y + r * 0.55f), r * 0.3f)
 }
 
 /** Soru balonu ve dört şık. */
