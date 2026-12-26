@@ -20,7 +20,7 @@ function nm(at) { return esc(seat(at).name) }
 function sg(n) { return (n < 0 ? '−' : '') + dots(Math.abs(n)) }
 var ROBOT = '<svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="7" width="18" height="13" rx="4"/><rect x="11" y="2" width="2" height="5"/><circle cx="12" cy="2.500" r="2"/></g><circle cx="8.500" cy="13" r="2" fill="#4A6184"/><circle cx="15.500" cy="13" r="2" fill="#4A6184"/></svg>'
 function pic(p) { return p.bot ? '<span class="rb">' + ROBOT + '</span>' : av(p) }
-function mini(id) { var k = Tas.kind(id); return '<i class="fdt ' + (k == 52 ? '' : 'c' + Tas.col(k)) + '">' + (k == 52 ? 'sahte okey' : Tas.name(k)) + '</i>' }
+function mini(id) { var k = Tas.kind(id); return '<i class="fdt ' + (k == 52 ? 'cf' : 'c' + Tas.col(k)) + '">' + (k == 52 ? 'sahte okey' : Tas.name(k)) + '</i>' }
 function qs(s) { return document.querySelector(s) }
 function at(x, y) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;' }
 
@@ -187,7 +187,7 @@ function rowsHtml(ts) { var g = V.g; return bySeat().sort(function (a, b) { retu
 function title() { var g = V.g; return g.winner < 0 ? 'Deste bitti, el kapandı' : nm(g.winner) + ' eli bitirdi!' + finTxt(g.by[0], g.by[1], g.by[2]).replace('<br>', '<small>') + (g.by[0] || g.by[1] || g.by[2] ? '</small>' : '') }
 function ends() {
   U = parseFloat(document.documentElement.style.fontSize)
-  if (V.step == 'ROUND') { frame('rnd', '<div class="rnd"><h1 id="oh"></h1><div class="rws" id="rs"></div><div class="mid" id="ct" style="margin-top:.6em"></div></div>'); put('oh', title()); put('rs', rowsHtml(small() && vw() < vh() ? 2.200 * U : 2.500 * U)); put('ct', btn('next', 'Sıradaki el', 'p') + '<span class="dim" style="margin-left:1em">Kendiliğinden başlar: <b id="tm"></b></span>'); return }
+  if (V.step == 'ROUND') { frame('rnd', '<div class="rnd"><h1 id="oh"></h1><div class="rws" id="rs"></div><div class="mid" id="ct" style="margin-top:.6em"></div></div>'); put('oh', title()); put('rs', rowsHtml(small() && vw() < vh() ? 2.200 * U : Math.min(2.500 * U, 36 * U / Math.max.apply(null, V.g.hands ? V.g.hands.map(function (l) { return l.length }) : [1]) / 1.090))); put('ct', btn('next', 'Sıradaki el', 'p') + '<span class="dim" style="margin-left:1em">Kendiliğinden başlar: <b id="tm"></b></span>'); return }
   var l = V.players.filter(function (p) { return p.at >= 0 }), i, h = '', r = '', o = l.length > 2 ? [1, 0, 2] : l.length == 2 ? [1, 0] : [0]
   frame('over', '<div class="ov" id="ov"><h1 id="oh" class="mid"></h1><div class="pod" id="pod"></div><div class="rst" id="rs"></div><div class="mid" id="ct" style="margin-top:1em;text-align:center"></div></div>')
   function info(p) { return p.wins ? p.wins + ' el kazandı' : 'El kazanamadı' }
@@ -402,7 +402,7 @@ function drop(id, z, m) {
 function go(id, a) { sent = id; sel = -1; tick1(); act(a); redraw() }
 
 // Süre
-function time() { var t = $('tm'); if (!t || !V) return; var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000), s = V.left < 0 ? '' : V.step == 'PLAY' ? (l > (board ? 60 : 90) ? '' : ' · ' + l + ' sn') : l + ' sn'; if (V.step == 'PLAY' && seat(V.g.cur).bot) s = ''; if (t.textContent != s) t.textContent = s }
+function time() { var t = $('tm'); if (!t || !V) return; var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000), s = V.left < 0 ? '' : V.step == 'PLAY' ? (l > (board ? 60 : 90) ? '' : ' · ' + l + ' sn') : live() ? '' : l + ' sn'; if (V.step == 'PLAY' && seat(V.g.cur).bot) s = ''; if (t.textContent != s) t.textContent = s }
 setInterval(time, 250)
 
 // Düğmeler
