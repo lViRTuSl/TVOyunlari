@@ -179,7 +179,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
         val tip = if (turn && p.help && rules["help"] && !g.over) once("h${id}/$round/${g.rev}/$i") { Brain(g, i).hint() ?: Unit } as? Hint else null
         return mapOf("me" to p.id, "help" to p.help, "hand" to h.toList(), "runs" to listOf(s.first, s.second), "pairs" to listOf(c.first.map { it.ids }, c.second.sortedBy { if (g.w.isJoker(it)) 99 else g.w.real(it) }),
             "my" to linkedMapOf("turn" to turn, "draw" to (turn && g.phase == Phase.DRAW), "deck" to g.deck.size, "take" to (turn && g.phase == Phase.DRAW && g.side() >= 0), "end" to (turn && g.phase == Phase.DRAW && g.deck.isEmpty()), "back" to (turn && g.canBack()), "taken" to (if (turn) g.taken else -1), "drawn" to (if (turn) g.drawn else -1), "show" to g.canShow(i), "vow" to (rules["vow"] && !g.big && !g.vowed[i] && !g.over), "open" to g.opened[i], "need" to g.need(i, false), "needc" to g.need(i, true),
-                "lay" to (if (g.big && (g.opened[i] > 0 || tip != null)) h.filter { g.spots(it).isNotEmpty() }.associate { it.toString() to g.spots(it).map { m -> m.id } } else emptyMap<String, Any>()), "tip" to tip?.let { mapOf("t" to it.title, "x" to it.text, "l" to it.tiles, "a" to it.act) }))
+                "lay" to (if (g.big && turn) h.filter { g.spots(it).isNotEmpty() }.associate { it.toString() to g.spots(it).map { m -> m.id } } else emptyMap<String, Any>()), "tip" to tip?.let { mapOf("t" to it.title, "x" to it.text, "l" to it.tiles, "a" to it.act) }))
     }
 
     private fun save() {

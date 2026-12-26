@@ -1,0 +1,43 @@
+name: okey
+# Okey dalı: tarayıcı denemesi, birim testler ve APK.
+on:
+  push:
+    branches: [okey]
+permissions: { contents: write }
+concurrency: { group: okey, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/okey/{Tiles,Engine,Brain,Table}.kt tools/okey/Masa.kt -include-runtime -d /tmp/ok.jar 2>&1 | grep -v warning | head -30 &
+          mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 >/dev/null 2>&1; wait
+      - run: ln -s /tmp/pw/node_modules node_modules; timeout -k 5 400 node tools/okey/ekran.mjs /tmp/o java -cp /tmp/ok.jar > /tmp/o/ekran.txt 2>&1; A=$?; cat /tmp/o/ekran.txt; exit $A
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q -b okey-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" okey-out
+  uygulama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-14 }
+      - run: |
+          chmod +x gradlew; mkdir -p /tmp/o
+          ./gradlew --continue testDebugUnitTest --tests '*OkeyTest*' --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.guide*Okey*' --tests '*ScreenshotTest.guideApp*' assembleRelease assembleDebug > build.log 2>&1 || true
+          grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
+          ./gradlew lintRelease > lint.log 2>&1 || true; grep -hE "NewApi" app/build/reports/lint-results-release.txt lint.log 2>/dev/null | sort -u | head -40 > /tmp/o/lint.txt
+          cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk /tmp/o/ 2>/dev/null || true
+          cd /tmp/o && git init -q -b okey-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" okey-apk
+          grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt

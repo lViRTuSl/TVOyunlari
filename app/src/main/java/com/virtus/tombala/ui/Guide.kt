@@ -2,7 +2,7 @@ package com.virtus.tombala.ui
 
 import com.virtus.tombala.uno.Mode
 
-/** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı çizilir. */
+/** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı ya da okey taşı çizilir. */
 class Tip(val icon: Icon, val title: String, val text: String, val card: UnoCard? = null)
 
 /** [steps]: sırayla yapılanlar, numara alır. [art]: solda kart çizimi olan tombala sayfası, [lines] onun yazısıdır. */
@@ -89,11 +89,54 @@ object Guides {
         }),
     ))
 
+    /** Aynı kuralların kısa hâli oyunun kendi ekranında da durur (okey.js HOW ve ALLR), birlikte güncellenir. */
+    val OKEY = Guide("Okey", listOf(
+        GuidePage("Nasıl oynanır?", "1-4 kişi, masa televizyonda, ıstakan telefonunda", steps = true, tips = listOf(
+            Tip(Icon.TV, "Oyunu kur", "Televizyonda \"Okey\" ya da \"101 okey\"i seç. Boş koltuklara bilgisayar oturur."),
+            Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını yaz. Telefonu yan çevirince iki sıralı büyük ıstaka açılır."),
+            Tip(Icon.CARDS, "Taş al, taş at", "Desteden çek ya da soldakinin attığını al. Sonra bir taşı \"At\" alanına sürükle."),
+            Tip(Icon.CUP, "Kazan", "Okeyde elini ilk dizen, 101'de taşlarını yere indirip en az ceza alan kazanır."),
+        )),
+        GuidePage("Istaka ve kolay oyun", tips = listOf(
+            Tip(Icon.SWAP, "Sürükle ya da dokun", "Taşı parmağınla taşı. İstersen taşa, sonra gideceği yere dokun."),
+            Tip(Icon.CARDS, "Kendiliğinden diz", "\"Seri diz\" en iyi grupları, \"Çift diz\" eş taşları yan yana getirir.", UnoCard("okey", 2, 8)),
+            Tip(Icon.CARDS, "Taşı çevir", "Taşa basılı tut, arkası döner. Bir daha tutunca yüzü açılır.", UnoCard("okey", -2)),
+            Tip(Icon.QUESTION, "Kolay oyun modu", "\"Yardım\" ne yapacağını ve nedenini yazar, \"Yap\" hamleyi senin yerine yapar."),
+            Tip(Icon.EYE, "Yalnız sen görürsün", "Istakan ve öneriler televizyonda ya da başkasının telefonunda görünmez."),
+            Tip(Icon.WIFI, "Bağlantı koparsa", "Yerin durur. 15 saniye dönmezsen yerine bilgisayar oynar, dönünce sen sürdürürsün."),
+        )),
+        GuidePage("Okey", "14 taş dizilir, 15. taş \"Bitir\" alanına bırakılır", listOf(
+            Tip(Icon.CARDS, "Seri ve per", "Seri aynı renkten art arda, per aynı sayıdan farklı renkte en az 3 taştır. 12-13-1 olur.", UnoCard("okey", 0, 12)),
+            Tip(Icon.CARDS, "Okey", "Göstergenin bir üstüdür, her taşın yerine geçer.", UnoCard("okey", 2, 5)),
+            Tip(Icon.CARDS, "Sahte okey", "Yıldızlı taş, o elde okey olan taşın kendisi sayılır.", UnoCard("okey", -1)),
+            Tip(Icon.SWAP, "Çifte gitmek", "Yedi çift dizen de biter, puanı iki katıdır."),
+            Tip(Icon.MONEY, "Puan", "20 puandan düşülür: normal bitiş 2, okey atarak ya da çiftle 4, ikisi birden 8."),
+            Tip(Icon.BELL, "Gösterge", "Göstergenin eşi sendeyse ilk taşını atmadan göster, ötekilerden 1 puan düşer."),
+        )),
+        GuidePage("101 okey", "21 taş, toplamı en düşük olan kazanır", listOf(
+            Tip(Icon.START, "El aç", "Gruplarının toplamı 101 olunca ya da 5 çiftin varsa \"El aç\"a bas."),
+            Tip(Icon.CARDS, "Taş işle", "Açtıktan sonra taşlarını yerdeki gruplara ekle. \"İşle\" hepsini birden koyar.", UnoCard("okey", 1, 9)),
+            Tip(Icon.BACK, "Yandan alınca", "Soldan aldığın taşı o tur kullan ya da \"Geri al\"a basıp desteden çek."),
+            Tip(Icon.BARS, "101 ceza", "Okey atmak ve yere işlenebilen taşı atmak ceza yazar. Telefon önce sorar."),
+            Tip(Icon.CUP, "Bitirmek", "Son taşını atan 101 puan düşer. Okeyle, çiftle ya da elden bitirince ikiye katlanır."),
+            Tip(Icon.MONEY, "Elde kalanlar", "Açmayana 202, açana elindeki sayılar yazılır. Elde kalan her okey 101 daha ekler."),
+        )),
+        GuidePage("Seçenekler", "Kurulumdaki hazır ayarlar: Kolay, Kahve usulü, Turnuva", listOf(
+            Tip(Icon.PEOPLE, "Eşli", "Karşılıklı oturanlar ortaktır. Yer değiştirmek için kurulumda ada bas."),
+            Tip(Icon.DOWN, "Katlamalı", "101'de her açan öncekinden yüksek puanla açar."),
+            Tip(Icon.CARDS, "Yerden okey alma", "101'de okeyin yerine gerçek taşı koyan okeyi alır.", UnoCard("okey", 2, 5)),
+            Tip(Icon.BELL, "Renkli gösterge", "Okeyde gösterge kırmızı ya da siyahsa puanlar iki katıdır."),
+            Tip(Icon.CLOCK, "Süre ve el sayısı", "Hamle 30, 60, 90 saniye ya da sınırsız. 101 3, 7 ya da 11 el sürer."),
+            Tip(Icon.HOUSE, "Masa rengi", "Gece, Çuha, Bordo ya da Mor. Bilgisayarın gücü de kurulumda seçilir."),
+        )),
+    ))
+
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
             Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
+            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno ve Okey."),
             Tip(Icon.PHONE, "Televizyon yoksa", "Oyunu bir telefonda ya da tablette aç, ortaya koy. Ötekiler ondaki QR kodu okutur."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
@@ -102,7 +145,7 @@ object Guides {
     ))
 
     /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */
-    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, APP)
+    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, OKEY, APP)
 }
 
 /** Kurulum ekranındaki tür simgeleri (uno.js MICON). */

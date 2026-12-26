@@ -128,6 +128,12 @@ class ScreenshotTest {
     @Test fun guideUno() = guide("tvuno", Guides.TVUNO, 0)
     @Test fun guideUno2() = guide("tvuno", Guides.TVUNO, 1)
     @Test fun guideUno3() = guide("tvuno", Guides.TVUNO, 2)
+    @Test fun guideOkey() = guide("okey", Guides.OKEY, 0)
+    @Test fun guideOkey2() = guide("okey", Guides.OKEY, 1)
+    @Test fun guideOkey3() = guide("okey", Guides.OKEY, 2)
+    @Test fun guideOkey4() = guide("okey", Guides.OKEY, 3)
+    @Test fun guideOkey5() = guide("okey", Guides.OKEY, 4)
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhoneOkey() = guide("telefon_okey", Guides.OKEY, 2)
     @Test fun guideApp() = guide("uygulama", Guides.APP, 0)
     // Dik telefon, en dar oran (9:16)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun pickerSmall() = shot("secim_telefon_dar", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus()) {} }
