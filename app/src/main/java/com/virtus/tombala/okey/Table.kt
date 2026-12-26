@@ -195,5 +195,5 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
         id = m.s("id"); round = m.i("round"); first = m.i("first"); rules = r; game = e; step = Step.valueOf(m.s("step")); left = 45_000; key = ""; steps = 0; fast.clear(); held = false; return true
     }
 
-    companion object { const val AWAY = 15_000L; private const val LEAD = 1_500L; val BOTS = listOf("Robot Rıza", "Robot Sevim", "Robot Cemal", "Robot Nuri", "Robot Pakize", "Robot Kazım") }
+    companion object { const val AWAY = 15_000L; private const val LEAD = 1_500L; val BOTS = listOf("Rıza", "Sevim", "Cemal", "Nuri", "Pakize", "Kazım") }
 }

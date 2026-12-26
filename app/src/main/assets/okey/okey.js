@@ -106,7 +106,7 @@ function table() {
   frame('tab', '<div id="tab"><div id="fe"></div><div id="ml"></div><div id="di"></div><div id="dk"></div><div id="se"></div><div id="hu"></div><div id="say"></div></div>')
   if (nar) { F = b ? [.03, .29, .94, .45] : [.03, .25, .94, .48]; S = [[.5, .815], [.86, .165], [.5, .165], [.14, .165]]; D = b ? [[.84, .815], [.86, .262], [.5, .262], [.14, .262]] : [[.8, .67], [.8, .33], [.2, .33], [.2, .67]] }
   else { F = b ? [.135, .163, .73, .674] : [.115, .14, .77, .72]; S = [[.5, .922], [.932, .5], [.5, .078], [.068, .5]]; D = b ? [[.67, .915], [.93, .3], [.33, .08], [.068, .71]] : [[.74, .72], [.74, .27], [.26, .27], [.26, .72]] }
-  ds = b ? nar ? 2.500 : 2.800 : nar ? 3.200 : 3.800; bs = b ? nar ? 2.900 : 4.100 : nar ? 4.200 : 5.200; dk = b ? nar ? [.2, .69] : [.778, .6] : nar ? [.37, .485] : [.448, .49]; ig = b ? nar ? [.42, .69] : [.778, .32] : nar ? [.63, .485] : [.558, .49]
+  ds = b ? nar ? 2.500 : 2.800 : nar ? 3.200 : 3.800; bs = b ? nar ? 2.900 : 4.100 : nar ? 4.200 : 5.200; dk = b ? nar ? [.2, .672] : [.778, .6] : nar ? [.37, .485] : [.448, .49]; ig = b ? nar ? [.42, .672] : [.778, .32] : nar ? [.63, .485] : [.558, .49]
   put('fe', '<div class="felt' + (b ? '' : ' ok') + '" style="left:' + F[0] * 100 + '%;top:' + F[1] * 100 + '%;width:' + F[2] * 100 + '%;height:' + F[3] * 100 + '%"></div>')
   if (b) { var x0 = F[0] * w + 1.900 * U, y0 = F[1] * h + 1.800 * U, mw = (nar ? (F[0] + F[2]) * w - 1.900 * U : .71 * w) - x0, mh = (nar ? .64 * h : (F[1] + F[3]) * h - 1.700 * U) - y0; put('ml', '<div style="position:absolute;' + at(x0, y0) + 'width:' + mw + 'px;height:' + mh + 'px">' + (g.melds.length ? lay(g, mw, mh, 2.300 * U) : '<p class="dim mid" style="position:absolute;left:0;right:0;top:44%;font-size:1.300em">Açılan eller burada görünür</p>') + '</div>') } else put('ml', '')
   // Atılan taşlar: üstteki, sıradakinin alabileceğidir
@@ -116,7 +116,7 @@ function table() {
   for (i = 0; i < g.n; i++) {
     p = seat(i); q = S[pos(i)]; var v = pos(i) % 2 == 1 || nar && pos(i) == 2, on = !g.over && g.cur == i, tx = txt(p), pt = sg(p.score) + ' puan' + (p.pen ? ' <i class="rd1" style="font-style:normal">+' + p.pen + '</i>' : '')
     if (!b && !(nar && pos(i) % 2)) { var R = [[.5, nar ? .69 : .785], [.825, .5], [.5, nar ? .295 : .235], [.175, .5]][pos(i)], k = ''; for (var j = 0; j < Math.min(15, p.n); j++) k += '<s></s>'; s += '<div class="rack" style="' + at(R[0] * w, R[1] * h) + 'transform:translate(-50%,-50%) rotate(' + [0, -83, 180, 83][pos(i)] + 'deg)"><i></i><span>' + k + '</span></div>' }
-    s += '<div id="s' + i + '" class="st' + (v ? ' v' : '') + (on ? ' on' : '') + (p.on ? '' : ' off') + (V.rules.team && g.n == 4 ? i % 2 ? ' tb' : ' ta' : '') + '" style="' + at(q[0] * w, q[1] * h) + '"><div class="row">' + pic(p) + (v ? '' : '<b class="cut">' + esc(p.name) + '</b>') + '<u>' + p.n + '</u></div>' + (v ? '<b class="nn cut">' + esc(p.name) + '</b>' : '') + '<div class="r2"><b class="gold">' + pt + '</b><span>' + tx + '</span></div>' + (on ? '<s>Sıra onda<span id="tm"></span></s>' : '') + '</div>'
+    s += '<div id="s' + i + '" class="st' + (v ? ' v' : '') + (pos(i) == 2 && !nar ? ' dn' : '') + (on ? ' on' : '') + (p.on ? '' : ' off') + (V.rules.team && g.n == 4 ? i % 2 ? ' tb' : ' ta' : '') + '" style="' + at(q[0] * w, q[1] * h) + '"><div class="row">' + pic(p) + (v ? '' : '<b class="cut">' + esc(p.name) + '</b>') + '<u>' + p.n + '</u></div>' + (v ? '<b class="nn cut">' + esc(p.name) + '</b>' : '') + '<div class="r2"><b class="gold">' + pt + '</b><span>' + tx + '</span></div>' + (on ? '<s>Sıra onda<span id="tm"></span></s>' : '') + '</div>'
   }
   put('se', s); feedBox()
   put('hu', '<div class="hl"><b>' + (b ? '<i>101</i> okey' : 'Okey') + '</b><span>' + [b && V.rules.pen ? 'Cezalı' : '', V.rules.team && g.n == 4 ? 'Eşli' : 'Tek', V.round + '. el' + (b && V.rules.rounds ? ' / ' + V.rules.rounds : '')].filter(function (x) { return x }).join(' · ') + '</span></div>' + (V.url ? '<div class="hq">' + QR.svg(V.url) + '<b>Katıl</b></div>' : '') + '<div class="hb">' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>' + (V.paused ? '<div class="hp">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : ''))
@@ -219,7 +219,7 @@ function geo() {
   o.rows = wide ? 2 : b ? 4 : 3; o.cols = wide ? b ? 15 : 11 : b ? 8 : 7
   var sd = wide ? Math.max(40, Math.min(62, w * .062)) : 0, rw = R - L - (sd ? 2 * sd + 12 : 0); tw = Math.min((rw - 12) / o.cols / 1.050, (B - T) * (wide ? .46 : b ? .38 : .4) / o.rows / 1.460); rh = tw * 1.460; if (wide) rw = Math.min(rw, o.cols * tw * 1.050 + 40)
   o.tw = tw; o.cw = tw * 1.050; o.rh = rh; o.rk = [(L + R - rw) / 2, B - o.rows * rh - 4, rw, o.rows * rh + 4]; o.px = (rw - o.cols * o.cw) / 2 + (o.cw - tw) / 2; o.sl = [L, o.rk[1], o.rk[0] - L - 6, o.rk[3]]; o.sr = [o.rk[0] + rw + 6, o.rk[1], R - o.rk[0] - rw - 6, o.rk[3]]
-  var tipH = e * (V.help ? 3.350 : 1.900), bh = 2.800 * e; B = o.rk[1] - 6
+  var tipH = e * (V.help ? 3.350 : 1.900), bh = (wide && b ? 3 : 2.800) * e; B = o.rk[1] - 6
   if (!wide) { o.hd = [L, T, R - L, 2.500 * e]; y = T + 2.700 * e; o.ac = [L, B - bh * (b ? 2 : 1), R - L, bh * (b ? 2 : 1)]; o.tip = [L, o.ac[1] - tipH - 4, R - L, tipH]; o.tb = [L, y, R - L, o.tip[1] - y - 5] }
   else if (b) { x = Math.max(9 * e, w * .17); o.hd = [R - x, T, x, 5.200 * e]; o.ac = [L + (R - L) * .47, B - bh, (R - L) * .53, bh]; o.tip = [L, B - bh + 2, (R - L) * .47 - 6, bh - 4]; o.tb = [L, T, R - L - x - 8, B - bh - T - 4] }
   else { x = (R - L) * .385; o.hd = [R - x, T, x, 2.300 * e]; o.ac = [R - x, B - bh, x, bh]; o.tip = [R - x, T + 2.500 * e, x, B - bh - T - 2.700 * e]; if (o.tip[3] > 4.400 * e) o.tip[3] = 4.400 * e; o.tb = [L, T, R - L - x - 8, B - T] }
@@ -239,7 +239,7 @@ function play(p, g) {
 }
 /** Öneri kutusu; öneri yokken son hamleler yazar. */
 function tips() {
-  var t = V.my.tip, e = $('tip'); e.className = t ? 'tp1' : ''
+  var t = V.my.tip, e = $('tip'); e.className = (t ? 'tp1' : '') + (G.wide && big() ? ' nr1' : '')
   put('tip', t ? '<span class="q">?</span><div class="grow"><b>' + esc(t.t) + '</b><small>' + esc(t.x) + '</small></div>' + btn('dotip', 'Yap', '') : '<div class="grow">' + feed.slice(V.help ? -2 : -1).map(function (x) { return '<div class="fdl">' + x + '</div>' }).join('') + '</div>')
 }
 function buttons(gr) {
@@ -258,11 +258,11 @@ function small1(p, g, gr) {
   var b = big(), y = V.my, W = G.tb[2], H = G.tb[3], e = G.e, h = '', i, n = g.n, me0 = p.at, L = (me0 + n - 1) % n, o = [], t, th, can = y.turn && !y.draw, lt = lastEv('toss') || {}
   for (i = 1; i < n; i++) o.push((me0 + i) % n)
   $('tb').className = b ? 'fl2' : 'fl1'
-  function chip(a, x, y1, w, more) { var q = seat(a), on = !g.over && g.cur == a; return '<div class="cp' + (on ? ' on' : '') + (q.on ? '' : ' off') + '" id="s' + a + '" style="' + at(x, y1) + 'width:' + w.toFixed(0) + 'px">' + pic(q) + '<b>' + esc(q.name) + '</b><u>' + (more || sg(q.score)) + '</u></div>' }
+  function chip(a, x, y1, w, more) { var q = seat(a), on = !g.over && g.cur == a; return '<div class="cp' + (on ? ' on' : '') + (q.on ? '' : ' off') + (b && q.open ? ' op' : '') + '" id="s' + a + '" style="' + at(x, y1) + 'width:' + w.toFixed(0) + 'px">' + pic(q) + '<b>' + esc(q.name) + '</b><u>' + (more || sg(q.score)) + '</u></div>' }
   function zone(id, z, a, x, y1, s, inn, lab, go, c) { return '<div class="zn ' + (go ? 'go1 ' : '') + '" id="' + id + '"' + (z ? ' data-z="' + z + '"' : '') + ' data-a="' + a + '" style="' + at(x, y1) + '"><div style="font-size:' + s.toFixed(1) + 'px">' + inn + '</div>' + (lab ? '<div class="lb ' + (c || '') + '" style="font-size:' + (.82 * e).toFixed(1) + 'px">' + lab + '</div>' : '') + '</div>' }
   function hole(id, z, x, y1, s, w, txt, cls) { return '<div class="zn box1 ' + (cls || '') + '" id="' + id + '" data-z="' + z + '" data-a="on' + z + '" style="' + at(x, y1) + 'width:' + w.toFixed(0) + 'px;height:' + (s * 1.360).toFixed(0) + 'px"><span>' + txt + '</span></div>' }
   function side(x, y1, s, lab, c) { var id = g.tossed[L]; return zone('zal', y.take ? 'al' : '', 'ontake', x, y1, s, id >= 0 ? Tas.face(id, 0, lt.p === L && lt.id === id ? 'land' : '') : '<div class="em0 box1"></div>', lab, y.take, c) }
-  function mine(x, y1, s) { var id = g.tossed[me0]; return id >= 0 && !can ? zone('zat', '', 'none', x, y1, s, Tas.face(id, 0, lt.p === me0 && lt.id === id ? 'land' : ''), 'Attığın') : hole('zat', 'at', x, y1, s, s * 1.050, 'At') }
+  function mine(x, y1, s, nl) { var id = g.tossed[me0]; return id >= 0 && !can ? zone('zat', '', 'none', x, y1, s, Tas.face(id, 0, lt.p === me0 && lt.id === id ? 'land' : ''), nl ? '' : 'Attığın') : hole('zat', 'at', x, y1, s, s * 1.050, 'At') }
   var ready = can && (gr.cover >= 14 || y.tip && y.tip.a.t == 'fin')
   if (!b) {
     W -= .84 * e; H -= .84 * e
@@ -277,12 +277,12 @@ function small1(p, g, gr) {
       h = o.map(function (a, i) { var k = n == 4 ? i : n == 3 ? i * 2 : 1; return chip(a, k == 1 ? W / 2 : k ? cw / 2 + 4 : W - cw / 2 - 4, k == 1 ? 1.300 * e : cy + t * .35, cw) }).join('')
       o.forEach(function (a) { if (a == L) return; var id = g.tossed[a], x = o.indexOf(a) == 0 && n > 2 ? W - s1 * .8 - 6 : s1 * .8 + 6; h += '<div class="tp0" id="d' + a + '" style="' + at(x, Math.min(s1 * .75 + .5 * e, cy + t * .35 - 1.100 * e - s1 * .68)) + 'font-size:' + s1 + 'px">' + (id >= 0 ? Tas.face(id, 0, lt.p === a && lt.id === id ? 'land' : '') : '<div class="em0"></div>') + '</div>' })
       h += zone('zdk', y.draw ? 'dk' : '', 'ondraw', W / 2 - t * .62, cy, t, Tas.back(0, g.deck), y.draw ? 'Çek' : 'Deste', y.draw && !y.take) + zone('zig', '', 'none', W / 2 + t * .62, cy, t, Tas.face(g.ind * 2), 'Gösterge')
-      h += side(t * .75 + 4, by, t, 'Al', 'rt1') + hole('zfin', 'fin', W / 2, by, t, W * .31, 'Bitir<small style="font-size:.72em">taşı buraya bırak</small>', 'fin' + (ready ? ' rdy1' : '')) + mine(W - t * .75 - 4, by, t)
+      h += side(t * .75 + 4, by, t, 'Al', 'rt1') + hole('zfin', 'fin', W / 2, by, t, W * .31, 'Bitir<small style="font-size:.72em">taşı buraya bırak</small>', 'fin' + (ready ? ' rdy1' : '')) + mine(W - t * .75 - 4, by, t, true)
     }
   } else {
     var ch = 2.300 * e, mw, mh, zx, zy, x0; t = G.wide ? Math.min(W * .075, (H - ch - 1.500 * e) / 1.360, 62) : Math.min(W * .13, H * .2, 56)
     if (G.wide) { mw = W - 4 * t * 1.300 - 6; mh = H - ch } else { mw = W; mh = H - ch - t * 1.420 - 1.500 * e }
-    x0 = (G.wide ? W : W) / o.length; h = o.map(function (a, i) { var q = seat(a), k = o.length - 1 - i; return chip(a, x0 * (k + .5), 1.050 * e, x0 - 5, '<span style="color:' + (q.open ? '#7CF0B4' : '#C9DBE8') + '">' + (q.open ? 'açtı' : sg(q.score)) + '</span> · ' + q.n) }).join('')
+    x0 = (G.wide ? W : W) / o.length; h = o.map(function (a, i) { var q = seat(a), k = o.length - 1 - i; return chip(a, x0 * (k + .5), 1.050 * e, x0 - 5, (G.wide ? (q.open ? 'açtı' : sg(q.score) + ' puan') + ' · ' : '') + q.n + ' taş') }).join('')
     var c = null; if (can && y.open) { var d = dragging && dragging.id >= 0 ? dragging.id : sel, k; c = []; for (k in y.lay) if (d < 0 || +k == d) c = c.concat(y.lay[k]) }
     h += '<div class="mbox" id="mbox" style="' + at(0, ch) + 'width:' + mw + 'px;height:' + mh + 'px"><div style="position:absolute;left:5px;top:5px">' + (g.melds.length ? lay(g, mw - 10, mh - 10, G.wide ? 34 : 32, c || []) : '') + '</div>' + (g.melds.length ? '' : '<p class="dim mid sm" style="position:absolute;left:0;right:0;top:50%;margin-top:-.7em">Henüz kimse açmadı</p>') + '</div>'
     function zp(i) { return G.wide ? [mw + 6 + t * 1.300 * (i + .5), ch + (H - ch - 1.200 * e) / 2] : [W * (i + .5) / 4, H - t * .7 - 1.250 * e] }
