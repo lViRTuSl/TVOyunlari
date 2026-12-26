@@ -146,7 +146,7 @@ class Rules(m: Obj = emptyMap()) {
             Switch("pen", "Cezalı", "İşlek taş, okey atma ve yanlış açmaya 101 ceza.", true, 1),
             Switch("fold", "Katlamalı", "Her açan öncekinden yüksek puanla açar.", false, 1),
             Switch("steal", "Yerden okey alma", "Yerine gerçek taşı koyan okeyi alır.", false, 1),
-            Switch("show", "Göstergeli", "Göstergenin eşini ilk turda gösteren herkese 1 puan kaybettirir.", true, 0),
+            Switch("show", "Göstergeli", "Eşini ilk turda gösteren, ötekilerden 1 puan düşürür.", true, 0),
             Switch("paint", "Renkli gösterge", "Gösterge kırmızı ya da siyahsa puanlar iki katı.", false, 0),
             Switch("vow", "Çifte gidiş ilanı", "Çifte giden bunu söyler, yalnız çiftle bitirir.", false, 0),
             Switch("team", "Eşli", "Karşılıklı oturanlar ortak, puan birlikte.", false, -1),

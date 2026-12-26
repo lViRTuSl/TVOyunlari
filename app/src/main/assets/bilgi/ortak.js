@@ -102,7 +102,7 @@ App.act = {
 document.addEventListener('click', function (e) { var b = e.target; while (b && b !== document && !(b.getAttribute && b.getAttribute('data-a'))) b = b.parentNode; if (!b || b === document || b.disabled) return; ctx(); if ($('nm')) form.name = $('nm').value; App.act[b.getAttribute('data-a')](b.getAttribute('data-v')) })
 document.addEventListener('input', function (e) { if (e.target.id == 'nm') form.name = e.target.value })
 
-// Kumanda
+// Kumanda. App.rows açıksa önce aynı sıradaki (yukarı ve aşağıda aynı sütundaki) düğmeye gidilir
 function spots() { var r = sheet ? $('sheet') : $('app'), l = r.querySelectorAll('.f'), o = []; for (var i = 0; i < l.length; i++) if (!l[i].disabled && l[i].offsetParent) o.push(l[i]); return o }
 function focusMain() { if (TV) setTimeout(function () { var l = spots(), b = null, i; for (i = 0; i < l.length; i++) if (/ p\b/.test(l[i].className)) b = l[i]; if (!b) for (i = 0; i < l.length; i++) if (l[i].getAttribute('data-a') == 'hold') b = l[i]; b = b || l[0]; if (b) b.focus() }, 30) }
 document.addEventListener('keydown', function (e) {
@@ -111,7 +111,7 @@ document.addEventListener('keydown', function (e) {
   if (!d || e.target.tagName == 'INPUT' && d[0]) return
   var l = spots(), f = document.activeElement, best = null, bs = 1e9; if (!l.length) return; e.preventDefault(); if (l.indexOf(f) < 0) return focusMain()
   var a = f.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2
-  l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (c < bs) { bs = c; best = n } })
+  l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (App.rows && Math.abs(d[0] ? y : x) > (d[0] ? a.height + r.height : a.width + r.width) / 2) c += 3000; if (c < bs) { bs = c; best = n } })
   if (best) best.focus()
 })
 window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/$/.exec(t); if (!m) return toast('Bu bir ' + App.title + ' kodu değil'); location.href = t }

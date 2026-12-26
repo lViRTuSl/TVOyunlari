@@ -35,4 +35,4 @@ function group(l, wrap) {
 function pair(a, b) { return kind(a) === okey || kind(b) === okey || real(a) == real(b) }
 return { kind: kind, real: real, num: num, col: col, name: name, face: face, back: back, group: group, pair: pair, mark: function (c) { return M[c] }, acc: function (id) { var k = kind(id); return k === okey ? 'okeyi' : k == 52 ? 'sahte okeyi' : name(k) + SUF[num(k)] }, set: function (o) { okey = o }, okey: function () { return okey }, up: function (s) { return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) } }
 })()
-var App = { key: 'ok', title: 'Okey', info: 'Masa büyük ekranda, ıstakan telefonunda', host: 'Masayı bu cihaz göstersin', safe: 'Yerin ve taşların duruyor.', logo: '<div class="tlogo"><i class="c0">O</i><i class="c1">k</i><i class="c2">e</i><i class="c3">y</i></div>' }
+var App = { key: 'ok', rows: true, title: 'Okey', info: 'Masa büyük ekranda, ıstakan telefonunda', host: 'Masayı bu cihaz göstersin', safe: 'Yerin ve taşların duruyor.', logo: '<div class="tlogo"><i class="c0">O</i><i class="c1">k</i><i class="c2">e</i><i class="c3">y</i></div>' }
