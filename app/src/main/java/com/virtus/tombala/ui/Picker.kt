@@ -46,6 +46,7 @@ import com.virtus.tombala.AppModel
 import com.virtus.tombala.poly.PolyActivity
 import com.virtus.tombala.poly.isTv
 import com.virtus.tombala.quiz.QuizActivity
+import com.virtus.tombala.tabu.TabuActivity
 import com.virtus.tombala.uno.UnoActivity
 import kotlin.math.sin
 
@@ -69,13 +70,23 @@ fun Root(m: AppModel) {
             // Kılavuz kapanınca kumanda açıldığı düğmeye döner
             val back = remember { FocusRequester() }; LaunchedEffect(Unit) { if (last >= 0) runCatching { back.requestFocus() } }
             PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back) { i ->
-                when (i) { 0 -> tombala = true; 1 -> activity.startActivity(Intent(activity, PolyActivity::class.java)); 2 -> activity.startActivity(Intent(activity, QuizActivity::class.java)); else -> activity.startActivity(Intent(activity, UnoActivity::class.java)) }
+                val screen = GAMES[i].screen; if (screen == null) tombala = true else activity.startActivity(Intent(activity, screen))
             }
             if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
             if (exit) ExitQuestion("Uygulama kapanacak.", "Hayır, kal", first, { exit = false }) { exit = false; activity.finish() }
         }
     }
 }
+
+/** Seçim ekranındaki oyun; sırası [Guides.ALL] ile aynıdır. [screen] null ise tombaladır, bu ekranda açılır. Yeni oyun buraya ve Guides.ALL'a eklenir, dizilim kendiliğinden uyar. */
+private class GameEntry(val title: String, val info: String, val screen: Class<out Activity>?, val art: DrawScope.(Pens, LongState) -> Unit)
+private val GAMES = listOf(
+    GameEntry("Tombala", "20 kişiye kadar, tek ekranda", null) { p, c -> tombalaArt(p, c) },
+    GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java) { p, c -> polyArt(p, c) },
+    GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java) { p, c -> quizArt(p, c) },
+    GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
+    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
+)
 
 /** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
 val DOWNLOAD_APP = Guides.ALL.size
@@ -89,24 +100,24 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
         if (tall) {
             Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
-        } else Row(Modifier.width((4 * minOf(820f, (w - 220f) / 4) + 120f).dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        } else Row(Modifier.width((w - 100f).dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column { Label("TV Oyunları", 46f, t.accent2); Label("Hangi oyunu oynayalım?", 84f, t.text) }
             DownloadCard(274f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 36 else 26).dp))
-        // Dik ekranda ikişerli iki sıra
-        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 220f) / 4); val ch = if (tall) minOf((h - 450f) / 2 - 104f, 680f) else 454f
-        val game: @Composable (Int, String, String, DrawScope.(Pens) -> Unit) -> Unit = { i, title, info, art ->
-            Column {
-                GameCard(cw, ch, title, info, active, if (i == 0) focus else null, clock, { onGame(i) }, art)
-                Spacer(Modifier.height(18.dp))
-                TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 80.dp, size = 36f, requester = if (i == last) back else null)
+        // Yatayda tek sıra, dikte ikişerli sıralar; kart boyu oyun sayısına göre küçülür
+        val n = GAMES.size; val cols = if (tall) 2 else n; val rows = (n + cols - 1) / cols; val gap = if (tall || n > 4) 30f else 40f
+        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 100f - gap * (n - 1)) / n); val ch = if (tall) minOf((h - 450f - 30f * (rows - 2)) / rows - 104f, 680f) else 454f
+        GAMES.withIndex().chunked(cols).forEachIndexed { r, line ->
+            if (r > 0) Spacer(Modifier.height(30.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                for ((i, g) in line) Column {
+                    GameCard(cw, ch, g.title, if (i == 0 && resume) "Yarım kalan oyunun duruyor" else g.info, active, if (i == 0) focus else null, clock, { onGame(i) }) { g.art(this, it, clock) }
+                    Spacer(Modifier.height(18.dp))
+                    TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 80.dp, size = if (cw < 380f) 32f else 36f, requester = if (i == last) back else null)
+                }
             }
         }
-        val a: @Composable () -> Unit = { game(0, "Tombala", if (resume) "Yarım kalan oyunun duruyor" else "20 kişiye kadar, tek ekranda") { tombalaArt(it, clock) }; game(1, "MultiPoly", "İstanbul'da al, sat, kirala") { polyArt(it, clock) } }
-        val b: @Composable () -> Unit = { game(2, "Çok Bilmiş", "14 bin soruluk bilgi yarışması") { quizArt(it, clock) }; game(3, "TVuno", "Renk ve sayı eşle, kartını bitir") { unoArt(it, clock) } }
-        if (tall) { Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { a() }; Spacer(Modifier.height(30.dp)); Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { b() } }
-        else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { a(); b() }
         Spacer(Modifier.height((if (tall) 28 else 24).dp))
         Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
             TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width((if (tall) minOf(cw, 520f) else 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
@@ -118,17 +129,17 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
 
 @Composable
 private fun GameCard(w: Float, h: Float, title: String, info: String, active: Boolean, focus: FocusRequester?, clock: LongState, onClick: () -> Unit, art: DrawScope.(Pens) -> Unit) {
-    val t = LocalTheme.current; val pens = LocalPens.current
+    val t = LocalTheme.current; val pens = LocalPens.current; val slim = w < 420f || h < 420f; val foot = if (slim) 186f else 222f
     Focusable(onClick, Modifier.size(w.dp, h.dp), active, 44f, grow = 1.04f, requester = focus) {
         Box(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 44f, 3f)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.size(w.dp, (h - 222f).dp).drawBehind {
+                Spacer(Modifier.size(w.dp, (h - foot).dp).drawBehind {
                     val r = 44 * density; val p = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(r), CornerRadius(r), CornerRadius.Zero, CornerRadius.Zero)) }
                     clipPath(p) { art(pens) }
                 })
-                Spacer(Modifier.height(30.dp))
-                Label(title, 70f, t.text)
-                Label(info, 34f, t.textDim, Modifier.width((w - 60f).dp).padding(top = 6.dp), bold = false, align = TextAlign.Center, lines = 2)
+                Spacer(Modifier.height((if (slim) 22 else 30).dp))
+                Label(title, if (slim) 54f else 70f, t.text)
+                Label(info, if (slim) 28f else 34f, t.textDim, Modifier.width((w - (if (slim) 36f else 60f)).dp).padding(top = 6.dp), bold = false, align = TextAlign.Center, lines = 2)
             }
         }
     }
@@ -154,6 +165,25 @@ private fun DrawScope.unoArt(pens: Pens, clock: LongState) {
         val x0 = o.x + 2 * u; val x1 = o.x + cw - 2 * u; drawPath(Path().apply { moveTo(x0, o.y + 20 * u); lineTo(x1, o.y + 9 * u); lineTo(x1, o.y + 31 * u); lineTo(x0, o.y + 42 * u); close() }, if (i == 0) Color(0xFF34344D) else Color.White)
         pens.bold.draw(this, t, w / 2, o.y + ch / 2, 21 * u, if (i == 0) Color(0xFFFFD04A) else c); pens.bold.draw(this, t, o.x + 6.5f * u, o.y + 7.5f * u, 7 * u, Color.White)
     } }
+}
+
+/** Konuşma balonu, yasak işaretli kart ve düdük. */
+private fun DrawScope.tabuArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 110f); val ms = clock.longValue; val cx = w / 2; val cy = h * 0.52f; val red = Color(0xFFE5293E)
+    drawRect(Brush.linearGradient(listOf(Color(0xFFE8552E), Color(0xFF7A2FA8), Color(0xFF1787D8)), Offset.Zero, Offset(w, h)))
+    for (i in 0 until 9) rotate(i * 40f + ms / 90f, Offset(cx, cy)) { drawPath(Path().apply { moveTo(cx, cy); lineTo(cx - 14 * u, cy - 140 * u); lineTo(cx + 14 * u, cy - 140 * u); close() }, Color(0x14FFFFFF)) }
+    fun bubble(x: Float, y: Float, bw: Float, bh: Float, tail: Float, t: String, c: Color) {
+        drawPath(Path().apply { moveTo(x + tail * u, y + bh / 2 * u - u); lineTo(x + tail * 1.7f * u, y + (bh / 2 + 9) * u); lineTo(x + tail * 0.2f * u, y + bh / 2 * u - u); close() }, Color.White)
+        drawRoundRect(Color.White, Offset(x - bw / 2 * u, y - bh / 2 * u), Size(bw * u, bh * u), CornerRadius(8 * u)); pens.bold.draw(this, t, x, y, 15 * u, c)
+    }
+    rotate(-6f + sin(ms / 800f) * 2f, Offset(cx, cy)) {
+        val cw = 42 * u; val ch = 58 * u; val o = Offset(cx - cw / 2, cy - ch / 2 + 6 * u)
+        drawRoundRect(Color(0x55000000), Offset(o.x + u, o.y + 1.6f * u), Size(cw, ch), CornerRadius(6 * u)); drawRoundRect(Color(0xFFFFFDF6), o, Size(cw, ch), CornerRadius(6 * u))
+        drawRoundRect(Color(0xFF7A3BE0), Offset(o.x + 2 * u, o.y + 2 * u), Size(cw - 4 * u, 17 * u), CornerRadius(4.5f * u)); drawRoundRect(Color.White, Offset(o.x + 9 * u, o.y + 8.5f * u), Size(cw - 18 * u, 4 * u), CornerRadius(2 * u))
+        for (i in 0 until 4) { val y = o.y + (25 + i * 8) * u; drawCircle(red, 2 * u, Offset(o.x + 6.5f * u, y), style = Stroke(1.1f * u)); drawLine(red, Offset(o.x + 5.2f * u, y - 1.3f * u), Offset(o.x + 7.8f * u, y + 1.3f * u), 1.1f * u); drawRoundRect(Color(0xFFD9CFEF), Offset(o.x + 12 * u, y - 1.6f * u), Size((22 - i * 3 % 5 * 2) * u, 3.2f * u), CornerRadius(1.6f * u)) }
+    }
+    bubble(cx - 33 * u, cy - 28 * u + sin(ms / 500f) * u, 27f, 21f, 6f, "?!", Color(0xFFE8552E)); bubble(cx + 34 * u, cy - 18 * u - sin(ms / 500f) * u, 25f, 19f, -6f, "…", Color(0xFF1787D8))
+    val r = 13 * u + sin(ms / 260f) * 0.5f * u; val c = Offset(cx + 27 * u, cy + 24 * u); drawCircle(Color.White, r * 1.25f, c); drawCircle(red, r * 0.85f, c, style = Stroke(r * 0.3f)); drawLine(red, Offset(c.x - r * 0.55f, c.y - r * 0.55f), Offset(c.x + r * 0.55f, c.y + r * 0.55f), r * 0.3f)
 }
 
 /** Soru balonu ve dört şık. */

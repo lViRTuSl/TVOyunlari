@@ -89,11 +89,37 @@ object Guides {
         }),
     ))
 
+    val TABU = Guide("TabuTV", listOf(
+        GuidePage("Nasıl oynanır?", "3-20 kişi, süre ve puan televizyonda, kartlar telefonda", steps = true, tips = listOf(
+            Tip(Icon.QR, "Takımını seç", "QR kodu okut, adını yaz, takımını seç. Televizyondan takımlar karıştırılabilir."),
+            Tip(Icon.CARDS, "Anlat", "Sıran gelince \"Hazırım\"a bas. Kelimeyi, altındaki yasak kelimeleri söylemeden anlat."),
+            Tip(Icon.BELL, "Denetle", "Rakip anlatırken kart sende de açılır. Yasak kelimeyi duyunca üstüne ya da düdüğe bas."),
+            Tip(Icon.CUP, "Kazan", "Bilinen kart 1 puan getirir, tabu 1 puan götürür. Herkes anlatınca çok puanlı takım kazanır."),
+        )),
+        GuidePage("Bilmen gerekenler", tips = listOf(
+            Tip(Icon.EYE, "Kart kimde açılır", "Yalnız anlatanda ve denetleyen rakipte. Tahmin eden ve televizyon onu kapanınca görür."),
+            Tip(Icon.QUESTION, "Neler yasak", "Yasak kelimeler, kelimenin kendisi ya da parçası, el kol işareti."),
+            Tip(Icon.SWAP, "Pas ve geri alma", "Turda 3 pas bedava. Düdüğe yanlış basan rakip, tur bitene kadar geri alabilir."),
+            Tip(Icon.CLOCK, "Berabere kalınca", "Takımlar 30 saniyelik altın turda yeniden yarışır."),
+            Tip(Icon.PEOPLE, "Üç kişiyseniz", "Takım yerine \"Takımsız\"ı seçin: biri anlatır, biri bilir, biri denetler."),
+            Tip(Icon.WIFI, "Bağlantı koparsa", "Anlatan koparsa süre durur. 15 saniyede dönmezse takım arkadaşı sürdürür."),
+        )),
+        GuidePage("Oyun türleri ve kartlar", tips = listOf(
+            Tip(Icon.START, "Klasik", "60 saniye, 5 yasak kelime, 3 pas."),
+            Tip(Icon.CLOCK, "Hızlı", "30 saniye, kolay kelimeler, pas yok."),
+            Tip(Icon.CUP, "Usta", "45 saniye, zor kelimeler, 7 yasak kelime."),
+            Tip(Icon.DICE, "Çılgın", "Her tur çark döner: fısılda, robot gibi konuş ya da iki kat puan kazan."),
+            Tip(Icon.CARDS, "Kendi kelimen", "Telefondaki \"Kendi kelimeni ekle\" ile aile kelimelerini yaz, \"Bizim kelimeler\"de çıkar."),
+            Tip(Icon.DOWN, "Yeni kartlar", "Kartlar internet varken kendiliğinden yenilenir, uygulamayı güncellemen gerekmez."),
+        )),
+    ))
+
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
             Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
+            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno ve takımlarla TabuTV."),
             Tip(Icon.PHONE, "Televizyon yoksa", "Oyunu bir telefonda ya da tablette aç, ortaya koy. Ötekiler ondaki QR kodu okutur."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
@@ -102,7 +128,7 @@ object Guides {
     ))
 
     /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */
-    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, APP)
+    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, TABU, APP)
 }
 
 /** Kurulum ekranındaki tür simgeleri (uno.js MICON). */
