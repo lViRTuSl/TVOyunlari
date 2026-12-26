@@ -137,7 +137,7 @@ object Guides {
             Tip(Icon.CARDS, "Seri ve per", "Aynı renkten art arda ya da aynı sayıdan farklı renkte en az 3 taş.", UnoCard("okey", 0, 12)),
             Tip(Icon.CARDS, "Okey", "Göstergenin bir üstüdür, her taşın yerine geçer.", UnoCard("okey", 2, 5)),
             Tip(Icon.CARDS, "Sahte okey", "Yıldızlı taş, o elde okey olan taşın kendisi sayılır.", UnoCard("okey", -1)),
-            Tip(Icon.SWAP, "Çifte gitmek", "Yedi çift dizen de biter, puanı iki katıdır."),
+            Tip(Icon.SWAP, "Çifte gitmek", "Yedi çift dizen de biter, söylemesi gerekmez. Puanı iki katıdır."),
             Tip(Icon.MONEY, "Puan", "20 puandan düşülür: normal bitiş 2, okey atarak ya da çiftle 4, ikisi birden 8."),
             Tip(Icon.BELL, "Gösterge", "Eşi sendeyse ilk taşını atmadan göster, ötekilerden 1 puan düşer."),
         )),

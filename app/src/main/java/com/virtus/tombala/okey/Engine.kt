@@ -201,8 +201,8 @@ class Engine(val rules: Rules, val n: Int, private val rnd: Random = Random, sav
         val s = Solver(w, false, true).solve(h); return s.points >= need(cur, false) && s.groups.any { t in it.ids } || pairsOf(h, w).first.let { l -> l.size >= need(cur, true) && l.any { t in it.ids } }
     }
 
-    /** Düz okeyde 14 taş biter mi: 0 hayır, 1 serilerle, 2 çiftlerle. */
-    fun wins(h: List<Int>): Int = if (!vowed.getOrElse(cur) { false } && Solver(w, true, false).solve(h).covered >= h.size) 1 else if (pairsOf(h, w).first.size * 2 == h.size && (!rules["vow"] || vowed[cur])) 2 else 0
+    /** Düz okeyde 14 taş biter mi: 0 hayır, 1 serilerle, 2 çiftlerle. Çifte bitmek için ilan gerekmez; ilan eden yalnız çiftle bitirir. */
+    fun wins(h: List<Int>): Int = if (pairsOf(h, w).first.size * 2 == h.size) 2 else if (!vowed.getOrElse(cur) { false } && Solver(w, true, false).solve(h).covered >= h.size) 1 else 0
 
     private fun finish(id: Int): String? {
         val h = hands[cur]; if (id !in h) return ""
