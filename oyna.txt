@@ -1,0 +1,16 @@
+0.1 kurulumda kart sayisi 201
+5.6 kart 1
+8.2 kart 2
+10.9 kart 3
+13.5 kart 4
+16.1 kart 5
+44.8 kart 6
+47.4 kart 7
+50.0 kart 8
+52.7 kart 9
+55.3 kart 10
+58.0 kart 11
+60.6 kart 12
+63.3 kart 13
+65.9 kart 14
+66.0 bitti Ateşler 4, Dalgalar 6
