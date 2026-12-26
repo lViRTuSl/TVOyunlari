@@ -1,5 +1,5 @@
 name: okey
-# Okey dalı: Okey ve TabuTV'nin tarayıcı denemesi, birim testler ve APK; [tv] ile sanal televizyon.
+# Okey dalı: Okey ve TabuTV'nin tarayıcı denemesi, birim testler ve APK; [tv] ile sanal televizyon, [web] ile yalnız tarayıcı.
 on:
   push:
     branches: [okey]
@@ -26,6 +26,7 @@ jobs:
           cd /tmp/o && git init -q -b okey-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" okey-out
   uygulama:
+    if: ${{ !contains(github.event.head_commit.message, '[web]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

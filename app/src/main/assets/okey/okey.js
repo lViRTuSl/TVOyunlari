@@ -149,7 +149,7 @@ function note(e) {
   if (x) { feed.push(x); while (feed.length > 3) feed.shift() }
 }
 function low(s) { return s.charAt(0).toLocaleLowerCase('tr') + s.slice(1) }
-function feedBox() { var h = '', i, l = feed.slice(-2); for (i = 0; i < l.length; i++) h += '<div>' + l[i] + '</div>'; put('say', (bub ? '<div class="bub">' + bub + '</div>' : '') + (h ? '<div class="fd1">' + h + '</div>' : '')) }
+function feedBox() { var h = '', i, l = feed.slice(-2); for (i = 0; i < l.length; i++) h += '<div>' + l[i] + '</div>'; put('say', (bub ? '<div class="bub">' + bub + '</div>' : '') + (h && !bub ? '<div class="fd1">' + h + '</div>' : '')) }
 
 // Olaylar: taş uçar, yazı ve ses çıkar
 function el(cls, html, css, ms, box) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.style.cssText = css || ''; $(box || 'fly').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d) }, ms); return d }
@@ -239,7 +239,7 @@ function play(p, g) {
   shapeOf = G.rows + 'x' + G.cols; sync(old); var gr = groups()
   document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
   var t = V.paused ? V.held ? 'Durdu' : 'Masa bekleniyor' : g.over ? 'El bitti' : y.turn ? (y.draw ? 'Taş al' : 'Taş at') : 'Sıra: ' + nm(g.cur), pill = '<div class="tu' + (y.turn && !V.paused ? ' me' : '') + '">' + t + '<span id="tm"></span></div>', pts = sg(p.score) + ' puan' + (p.pen ? ' +' + p.pen : '')
-  put('hd', G.wide && b ? '<div style="width:100%;text-align:center"><div class="tu' + (y.turn && !V.paused ? ' me' : '') + '" style="max-width:100%;margin:0">' + t + '<span id="tm"></span></div><b style="display:block;margin-top:.35em;font-size:.92em;white-space:nowrap">Okey: ' + Tas.name(g.okey) + '</b><b class="gold" style="font-size:.92em">' + pts + '</b>' + (own ? '<br>' + btn('menu', 'Menü', 'mn') : '') + '</div>' : (own ? '<button class="mnb" data-a="menu">' + av(p) + '<i></i></button>' : av(p)) + '<div class="nme"><b class="cut">' + esc(p.name) + '</b><small>' + pts + (G.wide ? '' : ' · Okey: ' + Tas.name(g.okey)) + '</small></div>' + pill)
+  put('hd', G.wide && b ? '<div style="width:100%;align-self:flex-start;text-align:center"><div class="tu' + (y.turn && !V.paused ? ' me' : '') + '" style="max-width:100%;margin:0">' + t + '<span id="tm"></span></div><b style="display:block;margin-top:.35em;font-size:.92em;white-space:nowrap">Okey: ' + Tas.name(g.okey) + '</b><b class="gold" style="font-size:.92em">' + pts + '</b>' + (own ? '<br>' + btn('menu', 'Menü', 'mn') : '') + '</div>' : (own ? '<button class="mnb" data-a="menu">' + av(p) + '<i></i></button>' : av(p)) + '<div class="nme"><b class="cut">' + esc(p.name) + '</b><small>' + pts + (G.wide ? '' : ' · Okey: ' + Tas.name(g.okey)) + '</small></div>' + pill)
   small1(p, g, gr); tips(); buttons(gr); rack(gr)
   if (y.turn && !wasTurn && !V.paused) { snd('turn', .9); pulse(); el('fls', '', '', 520, 'fx'); clearTimeout(play.t); play.t = setTimeout(function () { if (V && V.my && V.my.turn && !V.paused) sample('k_sira', 1) }, 12000) } wasTurn = y.turn
 }
