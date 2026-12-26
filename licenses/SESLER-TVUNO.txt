@@ -5,3 +5,6 @@ TVuno sesleri (app/src/main/assets/uno/ses)
    Bu depoların README dosyası ses efektlerinin CC0 olduğunu yazar: https://creativecommons.org/publicdomain/zero/1.0/
 2. Geri kalan efektler tools/uno/ses.py ile sıfırdan üretildi, bu kayıtlarla karıştırıldı.
 3. k_ ile başlayan konuşmalar yapay ses (VoxCPM2), kendi satırlarımız: ses/uno.tsv
+
+TabuTV sesleri (app/src/main/assets/tabu/ses)
+Efektler tools/tabu/ses.py ile sıfırdan üretildi. t_ ile başlayan konuşmalar yapay ses (VoxCPM2), kendi satırlarımız: ses/tabu.tsv

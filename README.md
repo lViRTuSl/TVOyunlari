@@ -1,6 +1,8 @@
 # TV Oyunları
 
-Android TV, büyük ekran ve telefon için dört oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda).
+Android TV, büyük ekran ve telefon için beş oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda).
+
+**TabuTV kelime kartları** `kartlar/tabu.txt` dosyasındadır. Main dalında bu dosya değişince uygulamalar kartları kendiliğinden alır, yeni sürüm gerekmez.
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.
