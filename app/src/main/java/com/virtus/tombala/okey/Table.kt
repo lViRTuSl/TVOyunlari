@@ -29,6 +29,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     var id = ""; private set
     private var round = 0; private var first = 0
     private var left = 0L; private var key = ""; private var fast = HashSet<Int>(); private var steps = 0
+    /** Televizyonsuz oyunda masayı kuran ve kendisi de oynayan telefon. */
+    private val hosts = HashSet<String>()
     private var held = false; private var paused = false; private var last = now(); private var saved = ""
     @Volatile override var url: String? = null; set(v) { if (field != v) { field = v; tell() } }
     @Volatile private var stop = false
@@ -45,7 +47,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     fun online(p: Player) = p.bot || links.any { it.seen && !it.board && it.dev == p.dev }
     private fun of(dev: String) = if (dev.isEmpty()) null else players.firstOrNull { it.dev == dev && !it.bot }
     private fun left(p: Player) = !online(p) && now() - p.gone > GRACE
-    private fun boss() = players.firstOrNull { !it.bot && online(it) }
+    private fun hosting(l: PartyLink) = l.board || l.dev in hosts
+    private fun boss() = players.firstOrNull { !it.bot && it.dev in hosts && online(it) } ?: players.firstOrNull { !it.bot && online(it) }
     private fun clean(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
     private fun free(n: String): String { var k = n; var i = 2; while (players.any { it.name.equals(k, true) }) k = "${n.take(11)} ${i++}"; return k }
     private fun say(l: PartyLink, x: String) = l.out(Json.write(mapOf("t" to "err", "x" to x)))
@@ -59,7 +62,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     override fun handle(l: PartyLink, m: Obj): Unit = synchronized(lock) {
         val p = if (l.board) null else of(l.dev)
         when (m.s("t")) {
-            "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
+            "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (m.b("host")) hosts += l.dev else hosts -= l.dev; if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
             "join" -> if (!l.board && l in links && of(l.dev) == null) {
                 if (players.count { !it.bot } >= MAX_OKEY) return who(l, "Masa dolu")
                 add(clean(m.s("name")), l.dev, false).help = rules["help"]; l.seen = true; save(); tell()
@@ -91,8 +94,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
             "finish" -> if (step == Step.PLAY || step == Step.ROUND) { step = Step.OVER; save(); tell() }
             "hold" -> if (step == Step.PLAY) { held = m.b("on"); tell() }
             "kick" -> players.firstOrNull { it.id == m.i("id") }?.let { if (step != Step.PLAY || it.at < 0) remove(it, "Masadan çıkarıldın") }
-            "open" -> if (step == Step.LOBBY && l.board) { val here = players.toList(); if (runCatching { open(m.s("id")) }.getOrDefault(false)) { links.forEach { if (!it.board) { it.seen = of(it.dev) != null; if (!it.seen) who(it, if (here.any { p -> p.dev == it.dev }) "Kayıtlı oyun açıldı, adını seç ya da katıl" else null) } }; save(); tell() } else say(l, "Bu oyun açılamadı") }
-            "del" -> if (step == Step.LOBBY && l.board) { m.s("id").takeIf { x -> x.all { it.isLetterOrDigit() } }?.let { File(dir, "masa-$it.json").delete() }; tell() }
+            "open" -> if (step == Step.LOBBY && hosting(l)) { val here = players.toList(); if (runCatching { open(m.s("id")) }.getOrDefault(false)) { links.forEach { if (!it.board) { it.seen = of(it.dev) != null; if (!it.seen) who(it, if (here.any { p -> p.dev == it.dev }) "Kayıtlı oyun açıldı, adını seç ya da katıl" else null) } }; save(); tell() } else say(l, "Bu oyun açılamadı") }
+            "del" -> if (step == Step.LOBBY && hosting(l)) { m.s("id").takeIf { x -> x.all { it.isLetterOrDigit() } }?.let { File(dir, "masa-$it.json").delete() }; tell() }
         }
     }
 
@@ -128,15 +131,15 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     fun tick(): Unit = synchronized(lock) {
         val t = now(); val dt = (t - last).coerceIn(0, 1000); last = t
         if (step != Step.PLAY && step != Step.ROUND) return
-        val p = held || links.none { it.board && it.seen } || players.none { !it.bot && online(it) }
+        val p = held || links.none { it.seen && hosting(it) } || players.none { !it.bot && online(it) }
         if (p != paused) { paused = p; tell() }
         if (p) return
         if (step == Step.ROUND) { left -= dt; if (left <= 0) begin(); return }
         val g = game ?: return; if (g.over) return; val who = players.firstOrNull { it.at == g.cur } ?: return; val gone = !online(who); val slow = who.bot || gone && g.cur in fast
-        // İnsanın süresi bütün sırası içindir; kendi adına oynananınki hamle hamledir
+        // İnsanın süresi bütün sırası içindir, tek başına oynayanda süre işlemez; kendi adına oynananınki hamle hamledir
         val k = "${g.cur}/${g.turns.sum()}/$gone" + if (slow) "/${g.rev}" else ""
         if (k != key) { if (!k.startsWith("${g.cur}/${g.turns.sum()}/")) steps = 0; if (key.substringBeforeLast('/') != k.substringBeforeLast('/') && !slow) steps = 0; key = k
-            left = if (who.bot) if (g.phase == Phase.DRAW) 900L + rnd.nextInt(900) else 1000L + rnd.nextInt(1100) else if (gone) (if (g.cur in fast) 1200 else AWAY) else if (rules.limit == 0) Long.MAX_VALUE else rules.limit * 1000L + LEAD; tell(); return }
+            left = if (who.bot) if (g.phase == Phase.DRAW) 900L + rnd.nextInt(900) else 1000L + rnd.nextInt(1100) else if (gone) (if (g.cur in fast) 1200 else AWAY) else if (rules.limit == 0 || seated().count { !it.bot } == 1) Long.MAX_VALUE else rules.limit * 1000L + LEAD; tell(); return }
         if (left == Long.MAX_VALUE) return
         left -= dt; if (left > 0) return
         if (!who.bot) fast += g.cur; auto(g, if (who.bot) rules.level else 1)

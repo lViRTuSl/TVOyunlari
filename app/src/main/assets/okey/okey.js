@@ -9,8 +9,8 @@ function clack(v, at) { try { if (!ctx() || ac.state && ac.state != 'running') r
 var REC = { turn: 'sira', bad: 'eyvah', win: 'kazan', good: 'tek', steal: 'degis', deal: 'basla' }, TONE = { turn: [659, 880], bad: [220, 165], win: [523, 659, 784, 1047], good: [784, 1047], steal: [523, 440, 659], deal: [392, 523] }
 function snd(k, v) { return sample(REC[k], v || .8) || tune(TONE[k], .1, .2) }
 var VOICE = ['k_kazan', 'k_el', 'k_ceza2', 'k_ceza3', 'k_okey_basla', 'k_okey_gosterge', 'k_okey_acti', 'k_okey_cift', 'k_okey_okey', 'k_okey_bitti', 'k_okey_ceza'], said = 0
-function talk(l, at, big) { var t = Date.now(); if (!board || !big && t - said < 6000) return; l = l.split(' '); if (sample(l[Math.floor(Math.random() * l.length)], 1, at)) said = t + 1000 * (at || 0) }
-function loadAll() { if (loadAll.ok) return; loadAll.ok = true; var l = [], k; for (k in REC) l.push(REC[k]); load(board ? l.concat(VOICE) : l.concat(['k_sira'])) }
+function talk(l, at, big) { var t = Date.now(); if (!(board || own) || !big && t - said < 6000) return; l = l.split(' '); if (sample(l[Math.floor(Math.random() * l.length)], 1, at)) said = t + 1000 * (at || 0) }
+function loadAll() { if (loadAll.ok) return; loadAll.ok = true; var l = [], k; for (k in REC) l.push(REC[k]); load(board ? l.concat(VOICE) : own ? l.concat(VOICE, ['k_sira']) : l.concat(['k_sira'])) }
 function pulse() { try { if (N) (N.pulse ? N.pulse() : N.buzz()); else if (navigator.vibrate) navigator.vibrate([90, 70, 170]) } catch (e) { } }
 function tick1() { try { if (N) N.buzz(); else if (navigator.vibrate) navigator.vibrate(12) } catch (e) { } }
 
@@ -39,12 +39,18 @@ App.view = function (m) {
 function cheer() { snd('win'); talk(V.step == 'OVER' ? 'k_kazan' : 'k_el', .9, true); if (V.step == 'OVER' || V.g && V.g.winner >= 0) confetti() }
 function live() { return V.step == 'PLAY' || V.g && Date.now() < showAt }
 window.draw = function () {
-  if (ask) return drawAsk()
+  if (ask) return askPage()
   if (!V && !W) { frame('wait', '<div class="rdy"><div class="spin"></div></div>'); return }
   document.body.className = 'th' + (V ? V.rules.theme : 0) + (board ? ' brd' : ' phn') + (weak ? ' weak' : '')
   if (W) return drawWho()
-  if (!board) return phone()
+  if (!board && !(own && V.step == 'LOBBY')) return phone()
   if (V.step == 'LOBBY') lobby(); else if (live()) table(); else ends()
+}
+
+/** Telefonun ilk ekranı: televizyonsuz oyna, televizyondaki oyuna katıl ya da masa ol. */
+function askPage() {
+  frame('page', '<div class="page"><div class="in" id="pg"></div></div>')
+  put('pg', '<div class="mid" style="margin:1.600em 0 1.200em">' + LOGO + '</div>' + btn('own', 'Bu telefonda oyna', 'p w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyon gerekmez. Tek başına bilgisayara karşı ya da arkadaşlarınla: herkes masayı ve taşlarını kendi telefonunda görür.</p>' + (N.canScan() ? btn('scan', 'Televizyondaki oyuna katıl', 'w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyonda çıkan QR kodu okutursun.</p>' : '') + btn('host', App.host, 'w') + '<p class="dim sm mid" style="margin-top:.6em">Tablet ya da telefon ortada durur, ötekiler QR ile katılır.</p>' + btn('exit', 'Oyun seçimi', 's w'))
 }
 
 // Kurulum
@@ -59,8 +65,8 @@ function lobby() {
   for (i = 0; i < 4; i++) th += '<button class="f t' + i + (r.theme == i ? ' on' : '') + '" data-a="theme" data-v="' + i + '" data-k="t' + i + '">' + s.themes[i] + '</button>'; th = '<div class="thm">' + th + '</div>'
   for (i = 0; i < V.players.length || i < 4; i++) { q = V.players[i]; h = r.team && i < 4 ? i % 2 ? ' tb' : ' ta' : ''; p += q ? '<button class="se f' + h + (q.on ? '' : ' off') + '" data-a="move" data-v="' + q.id + '" data-k="p' + q.id + '">' + av(q) + '<b class="grow cut">' + esc(q.name) + '</b><small>' + (!q.on ? 'Koptu' : i > 3 ? 'İzler' : 'Hazır') + '</small></button>' : '<div class="se no' + h + '"><span class="rb">' + ROBOT + '</span><b class="grow">' + (r.bots ? 'Bilgisayar' : 'Boş') + '</b><small>' + (r.bots ? s.levels[r.level] : '') + '</small></div>' }
   p = '<div class="seats1">' + p + (V.players.length > 1 ? '<p class="dim sm" style="margin-top:.5em">Yer değiştirmek için ada bas</p>' : '') + '</div>'
-  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked || 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), more = btn('how', 'Nasıl oynanır', '') + btn('rule', 'Tüm kurallar', '')
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">Telefonunla okut, katıl</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.200em">Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.</div>') + p
+  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked || (own && V.players.length < 2 ? 'Bilgisayara karşı başla' : 'Oyunu başlat'), V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), more = btn('how', 'Nasıl oynanır', '') + btn('rule', 'Tüm kurallar', '')
+  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.200em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + p
   if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + kinds + '<h3>Hazır ayar</h3>' + pre + '<h3>Kurallar</h3><div class="sws">' + w + '</div><h3>' + rnd[0] + '</h3>' + rnd[1] + '<h3>Hamle süresi</h3>' + lim + '<h3>Bilgisayar</h3>' + lev + '<h3>Masa</h3>' + th + '<div class="xt">' + more + '</div>', go)
   else { frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + head + '</div>' + kinds + '<div class="row ln"><h3>Hazır ayar</h3>' + pre + '</div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>' + rnd[0] + '</h3>' + rnd[1] + '</div><div class="half"><h3>Hamle süresi</h3>' + lim + '</div></div><div class="row ln"><div class="half"><h3>Masa</h3>' + th + '</div><div class="half"><h3>Bilgisayar</h3>' + lev + '</div></div><div class="go">' + go + more + '</div>'); put('lr', side) }
   if (sheet == 'shelf') shelf()
@@ -72,8 +78,8 @@ function shelf() {
 }
 // Kural metinleri: uygulama kılavuzunda (ui/Guide.kt) aynı kurallar anlatılır, biri değişince öbürü de güncellenir
 var HOW = [
-  [['Amaç', '14 taşı gruplara dizip 15. taşı "Bitir" alanına bırakan eli kazanır.'], ['Gruplar', 'Seri: aynı renkten art arda en az 3 taş, 12-13-1 de olur. Per: aynı sayıdan 3 ya da 4 farklı renk.'], ['Okey', 'Göstergenin bir üstü okeydir, her taşın yerine geçer. Yıldızlı sahte okey, okey olan taşın kendisi sayılır.'], ['Sıra sende', 'Desteden çek ya da soldakinin attığını al, sonra bir taş at. Taşı sürükle ya da dokunup yerine dokun.'], ['Istaka', '"Seri diz" ve "Çift diz" elini kendisi dizer. Taşa basılı tutunca arkası döner. Altı yeşil olanlar tamamlanmış gruptur.'], ['Kolay oyun', '"Yardım" açıkken ne yapman gerektiği yazar, "Yap" hamleyi yerine yapar. Öneriyi yalnız sen görürsün.']],
-  [['Amaç', 'Elindeki taşları yere indirip en az ceza puanıyla bitirmek. Toplamı en düşük olan kazanır.'], ['El açmak', 'Gruplarının sayı toplamı 101 olunca "El aç" yanar. İstersen 5 çiftle de açarsın.'], ['İşlemek', 'Elini açtıktan sonra taşlarını yerdeki gruplara eklersin: parlayan gruba sürükle ya da "İşle"ye bas.'], ['Sıra sende', 'Desteden çek ya da soldakinin attığını al. Yandan alınan taş o tur kullanılır ya da "Geri al" ile bırakılır. Sonra bir taş at.'], ['Bitirmek', 'Son taşını atan eli bitirir ve puanından 101 düşer.'], ['Kolay oyun', '"Yardım" açıkken ne yapman gerektiği yazar, "Yap" hamleyi yerine yapar. Öneriyi yalnız sen görürsün.']]
+  [['Amaç', '14 taşı gruplara dizip 15. taşı "Bitir" alanına bırakan eli kazanır.'], ['Gruplar', 'Seri: aynı renkten art arda en az 3 taş, 12-13-1 de olur. Per: aynı sayıdan 3 ya da 4 farklı renk.'], ['Okey', 'Göstergenin bir üstü okeydir, her taşın yerine geçer. Yıldızlı sahte okey, okey olan taşın kendisi sayılır.'], ['Sıra sende', 'Desteden çek ya da soldakinin attığını al, sonra bir taş at. Taşı sürükle ya da dokunup yerine dokun.'], ['Istaka', '"Seri diz" ve "Çift diz" elini kendisi dizer. Taşa basılı tutunca arkası döner. Altı yeşil olanlar tamamlanmış gruptur.'], ['Kolay oyun', '"Yardım" açıkken ne yapman gerektiği yazar, "Yap" hamleyi yerine yapar. Öneriyi yalnız sen görürsün.'], ['Televizyonsuz', 'Uygulamada "Bu telefonda oyna"yı seç: tek başına bilgisayara karşı ya da QR okutan arkadaşlarınla.']],
+  [['Amaç', 'Elindeki taşları yere indirip en az ceza puanıyla bitirmek. Toplamı en düşük olan kazanır.'], ['El açmak', 'Gruplarının sayı toplamı 101 olunca "El aç" yanar. İstersen 5 çiftle de açarsın.'], ['İşlemek', 'Elini açtıktan sonra taşlarını yerdeki gruplara eklersin: parlayan gruba sürükle ya da "İşle"ye bas.'], ['Sıra sende', 'Desteden çek ya da soldakinin attığını al. Yandan alınan taş o tur kullanılır ya da "Geri al" ile bırakılır. Sonra bir taş at.'], ['Bitirmek', 'Son taşını atan eli bitirir ve puanından 101 düşer.'], ['Kolay oyun', '"Yardım" açıkken ne yapman gerektiği yazar, "Yap" hamleyi yerine yapar. Öneriyi yalnız sen görürsün.'], ['Televizyonsuz', 'Uygulamada "Bu telefonda oyna"yı seç: tek başına bilgisayara karşı ya da QR okutan arkadaşlarınla.']]
 ], ALLR = [
   [['Puan', 'Herkes 10, 20 ya da 30 puanla başlar. Normal bitişte ötekilerden 2, okey atarak ya da yedi çiftle bitişte 4, ikisi birdense 8 düşer. Puanı biten olunca oyun kapanır, en çok puanı kalan kazanır.'], ['Çifte gitmek', 'Yedi çift dizen de biter. "Çifte gidiş ilanı" açıksa önce söylemek gerekir ve o el yalnız çiftle bitirilir.'], ['Gösterge', 'Göstergenin eşi elindeyse ilk taşını atmadan "Gösterge" düğmesine bas: ötekilerden 1 puan düşer. Bu puanla kimse sıfıra inmez.'], ['Renkli gösterge', 'Açıksa gösterge kırmızı ya da siyah olduğunda el puanı iki katıdır.'], ['Deste biterse', 'Yandaki taşla da bitirilemiyorsa el puansız kapanır, yeni el dağıtılır.'], ['Eşli', 'Karşılıklı oturanlar ortaktır: biri bitirince ortağından puan düşmez.'], ['Seri', '12-13-1 geçerlidir, 13-1-2 geçersizdir.'], ['Kopan oyuncu', 'Yeri durur. 15 saniye dönmezse yerine bilgisayar oynar, dönünce kendisi sürdürür.']],
   [['El açmak', 'Seri ve perlerin toplamı en az 101 ya da en az 5 çift. Bütün elini bir turda indiren 101 bulmadan da açar. Çiftle açan yeni seri açamaz, yerdekilere işler.'], ['İşlemek', 'Bir turda aynı serinin aynı ucuna en çok 2 taş eklenir. 101 okeyde 12-13-1 sayılmaz.'], ['Bitiş puanı', 'Bitiren 101 düşer. Okey atarak, çiftle açıp ya da kimse açmadan bitirmek puanı ayrı ayrı ikiye katlar.'], ['Kalanlar', 'Açmayana 202 yazılır. Açana elindeki sayıların toplamı, çiftle açana iki katı yazılır. Elde kalan her okey 101 daha ekler.'], ['Cezalı', 'Okey atmak, yere işlenebilen taşı atmak ve yanlış açmak 101 ceza yazar. Atılan okey yandan alınamaz.'], ['Katlamalı', 'Her açan, önceki açıştan en az bir puan ya da bir çift fazlasıyla açar. Ortağı açana bu aranmaz.'], ['Yerden okey alma', 'Açıksa okeyin yerine geçtiği taşı koyan okeyi eline alır. Cezalıda grubun sahibine 101 yazılır.'], ['Deste biterse', 'Kimse açmadıysa puan yazılmaz. Açan varsa açmayana 202, açana elinde kalanlar yazılır.'], ['Eşli', 'Karşılıklı oturanlar ortaktır, bitirenin ortağına puan yazılmaz.'], ['Kopan oyuncu', 'Yeri durur. 15 saniye dönmezse yerine bilgisayar oynar.']]
@@ -159,7 +165,7 @@ function pop(p, x, cls) { var a = p === mineAt() ? [vw() / 2, vh() * .4] : box('
 function banner(x, cls) { el('bn ' + (cls || ''), '<div>' + x + '</div>', '', 2000) }
 function sparks(a, n) { if (!a) return; if (weak) n = n / 3; for (var i = 0; i < n; i++) (function (i) { var t = Math.random() * 6.300, r = (60 + Math.random() * 150) * (board ? U / 16 : .7), d = el('sk', '', at(a[0], a[1]) + 'background:' + hue(i) + ';transition:all .9s cubic-bezier(.1,.7,.3,1);-webkit-transition:all .9s cubic-bezier(.1,.7,.3,1)', 1050); setTimeout(function () { tf(d, Math.cos(t) * r, Math.sin(t) * r, 300, .2); d.style.opacity = 0 }, 20) })(i) }
 function stage(e, from) {
-  var own = e.p === mineAt(), a = from || seatBox(e.p), v = board ? 1 : own ? .9 : .25; joke(e)
+  var own = e.p === mineAt(), a = from || seatBox(e.p), v = board || window.own ? 1 : own ? .9 : .25; joke(e)
   switch (e.k) {
     case 'draw': clack(v * .5); if (!own) fly(Tas.back(), box('zdk'), a, 420); break
     case 'take': clack(v * .7); if (!own) fly(Tas.face(e.id), tossBox((e.p + V.g.n - 1) % V.g.n), a, 420); break
@@ -208,8 +214,8 @@ function phone() {
   frame('ph', '<div class="ph"><div class="hd row" id="hd1"></div><div id="bd" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>')
   put('hd1', av(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (g && p.at >= 0 ? '<b class="gold">' + sg(p.score) + ' puan</b>' : ''))
   if (v.step == 'LOBBY') b += LOGO + '<h1 style="margin-top:.7em">Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">' + (v.rules.yuzbir ? '101 okey' : 'Okey') + '. Taşların bu ekranda açılacak, telefonu yan çevirince ıstaka büyür.</p>' + (boss ? btn('start', v.blocked || 'Oyunu başlat', v.blocked ? 'w' : 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + '<div style="margin-top:.6em">' + btn('how', 'Nasıl oynanır', 's') + ' ' + btn('leave', 'Ayrıl', 's') + '</div>'
-  else if (v.step != 'OVER') b += '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Dört koltuk dolu. Sıradaki elde bir bilgisayarın yerine oturursun, yer yoksa televizyondan izlersin.</p>' + btn('leave', 'Ayrıl', 's')
-  else b += (p.at >= 0 && p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (p.at < 0 ? 'Oyun bitti' : p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1>' + (p.at < 0 ? '' : '<div class="pt">' + sg(p.score) + ' puan, ' + p.wins + ' el</div>') + '<div style="height:1em"></div>' + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + btn('leave', 'Ayrıl', 's')
+  else if (v.step != 'OVER') b += '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Dört koltuk dolu. Sıradaki elde bir bilgisayarın yerine oturursun, yer yoksa masadan izlersin.</p>' + btn('leave', 'Ayrıl', 's')
+  else b += (p.at >= 0 && p.rank < 4 ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (p.at < 0 ? 'Oyun bitti' : p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') + '</h1>' + (p.at < 0 ? '' : '<div class="pt">' + sg(p.score) + ' puan, ' + p.wins + ' el</div>') + '<div style="height:1em"></div>' + (boss ? btn('again', 'Yeni oyun', 'p w') : '') + (own && N ? btn('exit', 'Oyun seçimi', 'w') : '') + btn('leave', 'Ayrıl', 's')
   put('bd', b + '</div>')
 }
 function inset() { var d = $('sa'); if (!d) { d = document.createElement('div'); d.id = 'sa'; d.style.cssText = 'position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(d) } var c = window.getComputedStyle(d); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(function (x) { return parseFloat(x) || 0 }) }
@@ -232,8 +238,8 @@ function play(p, g) {
   if (G.wide) { box2('sl', G.sl); box2('sr', G.sr); put('sl', '<button class="btn sd" data-a="runs">Seri<small>diz</small></button>'); put('sr', '<button class="btn sd" data-a="pairs">Çift<small>diz</small></button>') }
   shapeOf = G.rows + 'x' + G.cols; sync(old); var gr = groups()
   document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
-  var t = V.paused ? V.held ? 'Durdu' : 'Televizyon bekleniyor' : g.over ? 'El bitti' : y.turn ? (y.draw ? 'Taş al' : 'Taş at') : 'Sıra: ' + nm(g.cur), pill = '<div class="tu' + (y.turn && !V.paused ? ' me' : '') + '">' + t + '<span id="tm"></span></div>', pts = sg(p.score) + ' puan' + (p.pen ? ' +' + p.pen : '')
-  put('hd', G.wide && b ? '<div style="width:100%;text-align:center"><div class="tu' + (y.turn && !V.paused ? ' me' : '') + '" style="max-width:100%;margin:0">' + t + '<span id="tm"></span></div><b style="display:block;margin-top:.35em;font-size:.92em;white-space:nowrap">Okey: ' + Tas.name(g.okey) + '</b><b class="gold" style="font-size:.92em">' + pts + '</b></div>' : av(p) + '<div class="nme"><b class="cut">' + esc(p.name) + '</b><small>' + pts + (G.wide ? '' : ' · Okey: ' + Tas.name(g.okey)) + '</small></div>' + pill)
+  var t = V.paused ? V.held ? 'Durdu' : 'Masa bekleniyor' : g.over ? 'El bitti' : y.turn ? (y.draw ? 'Taş al' : 'Taş at') : 'Sıra: ' + nm(g.cur), pill = '<div class="tu' + (y.turn && !V.paused ? ' me' : '') + '">' + t + '<span id="tm"></span></div>', pts = sg(p.score) + ' puan' + (p.pen ? ' +' + p.pen : '')
+  put('hd', G.wide && b ? '<div style="width:100%;text-align:center"><div class="tu' + (y.turn && !V.paused ? ' me' : '') + '" style="max-width:100%;margin:0">' + t + '<span id="tm"></span></div><b style="display:block;margin-top:.35em;font-size:.92em;white-space:nowrap">Okey: ' + Tas.name(g.okey) + '</b><b class="gold" style="font-size:.92em">' + pts + '</b>' + (own ? '<br>' + btn('menu', 'Menü', 'mn') : '') + '</div>' : (own ? '<button class="mnb" data-a="menu">' + av(p) + '<i></i></button>' : av(p)) + '<div class="nme"><b class="cut">' + esc(p.name) + '</b><small>' + pts + (G.wide ? '' : ' · Okey: ' + Tas.name(g.okey)) + '</small></div>' + pill)
   small1(p, g, gr); tips(); buttons(gr); rack(gr)
   if (y.turn && !wasTurn && !V.paused) { snd('turn', .9); pulse(); el('fls', '', '', 520, 'fx'); clearTimeout(play.t); play.t = setTimeout(function () { if (V && V.my && V.my.turn && !V.paused) sample('k_sira', 1) }, 12000) } wasTurn = y.turn
 }
@@ -421,13 +427,15 @@ A.open = function () { var y = V.my, o = plan(groups()); if (!y.turn || y.draw) 
 A.layall = function () { act({ t: 'layall' }) }; A.back = function () { act({ t: 'back' }) }; A.show = function () { act({ t: 'show' }) }; A.help = function () { send({ t: 'help', on: !V.help }) }
 A.vow = function () { openSheet('Çifte gidiyor musun?', 'Masaya duyurulur. Bu eli yalnız yedi çiftle bitirebilirsin.', btn('shut', 'Vazgeç', '') + btn('vowok', 'Evet, çifte gidiyorum', 'p')) }; A.vowok = function () { A.shut(); act({ t: 'vow' }); arrange(V.pairs, true) }
 A.dotip = function () { var t = V.my.tip; if (!t) return; if (t.a.id != null && t.a.t != 'lay') return go(t.a.id, t.a); act(t.a) }
+A.own = function () { ask = false; own = true; size(); connect(); draw() }; A.menu = function () { window.appBack() }
+A.invite = function () { closeSheet(); openSheet('Arkadaşını çağır', 'Kamerayla okutur, sıradaki elde bir bilgisayarın yerine oturur.', '<div style="width:12em;margin:.8em auto 0">' + QR.svg(V.url) + '</div>' + btn('shut', 'Tamam', 'p')) }
 window.appBack = function () {
   if (sheet) { A.shut(); return true }
   if (sel >= 0) { sel = -1; redraw(); return true }
   if (ask) return false
-  if (board && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
-  var on = board && V.step != 'OVER'
-  openSheet('Çıkmak istiyor musunuz?', board ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  if ((board || own) && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
+  var tab = board || own, on = tab && V.step != 'OVER'
+  openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 size(); draw(); if (!ask) connect()
 })()

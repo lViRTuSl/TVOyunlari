@@ -87,7 +87,7 @@ private val GAMES = listOf(
     GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java) { p, c -> polyArt(p, c) },
     GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java) { p, c -> quizArt(p, c) },
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
-    GameEntry("Okey", "Normal okey ve 101 okey", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
+    GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
     GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
 )
 

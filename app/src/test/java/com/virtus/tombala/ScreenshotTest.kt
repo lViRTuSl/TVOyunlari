@@ -132,6 +132,7 @@ class ScreenshotTest {
     @Test fun guideOkey2() = guide("okey", Guides.OKEY, 1)
     @Test fun guideOkey3() = guide("okey", Guides.OKEY, 2)
     @Test fun guideOkey4() = guide("okey", Guides.OKEY, 3)
+    @Test fun guideOkey6() = guide("okey", Guides.OKEY, 5)
     @Test fun guideOkey5() = guide("okey", Guides.OKEY, 4)
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun guidePhoneOkey() = guide("telefon_okey", Guides.OKEY, 2)
     @Test fun guideTabu() = guide("tabutv", Guides.TABU, 0)

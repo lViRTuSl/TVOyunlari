@@ -9,7 +9,8 @@ var store = { get: function (k) { try { return localStorage.getItem(App.key + '.
 function newDev() { var s = ''; while (s.length < 32) s += 'abcdef0123456789'.charAt(Math.floor(Math.random() * 16)); return s }
 var ck = /mpdev=([0-9a-zA-Z]+)/.exec(document.cookie), fromUrl = /[?&]d=([0-9a-zA-Z]{16,64})/.exec(SEARCH), dev = N ? N.dev() : fromUrl ? fromUrl[1] : store.get('dev') || (ck ? ck[1] : newDev()); store.set('dev', dev)
 /** Soruyu gösteren ekran mı? Televizyonda hep öyle; uygulamalı telefonda sorulur. */
-var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board
+var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board, own = /[?&]r=own/.test(SEARCH)
+/** [own]: televizyonsuz oyun; bu telefon masayı yürütür ve sahibi de oynar. Yalnız oyun sayfası isterse açılır. */
 var form = { name: store.get('name') || '' }, sheet = null
 
 // Ses: tarayıcıda üretilir
@@ -29,7 +30,7 @@ function send(m) { if (ws && ws.readyState == 1) ws.send(JSON.stringify(m)) }
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
   var w = ws = new WebSocket('ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
-  w.onopen = function () { send({ t: 'hello', board: board, dev: dev }) }
+  w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
   w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') App.view(m); else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x) }
   w.onclose = function () { if (w === ws) lost() }
 }
@@ -61,9 +62,9 @@ function vw() { return document.documentElement.clientWidth || window.innerWidth
 function vh() { return document.documentElement.clientHeight || window.innerHeight }
 function size() {
   var w = vw(), h = vh(), wide = w > h * 1.120, c = document.documentElement
-  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); if (!board && !wide) c.className = c.className.replace('nar', 'dik')
+  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); var ob = board || own && (!V || V.step == 'LOBBY'); if (!ob && !wide) c.className = c.className.replace('nar', 'dik')
   // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
-  var m = Math.min(w, h), sml = board && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
+  var m = Math.min(w, h), sml = ob && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
   c.style.fontSize = document.body.style.fontSize = (f || (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23))))) + 'px'
 }
 function small() { return document.documentElement.className.indexOf('sml') >= 0 }

@@ -91,11 +91,17 @@ object Guides {
 
     /** Aynı kuralların kısa hâli oyunun kendi ekranında da durur (okey.js HOW ve ALLR), birlikte güncellenir. */
     val OKEY = Guide("Okey", listOf(
-        GuidePage("Nasıl oynanır?", "1-4 kişi, masa televizyonda, ıstakan telefonunda", steps = true, tips = listOf(
-            Tip(Icon.TV, "Oyunu kur", "Televizyonda \"Okey\" ya da \"101 okey\"i seç. Boş koltuklara bilgisayar oturur."),
+        GuidePage("Nasıl oynanır?", "1-4 kişi, televizyonla ya da yalnız telefonla", steps = true, tips = listOf(
+            Tip(Icon.TV, "Oyunu kur", "Televizyonda ya da telefonunda \"Okey\" veya \"101 okey\"i seç. Boş koltuklara bilgisayar oturur."),
             Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını yaz. Telefonu yan çevirince iki sıralı büyük ıstaka açılır."),
             Tip(Icon.CARDS, "Taş al, taş at", "Desteden çek ya da soldakinin attığını al. Sonra bir taşı \"At\" alanına sürükle."),
             Tip(Icon.CUP, "Kazan", "Okeyde elini ilk dizen, 101'de taşlarını yere indirip en az ceza alan kazanır."),
+        )),
+        GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
+            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda Okey'i aç, \"Bu telefonda oyna\"yı seç, adını yaz. Masa da taşların da telefonunda."),
+            Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Üç rakibi bilgisayar oynar, süre işlemez, internet gerekmez."),
+            Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, kaydet ya da bitir."),
         )),
         GuidePage("Istaka ve kolay oyun", tips = listOf(
             Tip(Icon.SWAP, "Sürükle ya da dokun", "Taşı parmağınla taşı. İstersen taşa, sonra gideceği yere dokun."),
@@ -162,7 +168,7 @@ object Guides {
             Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
             Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey ve takımlarla TabuTV."),
-            Tip(Icon.PHONE, "Televizyon yoksa", "Oyunu bir telefonda ya da tablette aç, ortaya koy. Ötekiler ondaki QR kodu okutur."),
+            Tip(Icon.PHONE, "Televizyon yoksa", "MultiPoly ve Okey telefonda kurulup oynanır. Ötekilerde telefon ortada durur, QR kodu okutulur."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
             Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),
