@@ -71,3 +71,4 @@
 .sml .brd #app { overflow: hidden }
 @-webkit-keyframes puls { 50% { -webkit-transform: scale(1.04) } } @keyframes puls { 50% { transform: scale(1.04) } }
 .wide .lim .seg button { min-width: 2.5em; padding-left: .7em; padding-right: .7em }
+.wide .lim .seg + h3, .wide .lim h3 ~ h3 { margin-left: .9em !important } .wide [data-a="exit"] + [data-a="start"], .wide [data-a="exit"] ~ [data-a="start"] { margin-left: .7em }
