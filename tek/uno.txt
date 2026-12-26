@@ -1,0 +1,8 @@
+0.1 uno 3 bilgisayar
+19.0 uno hamle 10
+39.0 uno hamle 20
+53.8 uno hamle 30
+66.2 uno hamle 40
+76.5 uno hamle 50
+87.4 uno hamle 60
+90.0 uno bitti Can 0, Neriman 3, Nuri 5, Kazım 11

@@ -1,0 +1,11 @@
+0.0 poly 4 koltuk
+25.3 poly Can satın aldı: Fatih, 5,8 milyon TL
+35.0 poly Pakize satın aldı: Bağcılar, 6,2 milyon TL
+48.6 poly Rıza satın aldı: Elektrik İdaresi, 9 milyon TL
+57.7 poly Sevim satın aldı: Sirkeci Garı, 12 milyon TL
+61.5 poly Can satın aldı: Esenler, 6,3 milyon TL
+77.3 poly Rıza satın aldı: Şişli, 9,3 milyon TL
+84.4 poly Rıza satın aldı: Çengelköy, 14,1 milyon TL
+92.4 poly Sevim satın aldı: Moda, 10,5 milyon TL
+98.9 poly Sevim satın aldı: Caddebostan, 16,5 milyon TL
+100.0 poly SÜRE, hamle 45
