@@ -115,8 +115,8 @@ function table() {
   put('dk', '<div class="tp0" id="zdk" style="' + at(dk[0] * w, dk[1] * h) + '">' + pile(g.deck, bs * U) + '</div><div class="cd" style="' + at(dk[0] * w, dk[1] * h + bs * .82 * U) + '">' + g.deck + ' taş kaldı</div><div class="tp0 ind" id="zig" style="' + at(ig[0] * w, ig[1] * h) + '">' + Tas.face(g.ind * 2, bs * U) + '</div><div class="cd" style="' + at(ig[0] * w, ig[1] * h + bs * .82 * U) + '">Gösterge<br><u>Okey: ' + Tas.name(g.okey) + '</u></div>')
   for (i = 0; i < g.n; i++) {
     p = seat(i); q = S[pos(i)]; var v = pos(i) % 2 == 1 || nar && pos(i) == 2, on = !g.over && g.cur == i, tx = txt(p), pt = sg(p.score) + ' puan' + (p.pen ? ' <i class="rd1" style="font-style:normal">+' + p.pen + '</i>' : '')
-    if (!b && !(nar && pos(i) % 2)) { var R = [[.5, nar ? .69 : .785], [.835, .5], [.5, nar ? .295 : .235], [.165, .5]][pos(i)], k = ''; for (var j = 0; j < Math.min(15, p.n); j++) k += '<s></s>'; s += '<div class="rack" style="' + at(R[0] * w, R[1] * h) + 'transform:translate(-50%,-50%) rotate(' + [0, -83, 180, 83][pos(i)] + 'deg)"><i></i><span>' + k + '</span></div>' }
-    s += '<div id="s' + i + '" class="st' + (v ? ' v' : '') + (on ? ' on' : '') + (p.on ? '' : ' off') + (V.rules.team && g.n == 4 ? i % 2 ? ' tb' : ' ta' : '') + '" style="' + at(q[0] * w, q[1] * h) + '"><div class="row">' + pic(p) + '<b class="cut">' + esc(p.name) + '</b>' + '<u>' + p.n + '</u></div><div class="r2"><b class="gold">' + pt + '</b><span>' + tx + '</span></div>' + (on ? '<s>Sıra onda<span id="tm"></span></s>' : '') + '</div>'
+    if (!b && !(nar && pos(i) % 2)) { var R = [[.5, nar ? .69 : .785], [.825, .5], [.5, nar ? .295 : .235], [.175, .5]][pos(i)], k = ''; for (var j = 0; j < Math.min(15, p.n); j++) k += '<s></s>'; s += '<div class="rack" style="' + at(R[0] * w, R[1] * h) + 'transform:translate(-50%,-50%) rotate(' + [0, -83, 180, 83][pos(i)] + 'deg)"><i></i><span>' + k + '</span></div>' }
+    s += '<div id="s' + i + '" class="st' + (v ? ' v' : '') + (on ? ' on' : '') + (p.on ? '' : ' off') + (V.rules.team && g.n == 4 ? i % 2 ? ' tb' : ' ta' : '') + '" style="' + at(q[0] * w, q[1] * h) + '"><div class="row">' + pic(p) + (v ? '' : '<b class="cut">' + esc(p.name) + '</b>') + '<u>' + p.n + '</u></div>' + (v ? '<b class="nn cut">' + esc(p.name) + '</b>' : '') + '<div class="r2"><b class="gold">' + pt + '</b><span>' + tx + '</span></div>' + (on ? '<s>Sıra onda<span id="tm"></span></s>' : '') + '</div>'
   }
   put('se', s); feedBox()
   put('hu', '<div class="hl"><b>' + (b ? '<i>101</i> okey' : 'Okey') + '</b><span>' + [b && V.rules.pen ? 'Cezalı' : '', V.rules.team && g.n == 4 ? 'Eşli' : 'Tek', V.round + '. el' + (b && V.rules.rounds ? ' / ' + V.rules.rounds : '')].filter(function (x) { return x }).join(' · ') + '</span></div>' + (V.url ? '<div class="hq">' + QR.svg(V.url) + '<b>Katıl</b></div>' : '') + '<div class="hb">' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>' + (V.paused ? '<div class="hp">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : ''))
@@ -321,7 +321,7 @@ function sync(old) {
 /** Taşı göze koyar; göz doluysa yanındakiler en yakın boşluğa doğru kayar. */
 function insert(a, id, s) {
   var b = a.slice(), C = G.cols, from = b.indexOf(id), r = Math.floor(s / C), i, j; if (from >= 0) b[from] = -1; if (b[s] < 0) { b[s] = id; return b }
-  for (i = s; i < (r + 1) * C && b[i] >= 0; i++); for (j = s; j >= r * C && b[j] >= 0; j--)
+  for (i = s; i < (r + 1) * C && b[i] >= 0; i++); for (j = s; j >= r * C && b[j] >= 0; j--);
   if (i < (r + 1) * C) { while (i > s) { b[i] = b[i - 1]; i-- } } else if (j >= r * C) { while (j < s) { b[j] = b[j + 1]; j++ } } else { j = from >= 0 ? from : b.indexOf(-1); if (j < 0) return a; b[j] = b[s] }
   b[s] = id; return b
 }
