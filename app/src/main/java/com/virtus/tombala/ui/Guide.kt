@@ -190,7 +190,7 @@ object Guides {
             Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
             Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey ve takımlarla TabuTV."),
-            Tip(Icon.PHONE, "Televizyon yoksa", "MultiPoly, Çok Bilmiş, TVuno ve Okey yalnız telefonla, tek başına da oynanır. TabuTV'de telefon ortada durur."),
+            Tip(Icon.PHONE, "Televizyon yoksa", "MultiPoly, Çok Bilmiş, TVuno ve Okey yalnız telefonla, tek başına da oynanır."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
             Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),

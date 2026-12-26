@@ -19,7 +19,7 @@ jobs:
           kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/okey/{Tiles,Engine,Brain,Table}.kt tools/okey/Masa.kt -include-runtime -d /tmp/ok.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; wait
       - run: |
-          ln -s /tmp/pw/node_modules node_modules
+          set +e; ln -s /tmp/pw/node_modules node_modules
           mkdir -p /tmp/o/telefon; timeout -k 5 280 node tools/uno/telefon.mjs /tmp/o/telefon java -cp /tmp/cb.jar > /tmp/o/telefon/ekran.txt 2>&1 & C=$!
           timeout -k 5 340 node tools/tek/ekran.mjs /tmp/o java -cp /tmp/cb.jar > /tmp/o/ekran.txt 2>&1; A=$?; wait $C; C=$?
           mkdir -p /tmp/o/okey /tmp/o/uno; timeout -k 5 280 node tools/uno/ekran.mjs /tmp/o/uno java -cp /tmp/cb.jar > /tmp/o/uno/ekran.txt 2>&1 & U=$!

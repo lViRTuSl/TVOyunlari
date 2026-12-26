@@ -15,7 +15,7 @@ TONE.deal = TONE.swap; TONE.bomb = TONE.shot; SND = {}
 Object.keys(REC).forEach(function (k) { PS[k] = function () { var l = REC[k]; return sample(l[Math.floor(Math.random() * l.length)], VOL[k] || 1) || TONE[k]() }; SND[k] = function () { if (board || own) PS[k]() } })
 /** Kısa konuşma, yalnız masadan. Üst üste binmesin diye arada en az beş saniye olur, büyük anlar beklemez. */
 function talk(l, at, big) { var t = Date.now(); if (!(board || own) || !big && t - said < 5000) return; l = l.split(' '); if (sample('k_' + l[Math.floor(Math.random() * l.length)], 1, at)) said = t + 1000 * (at || 0) }
-function loadAll() { if (loadAll.ok) return; loadAll.ok = true; if (!board && !own) return load(['sira', 'ucus1', 'ucus2', 'ucus3', 'cek', 'eyvah', 'kazan', 'k_sira']); var l = [], k; for (k in REC) l = l.concat(REC[k]); load(l.concat(VOICE.concat('sira').map(function (v) { return 'k_' + v }))) }
+function loadAll() { if (loadAll.ok) return; loadAll.ok = true; if (!board && !own) return load(['sira', 'ucus1', 'ucus2', 'ucus3', 'cek', 'eyvah', 'kazan', 'k_sira']); var l = [], k; for (k in REC) l = l.concat(REC[k]); load(l.concat(VOICE.concat(own ? ['sira'] : []).map(function (v) { return 'k_' + v }))) }
 function low(s) { return s.toLocaleLowerCase('tr') }
 function seat(at) { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].at === at) return V.players[i]; return { name: '?', color: 0 } }
 function nm(at) { return esc(seat(at).name) }
