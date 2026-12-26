@@ -29,6 +29,9 @@ Bilgi yarışması, 1-20 oyuncu. Soruyu gösteren cihaz oyunu yürütür, telefo
 - `tools/bilgi/paketle.py`: soruları süzer, konu atar ve şifreler. Soruların düz metni depoya konmaz.
 - `bilgi` dalına her gönderimde `bilgi.yml` çalışır; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
 
+## Tek başına ve televizyonsuz
+TVuno, MultiPoly ve Okey'de boş yerlere bilgisayar oturur (`uno/Brain.kt`, `poly/Brain.kt`, `okey/Brain.kt`); Çok Bilmiş tek kişiyle de sürer. Üçünde uygulamadaki "Bu telefonda oyna" masayı telefonda yürütür (`ortak.js` `own`, sunucuda `hosts`), MultiPoly'de "Oyuncu + tahta" aynı işi görür. `tekbasina` dalına gönderince `tekbasina.yml` dener; `[web]` yalnız tarayıcı, `[tv]` sanal televizyon da.
+
 ## TVuno
 
 Renk ve sayı eşlemeli kart oyunu, 2-10 oyuncu, sekiz tür ve ev kuralları. Kartlar, simgeler ve ad bu projeye özgüdür; başka bir markayla ilgisi yoktur.

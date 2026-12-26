@@ -27,6 +27,10 @@ class Rules(m: Obj = emptyMap(), last: String? = null) {
     var mode = Mode.entries.getOrElse(m.i("mode")) { Mode.KLASIK }; private set
     private val on = SWITCHES.associate { it.key to m.b(it.key, it.key == "joke" || it.key == "goal") }.toMutableMap()
     var limit = m.i("limit", 45).let { if (it in LIMITS) it else 45 }; private set
+    /** Boş yerlere oturan bilgisayar sayısı; -1 kendiliğinden: tek başına oynayana üç rakip, eksik kalan masaya yetecek kadar. */
+    var bots = m.i("bots", -1).let { if (it in BOTS) it else -1 }; private set
+    /** Bilgisayarın gücü: 0 kolay, 1 orta, 2 zor. */
+    var level = m.i("level", 1).coerceIn(0, 2); private set
     init { fix(last) }
 
     operator fun get(k: String) = on[k] == true
@@ -40,11 +44,19 @@ class Rules(m: Obj = emptyMap(), last: String? = null) {
         if (until && cannon) on[if (last == "until" && mode != Mode.TOP) "cannon" else "until"] = false
         if (mode == Mode.ACIMASIZ && !cannon) on["until"] = true
     }
-    fun toMap(): Obj = on + mapOf("mode" to mode.ordinal, "limit" to limit)
+    fun toMap(): Obj = on + mapOf("mode" to mode.ordinal, "limit" to limit, "bots" to bots, "level" to level)
+
+    /** [h] kişi katıldığında masada kaç oyuncu olur? */
+    fun total(h: Int): Int {
+        if (bots == 0) return h
+        var n = maxOf(if (bots > 0) h + bots else if (h == 1) 4 else h, mode.min); if (mode == Mode.TAKIM && n % 2 == 1) n++
+        return maxOf(h, minOf(n, mode.max))
+    }
 
     class Switch(val key: String, val title: String, val info: String, val only: Set<Mode>?, val always: Set<Mode> = emptySet())
     companion object {
         val LIMITS = listOf(20, 45, 90, 0)
+        val BOTS = listOf(-1, 0, 1, 2, 3, 5)
         val SWITCHES = listOf(
             Switch("goal", "Puanla oyna", "500 puana kadar, Acımasız'da 1000. Kapalıysa tek el.", null),
             Switch("stack", "Üst üste ceza", "+2 üstüne +2, +4 üstüne +4 atılır, ceza büyüyüp sıradakine geçer.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TOP, Mode.TAKIM), setOf(Mode.ACIMASIZ)),
@@ -55,7 +67,7 @@ class Rules(m: Obj = emptyMap(), last: String? = null) {
             Switch("joke", "Şakacı mod", "Oyunun önemli anlarında ekrana kısa espriler yazılır.", null),
         )
         val spec: Obj = mapOf("modes" to Mode.entries.map { m -> mapOf("t" to m.title, "x" to m.info, "min" to m.min, "max" to m.max, "off" to SWITCHES.filter { it.only != null && m !in it.only }.map { it.key }, "must" to SWITCHES.filter { m in it.always }.map { it.key }) },
-            "sw" to SWITCHES.map { mapOf("k" to it.key, "t" to it.title, "x" to it.info) }, "limits" to LIMITS)
+            "sw" to SWITCHES.map { mapOf("k" to it.key, "t" to it.title, "x" to it.info) }, "limits" to LIMITS, "bots" to BOTS, "levels" to listOf("Kolay", "Orta", "Zor"))
     }
 }
 

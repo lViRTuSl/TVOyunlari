@@ -20,6 +20,7 @@ class Player(val id: Int, var name: String, var color: Int, var dev: String) {
 
 /**
  * Çok Bilmiş: soruyu gösteren ekran (televizyon) oyunu da yürütür, telefonlar yerel ağdan sayfasına bağlanıp cevap verir.
+ * Televizyonsuz oyunda ([hosts]) bir telefon hem oyunu yürütür hem oynar; soru zaten her telefonda da yazar.
  * Doğru cevap, süre bitmeden hiçbir telefona gönderilmez. [now] milisaniyedir, denemede elle ilerletilir.
  */
 class Quiz(private val dir: File, private val load: () -> Bank, private val now: () -> Long = { System.nanoTime() / 1_000_000 }, private val rnd: Random = Random, private val clock: Boolean = true) : PartyGame {
@@ -27,6 +28,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
     val lock = Any()
     val links = LinkedHashSet<PartyLink>()
     val players = ArrayList<Player>()
+    private val hosts = HashSet<String>()
     var step = Step.LOBBY; private set
     var no = 0; private set
     var total = 15; private set
@@ -62,13 +64,13 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
     fun online(p: Player) = links.any { it.seen && !it.board && it.dev == p.dev }
     private fun of(dev: String) = if (dev.isEmpty()) null else players.firstOrNull { it.dev == dev }
     /** Bağlı ilk oyuncu telefonundan da başlatabilir ve ilerletebilir. */
-    private fun boss() = players.firstOrNull { online(it) }
+    private fun boss() = players.firstOrNull { it.dev in hosts && online(it) } ?: players.firstOrNull { online(it) }
 
     override fun drop(l: PartyLink): Unit = synchronized(lock) { if (links.remove(l)) tell() }
 
     override fun handle(l: PartyLink, m: Obj): Unit = synchronized(lock) {
         when (m.s("t")) {
-            "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
+            "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (m.b("host")) hosts += l.dev else hosts -= l.dev; if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
             "join" -> if (!l.board && l in links && of(l.dev) == null) {
                 if (players.size >= MAX_PLAYERS) return who(l, "Oyun dolu, en çok $MAX_PLAYERS kişi oynayabilir")
                 val id = (players.maxOfOrNull { it.id } ?: 0) + 1
@@ -102,7 +104,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
                 for (p in players) { p.score -= p.gain; if (step == Step.SHOW && p.pick == x.answer) { p.right--; p.ms -= p.pickMs } }
                 no--; next(); note("Soru çıkarıldı, yerine yenisi geliyor")
             }
-            "hold" -> if (step in PLAYING) { held = m.b("on"); tell() }
+            "hold" -> if (step in PLAYING) { held = m.b("on"); tick(); tell() }
             "finish" -> if (step in PLAYING) { if (step != Step.SHOW) players.forEach { it.clear() }; over() }
             "again" -> if (step == Step.OVER) { step = Step.LOBBY; q = null; no = 0; players.removeAll { !online(it) }; players.forEach { it.reset() }; save(); tell() }
             "kick" -> players.firstOrNull { it.id == m.i("id") }?.let { p -> players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, "Oyundan çıkarıldın") }; save(); tell() }
@@ -149,7 +151,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
         val t = now(); val dt = (t - last).coerceIn(0, 1000); last = t
         if (step !in PLAYING) return
         // Televizyon ekranı kapalıyken ya da kimse bağlı değilken süre işlemez
-        val p = held || links.none { it.board && it.seen } || players.none { online(it) }
+        val p = held || links.none { it.seen && (it.board || it.dev in hosts) } || players.none { online(it) }
         if (p != paused) { paused = p; tell() }
         if (p) return
         left -= dt; if (left > 0) return
@@ -163,7 +165,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
     private fun tell(): Unit = synchronized(lock) {
         val x = q; val boss = boss()?.id; val open = step == Step.SHOW; val rank = ranked()
         val base = linkedMapOf<String, Any?>("t" to "view", "step" to step.name, "no" to no, "total" to total, "left" to left.coerceAtLeast(0), "dur" to ASK_MS, "paused" to (paused && step in PLAYING), "held" to held, "topics" to topics.toList(), "names" to TOPICS,
-            "counts" to bank?.counts, "failed" to failed, "url" to url, "boss" to boss, "topic" to x?.topic, "level" to x?.level,
+            "counts" to bank?.counts, "failed" to failed, "url" to url, "boss" to boss, "tv" to links.any { it.board && it.seen }, "topic" to x?.topic, "level" to x?.level,
             "players" to rank.mapIndexed { i, p -> mapOf("id" to p.id, "name" to p.name, "color" to p.color, "on" to online(p), "done" to (p.pick >= 0), "score" to p.score, "right" to p.right, "ms" to if (p.right > 0) p.ms / p.right else 0, "rank" to i + 1) + if (open) mapOf("pick" to p.pick, "gain" to p.gain) else emptyMap() })
         if (x != null && (step == Step.ASK || open)) { base["q"] = x.text; base["c"] = x.choices; if (open) base["a"] = x.answer }
         for (l in links) if (l.seen) { val me = if (l.board) null else of(l.dev); l.out(Json.write(if (me == null) base else base + mapOf("me" to me.id, "mine" to me.pick))) }

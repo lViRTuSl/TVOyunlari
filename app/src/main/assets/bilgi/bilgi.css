@@ -66,3 +66,8 @@ svg { display: block }
 @-webkit-keyframes beat { 50% { -webkit-transform: scale(1.15) } } @keyframes beat { 50% { transform: scale(1.15) } }
 @-webkit-keyframes turn { to { -webkit-transform: rotate(360deg) } } @keyframes turn { to { transform: rotate(360deg) } }
 @-webkit-keyframes fall { to { -webkit-transform: translateY(110vh) rotate(700deg) } } @keyframes fall { to { transform: translateY(110vh) rotate(700deg) } }
+/* Bilgisayar oyuncusu ve televizyonsuz oyunda menü düğmesi */
+.rbt { padding: .38em; line-height: 0 } .rbt svg { width: 100%; height: 100%; display: block }
+.mnb { position: relative; flex: none; margin-right: .75em } .ph .hd .mnb .av, #hd .mnb .av { margin-right: 0 } .mnb > i { position: absolute; right: -.15em; bottom: -.15em; width: 1.15em; height: 1.15em; border-radius: 50%; background: #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.4) } .mnb > i:after { content: ''; position: absolute; left: .28em; top: .32em; width: .6em; height: .1em; background: #12263A; box-shadow: 0 .2em 0 #12263A, 0 .4em 0 #12263A }
+/* Televizyonsuz oyunda sıralama */
+.ls1 { width: 100%; max-width: 24em; margin: 0 0 .6em } .ls1 .row { background: rgba(255,255,255,.1); border-radius: 1em; padding: .3em .8em .3em .5em; margin-top: .35em; font-weight: 700; text-align: left } .ls1 .row.me1 { box-shadow: inset 0 0 0 2px #FFD04A } .ls1 i { font-style: normal; width: 1.4em; text-align: center; color: #C5D0EE } .ls1 .av { font-size: .85em; margin-right: .6em } .ls1 span:last-child { color: #FFD04A; white-space: nowrap } .many1 { display: flex; flex-wrap: wrap; justify-content: space-between } .many1 .row { width: 49%; font-size: .85em }

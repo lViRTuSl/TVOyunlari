@@ -1,0 +1,71 @@
+name: tekbasina
+# Tek başına oynama: TVuno, Çok Bilmiş ve MultiPoly tarayıcı denemesi, birim testler ve APK; [web] yalnız tarayıcı, [tv] sanal televizyon da.
+on:
+  push:
+    branches: [tekbasina]
+permissions: { contents: write }
+concurrency: { group: tekbasina, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          sed '/Ekran denemesi için yarısı/,$d' tools/poly/Masa.kt > /tmp/Tahta.kt
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/quiz/{Bank,Quiz}.kt app/src/main/java/com/virtus/tombala/uno/{Deck,Engine,Brain,Table}.kt tools/bilgi/Ekran.kt tools/uno/Masa.kt /tmp/Tahta.kt -include-runtime -d /tmp/cb.jar 2>&1 | grep -v warning | head -30 &
+          mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 && (sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq zbar-tools) >/dev/null 2>&1; wait
+      - run: |
+          ln -s /tmp/pw/node_modules node_modules
+          mkdir -p /tmp/o/telefon; timeout -k 5 280 node tools/uno/telefon.mjs /tmp/o/telefon java -cp /tmp/cb.jar > /tmp/o/telefon/ekran.txt 2>&1 & C=$!
+          timeout -k 5 340 node tools/tek/ekran.mjs /tmp/o java -cp /tmp/cb.jar > /tmp/o/ekran.txt 2>&1; A=$?; wait $C; C=$?; grep -hv ^TAMAM /tmp/o/ekran.txt /tmp/o/telefon/ekran.txt || true; exit $((A + C))
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q -b tekbasina-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tekbasina-out
+  uygulama:
+    if: ${{ !contains(github.event.head_commit.message, '[web]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-14 }
+      - run: |
+          chmod +x gradlew; mkdir -p /tmp/o
+          ./gradlew --continue testDebugUnitTest --tests '*QuizTest*' --tests '*UnoTest*' --tests '*OkeyTest*' --tests '*PolyBotTest*' --tests '*PolyTest*' --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.guide*' assembleRelease > build.log 2>&1 || true
+          grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
+          ./gradlew lintRelease > lint.log 2>&1 || true; grep -hE "NewApi" app/build/reports/lint-results-release.txt lint.log 2>/dev/null | sort -u | head -40 > /tmp/o/lint.txt
+          cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk /tmp/o/ 2>/dev/null || true
+          cd /tmp/o && git init -q -b tekbasina-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tekbasina-apk
+          grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt
+  televizyon:
+    needs: uygulama
+    if: contains(github.event.head_commit.message, '[tv]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: a30, api: 30, ram: 1536, ekran: 3840x2160x640, pencere: 1920x1080x320 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; sudo chmod 666 /dev/kvm; mkdir -p /tmp/o; pip install -q --break-system-packages pillow
+          git clone -q --depth 1 -b tekbasina-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa
+      - env: { EKRAN: "${{ matrix.ekran }}", PENCERE: "${{ matrix.pencere }}" }
+        run: timeout 900 bash tools/emu/emu.sh ${{ matrix.api }} android-tv x86 ${{ matrix.ram }} swiftshader_indirect tv_1080p -- bash tools/uno/tv.sh /tmp/pa/app-release.apk
+      - if: always()
+        run: |
+          cd /tmp/o && rm -f logcat.txt && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/tekbasina-${{ matrix.ad }}

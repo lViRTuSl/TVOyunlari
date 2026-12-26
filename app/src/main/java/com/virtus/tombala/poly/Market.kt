@@ -87,12 +87,12 @@ class Market(rules: Rules, val version: Int = VERSION) {
     val start = if (!real || version < 2) rules["startCash"] else if (rules["mStart"] > 0) rules["mStart"] * 10 else auto
     fun cardText(id: Int) = Board.card(id).text.replace(Regex("(\\d+) TL")) { money(amt(it.groupValues[1].toInt())) }
     /** Artırma ve teklif düğmelerinin adımları: 1, 2 ya da 5 ile başlayan yuvarlak tutarlar. */
-    private fun steps() = listOf(10, 20, 100).map { c -> val x = c * k; val p = 10.0.pow(x.toInt().toString().length - 1); val f = x / p; ((if (f < 1.5) 1 else if (f < 3.5) 2 else if (f < 7.5) 5 else 10) * p).roundToInt() }
+    val steps by lazy { listOf(10, 20, 100).map { c -> val x = c * k; val p = 10.0.pow(x.toInt().toString().length - 1); val f = x / p; ((if (f < 1.5) 1 else if (f < 3.5) 2 else if (f < 7.5) 5 else 10) * p).roundToInt() } }
 
     val key = "$version/$real/${squares.hashCode2()}/$start"
     private fun List<Square>.hashCode2() = joinToString { "${it.name}${it.price}${it.rent}" }.hashCode()
     fun toMap(): Obj = mapOf("squares" to squares.mapIndexed { i, s -> mapOf("name" to s.name, "kind" to s.kind.name, "price" to s.price, "group" to s.group, "rent" to s.rent, "pic" to pic[i], "set" to if (s.ownable) Board.groupOf(i) else emptyList()) },
-        "cost" to houseCost, "unit" to unit, "start" to start, "auto" to auto, "steps" to if (unit == 0) emptyList() else steps(), "station" to (0..3).map { amt(25 shl it) }, "util" to listOf(amt(4), amt(10)),
+        "cost" to houseCost, "unit" to unit, "start" to start, "auto" to auto, "steps" to if (unit == 0) emptyList() else steps, "station" to (0..3).map { amt(25 shl it) }, "util" to listOf(amt(4), amt(10)),
         "amt" to listOf(50, 100, 200, 300, 400).associate { it.toString() to amt(it) }, "key" to key)
 
     companion object {

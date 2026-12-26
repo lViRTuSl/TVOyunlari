@@ -37,6 +37,8 @@ val RULES: List<RuleSpec> = listOf(
     RuleSpec("jailFine", "Zindandan çıkış", "Beklemeden çıkmak için ödenen para.", 50, *tl(50, 100, 200)),
     RuleSpec("jailRent", "Zindandayken kira", "Zindandaki oyuncu kira toplamaya devam eder mi?", 1, *onOff("Toplar", "Toplayamaz")),
     RuleSpec("turnSec", "Hamle süresi", "Süre dolunca oyun, zorunlu hamleyi oyuncunun yerine yapar.", 0, 0 to "Sınırsız", 30 to "30 saniye", 60 to "60 saniye", 120 to "2 dakika"),
+    // Kural listesinde değil, bilgisayar rakiplerin yanında görünür
+    RuleSpec("botLevel", "Bilgisayarın gücü", "", 1, 0 to "Kolay", 1 to "Orta", 2 to "Zor"),
 )
 
 class Rules(m: Obj = emptyMap()) {
@@ -47,7 +49,7 @@ class Rules(m: Obj = emptyMap()) {
     fun toMap(): Obj = v
     /** En ucuz yer en pahalıyı geçemez: geçiren değişiklik yok sayılır. */
     fun with(m: Obj) = Rules(v + m).let { if (it["mMin"] >= it["mMax"]) this else it }
-    val classic get() = RULES.all { v[it.key] == it.def }
+    val classic get() = RULES.all { it.key == "botLevel" || v[it.key] == it.def }
 
     companion object {
         val spec: List<Obj> = RULES.map { r -> mapOf("key" to r.key, "title" to r.title, "info" to r.info, "def" to r.def, "money" to r.isMoney, "choices" to r.choices.map { mapOf("v" to it.first, "t" to it.second) }) }
