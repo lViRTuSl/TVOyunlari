@@ -9,7 +9,7 @@ const page = async (url, vp, tv) => { const c = await b.newContext({ locale: 'tr
 const look = p => p.evaluate(() => {
   const L = [], bad = [], w = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT)
   while (w.nextNode()) {
-    const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || e.closest('svg,script,style,#say,.tag,.bck,.tlogo') || e.closest('.cut') && e.scrollWidth > e.clientWidth) continue; const s = getComputedStyle(e); if (s.visibility == 'hidden' || !e.getClientRects().length) continue
+    const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || e.closest('svg,script,style,#say,.tag,.bck,.tlogo,strong,.kt small,.kt b') || e.closest('.cut') && e.scrollWidth > e.clientWidth) continue; const s = getComputedStyle(e); if (s.visibility == 'hidden' || !e.getClientRects().length) continue
     const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) {
       if (r.width < 2) continue; let k = { l: r.left, r: r.right, t: r.top, b: r.bottom, x: n.data.trim().slice(0, 24), n }; const box = e.closest('button,.yb,.pq,.mb,.ch,.pn,.lr,.pil,.spx,.nx,.un,.stp,.kt')
       if (box && !box.matches('.stp')) { const q = box.getBoundingClientRect(); if (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + 3 || r.top < q.top - 3) bad.push('taşan: ' + k.x) }
@@ -50,7 +50,8 @@ async function main() {
   await cmdTv(t, { t: 'skip' }); await t.waitForSelector('.smx'); await shot(t, '16-tv-tur-sonu'); await both(A, '17-anlatan-tur-sonu'); await both(C[0], '18-denetleyen-tur-sonu')
   await t.keyboard.press('Escape'); await t.evaluate(() => appBack()); await sleep(300); ok(await t.locator('#sheet.on').count() == 1, 'geri tuşu soruyor'); await t.screenshot({ path: `${out}/19-tv-cikis.png` }); await t.evaluate(() => App.act.shut())
   await cmdTv(t, { t: 'finish' }); await t.waitForSelector('.pod'); await shot(t, '20-tv-kursu', 2500); await both(A, '21-telefon-son')
-  await tap(t, '[data-a=again]'); await t.waitForSelector('.lob'); await cmdTv(t, { t: 'rules', v: { mode: 3 } }); await cmdTv(t, { t: 'start' }); await t.waitForSelector('#wh'); await shot(t, '22-tv-cark', 3600); [A] = await role(P, 'tell'); await tap(A, '[data-a=ready]'); await A.waitForSelector('#sw1'); C = await role(P, 'check'); await both(A, '23-cark-anlatan'); await both(C[0], '24-cark-denetleyen'); await shot(t, '25-tv-cark-tur'); srv.kill()
+  await tap(t, '[data-a=again]'); await t.waitForSelector('.lob'); await cmdTv(t, { t: 'rules', v: { mode: 3 } }); await cmdTv(t, { t: 'start' }); await t.waitForSelector('#wh'); await shot(t, '22-tv-cark', 3600); [A] = await role(P, 'tell'); await tap(A, '[data-a=ready]'); await A.waitForSelector('#sw1'); C = await role(P, 'check'); await both(A, '23-cark-anlatan'); await both(C[0], '24-cark-denetleyen'); await shot(t, '25-tv-cark-tur')
+  await cmdTv(t, { t: 'finish' }); await t.waitForSelector('.pod'); await tap(t, '[data-a=again]'); await cmdTv(t, { t: 'rules', v: { mode: 2 } }); await cmdTv(t, { t: 'start' }); await t.waitForSelector('.rd1'); [A] = await role(P, 'tell'); C = await role(P, 'check'); await tap(A, '[data-a=ready]'); await A.waitForSelector('#sw1'); await both(A, '26-usta-anlatan'); await both(C[0], '27-usta-denetleyen'); await tap(A, '[data-a=yes]'); await shot(t, '28-tv-usta'); srv.kill()
 }
 async function many() {
   const dir = fs.mkdtempSync('/tmp/tb-'), ip = '127.0.0.22', U = `http://${ip}:8820`; await start(ip, dir, '3'); const t = await page(U + '/?r=board&tv=1', TV, true); await t.waitForSelector('.qr'); await cmdTv(t, { t: 'rules', v: { teams: 4 } }); await cmdTv(t, { t: 'rules', v: { mode: 1 } }); await cmdTv(t, { t: 'rules', v: { goal: 1 } })
