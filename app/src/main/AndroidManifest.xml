@@ -56,6 +56,13 @@
             android:launchMode="singleTask"
             android:theme="@style/PolyTheme"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".tabu.TabuActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/PolyTheme"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".poly.ScanActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/PolyTheme" />
         <provider
             android:name="androidx.core.content.FileProvider"

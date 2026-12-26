@@ -17,10 +17,14 @@ android {
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repositories/1509914598/releases/latest\"")
         // Ana ekrandaki "Uygulamayı indir" kodu: hep son sürümün sabit adlı dosyası (build.yml her yayına koyar)
         buildConfigField("String", "DOWNLOAD_URL", "\"https://github.com/lViRTuSl/TVOyunlari/releases/latest/download/TVOyunlari.apk\"")
+        // TabuTV kelime kartları: kartlar/tabu.txt main dalında değişince uygulamalar kendiliğinden alır, sürüm gerekmez
+        buildConfigField("String", "CARDS_URL", "\"https://api.github.com/repositories/1509914598/contents/kartlar/tabu.txt\"")
         // Güncelleme denemesi: sanal TV'de yayındaki sürüme yenilenecek eski sürüm
         if (project.hasProperty("eski")) { versionCode = 1; versionName = "0.9.0" }
         resourceConfigurations += "tr"
     }
+    // Aynı dosyanın kopyası uygulamanın içinde gider: ilk açılışta ve internetsiz de kart vardır
+    sourceSets["main"].assets.srcDir("../kartlar")
     buildTypes {
         release {
             isMinifyEnabled = true
