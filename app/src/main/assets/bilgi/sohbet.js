@@ -13,7 +13,7 @@ var Sohbet = (function () {
   var L = [], unread = 0, born = {}, timer = 0, was = false, sent = 0
   var ICON = '<svg viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4.500V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#fff"/><circle cx="7.500" cy="10" r="1.500" fill="#5B2BD9"/><circle cx="12" cy="10" r="1.500" fill="#5B2BD9"/><circle cx="16.500" cy="10" r="1.500" fill="#5B2BD9"/></svg>'
   var FAST = ['Hadi, sıra sende!', 'Güzel hamle 👏', 'Yok artık 😂', 'Eyvah 😱', 'Şansa bak 🍀', 'Bir dakika ☕', 'Tebrikler 🎉']
-  function brd() { return typeof board != 'undefined' ? board : typeof role != 'undefined' && role == 'board' }
+  function brd() { return typeof role == 'string' ? role == 'board' : typeof board == 'boolean' && board }
   function mine() { return typeof V != 'undefined' && V && V.me != null ? V.me : null }
   function col(m) { return S.tint ? S.tint(m.color) : typeof hue == 'function' ? hue(m.color) : '#5B2BD9' }
   function el(id, cls) { var e = ID(id); if (!e) { e = document.createElement('div'); e.id = id; if (cls) e.className = cls; document.body.appendChild(e) } return e }
@@ -23,8 +23,8 @@ var Sohbet = (function () {
     if (m.t == 'online') { S.info = m.name ? m : null; S.on = !!m.name; if (!S.on && S.open) S.close(); S.draw(); if (window.draw) draw(); return }
     if (m.all) { var old = L.length ? L[L.length - 1].n : 0; L = m.l; if (old) for (var i = 0; i < L.length; i++) if (L[i].n > old) unread++ } else for (i = 0; i < m.l.length; i++) {
       var x = m.l[i]; L.push(x); born[x.n] = Date.now(); if (L.length > 60) L.shift()
-      if (S.line && !brd()) S.line('<i class="sohk">' + ICON + '</i><b>' + (x.id === mine() ? 'Sen' : E(x.name)) + '</b> ' + E(x.x))
-      if (x.id !== mine() && !S.open) { unread++; if (!brd()) pop(); peek(x) }
+      var seen = S.line && !brd() && S.line('<i class="sohk">' + ICON + '</i><b>' + (x.id === mine() ? 'Sen' : E(x.name)) + '</b> ' + E(x.x))
+      if (x.id !== mine() && !S.open) { unread++; if (!brd()) pop(); if (!seen) peek(x) }
     }
     S.draw()
   }

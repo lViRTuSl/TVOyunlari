@@ -445,7 +445,7 @@ window.addEventListener('resize', function () { if (V && V.hand && $('hand')) re
 // Sohbet: televizyonda QR'ın yanındaki boşlukta, telefonda akış satırlarının arasında
 Sohbet.turn = function () { return V && V.step == 'PLAY' && V.my && V.my.wait && !V.paused }
 Sohbet.at = function () { return board && V && V.step == 'PLAY' && vw() > vh() ? { x: 10 * U, y: vh() - 5.200 * U, w: vw() * .27, h: 4 * U, fs: 1.150 * U, max: 2, low: 1 } : null }
-Sohbet.line = function (x) { feed.push(x); while (feed.length > 3) feed.shift(); if ($('fd')) drawFeed() }
+Sohbet.line = function (x) { feed.push(x); while (feed.length > 3) feed.shift(); if ($('fd')) drawFeed(); return !!$('fd') }
 Sohbet.start()
 size(); draw(); if (!ask) connect()
 })()

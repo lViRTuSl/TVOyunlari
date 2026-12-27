@@ -77,7 +77,8 @@ class ScreenshotTest {
     }
     @Test fun picker() { shot("secim", 900) { w, h -> PickerView(w, h, rememberClock(Unit), true, true, rememberFocus(), onOnline = {}) {} }; scan("secim") }
     private val rooms = listOf(com.virtus.tombala.poly.OnlineRoom("a", "okey", "Demirtaş ailesi", 3, "PLAY"), com.virtus.tombala.poly.OnlineRoom("b", "poly", "Pazar keyfi", 0, "LOBBY"))
-    @Test fun online() { shot("online", 900) { w, h -> OnlineView(w, h, rooms, null, true, {}, {}) {} }; shot("online_parola", 900) { w, h -> OnlineView(w, h, rooms, null, false, {}, {}) {}; PinPad("Okey, Demirtaş ailesi", "Oyunun parolasını yaz", null, false) {} } }
+    @Test fun online() { shot("online", 900) { w, h -> OnlineView(w, h, rooms, null, true, {}, {}) {} } }
+    @Test fun onlinePin() { shot("online_parola", 900) { w, h -> OnlineView(w, h, rooms, null, false, {}, {}) {}; PinPad("Okey, Demirtaş ailesi", "Oyunun parolasını yaz", null, false) {} } }
     @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun onlinePhone() = shot("online_telefon", 900) { w, h -> OnlineView(w, h, rooms, null, true, {}, {}) {} }
     @Test @Config(qualifiers = "w411dp-h914dp-port-xxhdpi") fun pickerPhone() = shot("secim_telefon", 900) { w, h -> PickerView(w, h, rememberClock(Unit), false, true, rememberFocus(), onOnline = {}) {} }
     @Test fun game20spin() = game(20, 22, 700, "oyun20_karisma")

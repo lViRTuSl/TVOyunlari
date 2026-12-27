@@ -1802,9 +1802,9 @@ function drawCtr() {
     if (!bd)
         return put('ctr', "".concat(A.skyline(1), "<div class=\"in\">").concat(g ? "".concat(mid).concat(bub).concat(g.over || wide() ? '' : "<div class=\"lg\" style=\"width:100%\">".concat(g.log.slice(-3).reverse().map(function (e) { return "<div>".concat(esc(e.x), "</div>"); }).join(''), "</div>")).concat(wide() || g.over ? '' : lgo) : "".concat(lgo, "<div class=\"dim\">").concat(v.seats.length, " oyuncu haz\u0131r</div>"), "</div>")), tickers();
     var t = todo(), menu = "<div class=\"row wrap\" style=\"justify-content:center\">".concat(t.b || '').concat(B('menu', A.icon('menu') + 'Menü', 's'), "</div>");
-    var inv = "<div class=\"col\" style=\"gap:.35em\"><div class=\"qrbox\" style=\"width:min(100%,11.5em);margin:0 auto\">".concat(QR.svg(link()), "</div><div class=\"mid sm\">Okut ve kat\u0131l. \u015Eifre <b class=\"gold\" style=\"letter-spacing:.12em\">").concat(v.pin, "</b></div></div>");
+    var inv = "<div class=\"col\" style=\"gap:.35em\"><div class=\"qrbox\" style=\"width:min(100%,11.5em);margin:0 auto\">".concat(QR.svg(link()), "</div><div class=\"mid sm\">Okut ve kat\u0131l").concat(Sohbet.info ? '' : ". \u015Eifre <b class=\"gold\" style=\"letter-spacing:.12em\">".concat(v.pin, "</b>"), "</div></div>");
     if (!g)
-        return put('ctr', "".concat(A.skyline(1), "<div class=\"lobby\"><div style=\"width:15em\" class=\"col\"><div class=\"qrbox\">").concat(QR.svg(link()), "</div><div class=\"mid\">\u015Eifre <span class=\"pinline\">").concat(v.pin, "</span></div></div><div class=\"col\">").concat(Sohbet.card(), "<div class=\"lgo\" style=\"font-size:2.4em\">Multi<i>Poly</i></div><div class=\"big\">").concat(v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl', "</div><div style=\"display:grid;grid-template-columns:1fr 1fr;gap:.5em\">").concat(v.seats.map(plRow).join(''), "</div><div class=\"dim\">").concat(t.say, "</div>").concat(menu.replace('justify-content:center', ''), "</div></div>"));
+        return put('ctr', "".concat(A.skyline(1), "<div class=\"lobby\"><div style=\"width:15em\" class=\"col\"><div class=\"qrbox\">").concat(QR.svg(link()), "</div>").concat(Sohbet.info ? Sohbet.card() : "<div class=\"mid\">\u015Eifre <span class=\"pinline\">".concat(v.pin, "</span></div>"), "</div><div class=\"col\"><div class=\"lgo\" style=\"font-size:2.4em\">Multi<i>Poly</i></div><div class=\"big\">").concat(v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl', "</div><div style=\"display:grid;grid-template-columns:1fr 1fr;gap:.5em\">").concat(v.seats.map(plRow).join(''), "</div><div class=\"dim\">").concat(t.say, "</div>").concat(menu.replace('justify-content:center', ''), "</div></div>"));
     put('ctr', "".concat(A.skyline(1), "<div class=\"tv3\"><div><div class=\"pls\">").concat(v.seats.map(plRow).join(''), "</div></div><div style=\"align-items:center;justify-content:center;text-align:center\">").concat(v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : '').concat(mid).concat(g.au ? auBox(g.au) : '').concat(bub, "<div class=\"big b\">").concat(t.say, "</div>").concat(menu, "</div><div>").concat(inv, "<div class=\"lg grow\">").concat(g.log.slice(-8).reverse().map(function (e) { return "<div>".concat(esc(e.x), "</div>"); }).join(''), "</div></div></div>"));
     tickers();
 }
@@ -1967,7 +1967,7 @@ else
 var ACT = {
     shut: closeSheet, yes: function () { var f = sheet.f; closeSheet(); f(); }, here: function () { $('net').className = ''; connect(); },
     new: function () { setup = newSetup(); scr = 'setup'; setRules({}); if (TV)
-        focusFirst(true); }, home: function () { scr = 'home'; draw(); }, list: function () { return leave(); }, scan: function () { return N.scan(); }, exit: function () { return N.exit(); },
+        focusFirst(true); }, home: function () { scr = 'home'; draw(); }, list: function () { return leave(); }, scan: function () { return N.scan(); }, exit: function () { return GUEST ? Sohbet.exit() : N.exit(); },
     del: function (d) { var r = home.rooms.find(function (x) { return x.id == d.id; }); if (!r)
         return; var st = r.over ? 'Bu oyun bitti.' : r.started ? "Bu oyun yar\u0131m, daha bitmedi.".concat(r.on ? " \u015Eu an ".concat(r.on, " ki\u015Fi oynuyor, oyun onlar i\u00E7in de kapan\u0131r.") : '') : 'Bu oyun henüz başlamadı.'; ask('Emin misin?', "<b>".concat(esc(r.name), "</b> silinsin mi? ").concat(st, " Silinen oyun geri getirilemez.").concat(r.where == 'copy' ? ' Oyunu yürüten cihaz şu an ağda değil; ikiniz aynı ağdayken oradan da silinir.' : ''), 'Sil', function () { return send({ t: 'del', id: r.id }); }, 1); },
     open: function (d) { var r = home.rooms.find(function (x) { return x.id == d.id; }); if (!r)
@@ -2150,8 +2150,14 @@ window.onChat = function (on, n) { if (on == chatOn && n == chatN)
 Sohbet.tint = function (c) { return A.COLORS[c]; };
 Sohbet.turn = function () { return V && V.g && !V.g.over && !V.gather && V.g.wait == V.me; };
 Sohbet.tab = function () { return !!$('tabs'); };
-Sohbet.at = function () { var c = $('ctr'); if (role != 'board' || !c || !V || !V.g || V.g.over)
-    return null; var r = c.getBoundingClientRect(); return { x: r.left + r.width * .31, y: r.top + r.height * .8, w: r.width * .38, h: r.height * .14, fs: r.height / 36, max: 3 }; };
+Sohbet.at = function () { var c = $('ctr'); if (!c || !V || !V.g || V.g.over)
+    return null; var r = c.getBoundingClientRect(); if (role != 'board') {
+    var l = c.querySelector('.lgo');
+    if (!l || page != 'bd' || wide() || sheet)
+        return null;
+    var y = l.getBoundingClientRect().bottom + 8;
+    return { x: r.left + r.width * .05, y: y, w: r.width * .9, h: r.bottom - y - 10, max: 3 };
+} return { x: r.left + r.width * .31, y: r.top + r.height * .8, w: r.width * .38, h: r.height * .14, fs: r.height / 27, max: 3 }; };
 Sohbet.start();
 if (GUEST) {
     connect();

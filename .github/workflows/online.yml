@@ -43,7 +43,7 @@ jobs:
         with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew; mkdir -p /tmp/o
-          ./gradlew --continue testDebugUnitTest --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
+          ./gradlew -Ponline=https://deneme.invalid --continue testDebugUnitTest --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
           grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
           cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk /tmp/o/ 2>/dev/null || true
           cd /tmp/o && git init -q -b online-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

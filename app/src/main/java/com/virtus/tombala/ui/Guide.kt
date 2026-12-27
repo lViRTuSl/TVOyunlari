@@ -292,6 +292,14 @@ object Guides {
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
             Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),
         )),
+        GuidePage("Online oyna", "İki ev aynı masada, biri kurar öteki parolayla girer", tips = listOf(
+            Tip(Icon.TV, "Oyunu kur", "Ana ekranda \"Online oyna\", sonra \"Online oyun kur\". Oyunu seç, ad ve parola ver."),
+            Tip(Icon.PEOPLE, "Öteki ev", "\"Online oyna\" listesinde oyunu seçer, parolayı yazar. Televizyonları masayı gösterir."),
+            Tip(Icon.QR, "Telefonlar", "Herkes kendi televizyonundaki kodu okutur. Televizyonsuz ev listeye telefondan da girer."),
+            Tip(Icon.REMOTE, "Yönetim", "Oyunu kuran ev başlatır ve duraklatır. O ev oyundan çıkarsa online oyun kapanır."),
+            Tip(Icon.PHONE, "Sohbet", "Telefonda mor balona ya da Sohbet sekmesine dokun. Oyun sürer, sıran gelince telefon titrer."),
+            Tip(Icon.WIFI, "Hangi oyunlar?", "TabuTV dışında hepsi. Tombalada öteki ev yalnız izler. 24 saat boş duran oyun kapanır."),
+        )),
     ))
 
     /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */

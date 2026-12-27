@@ -446,7 +446,7 @@ Sohbet.at = function () {
   var a = $('zdk'), b = $('zfin'); if (!a || !b || vw() > vh()) return null; a = a.getBoundingClientRect(); b = b.getBoundingClientRect(); var y = a.bottom + 20, h = b.top - y - 4
   return h < 18 ? null : { x: vw() * .17, y: y, w: vw() * .66, h: h, max: 3 }
 }
-Sohbet.line = function (x) { if (Sohbet.at()) return; feed.push(x); if (feed.length > 6) feed.shift(); if (V && V.my && $('tip')) tips() }
+Sohbet.line = function (x) { if (Sohbet.at()) return false; feed.push(x); if (feed.length > 6) feed.shift(); if (V && V.my && $('tip')) tips(); return !!(V && V.my && $('tip') && !V.my.tip) }
 Sohbet.start()
 size(); draw(); if (!ask) connect()
 })()

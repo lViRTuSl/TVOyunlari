@@ -116,8 +116,7 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
             if (onOnline != null) { Spacer(Modifier.height(20.dp)); TvButton("Online oyna", onOnline, Modifier.width(minOf(w - 130f, 1040f).dp), true, active = active, height = 92.dp, size = 42f) }
         } else Row(Modifier.width((w - 100f).dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); guide(420f) }
-            if (onOnline != null) TvButton("Online oyna", onOnline, Modifier.width(430.dp), true, active = active, height = 130.dp, size = 50f)
+            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { if (onOnline != null) TvButton("Online oyna", onOnline, Modifier.width(420.dp), true, active = active, height = 80.dp, size = 40f); guide(420f) } }
             DownloadCard(236f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 30 else 24).dp))

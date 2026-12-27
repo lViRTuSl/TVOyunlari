@@ -5,3 +5,5 @@ local.properties
 *.iml
 *.jks
 *.p12
+node_modules/
+.wrangler/
