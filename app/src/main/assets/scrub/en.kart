@@ -519,8 +519,6 @@ ADULTERER	0	/əˈdʌltərər/	ıdaltırır	zina yapan erkek, sadakatsiz	Her husb
 ADULTERERS	>ADULTERER	/əˈdʌltərərz/	ıdaltırırz
 ADULTERESS	0			zina yapan kadın
 ADULTERESSES	>ADULTERESS
-ADULTERIES	>ADULTERY
-ADULTERY	0	/əˈdʌltəri/	ıdaltıri	zina, aldatma, sadakatsizlik	The penis is what commits adultery.	Penis, zina yapan şeydir.
 ADULTHOOD	0	/əˈdʌltˌhʊd/	ıdalthud	yetişkinlik
 ADULTHOODS	>ADULTHOOD
 ADULTS	>ADULT	/əˈdʌlts/	ıdalts
@@ -1127,7 +1125,7 @@ AMUSES	>AMUSE	/əˈmjuːzɪz/	ımyuuziz
 AMUSING	3	/əˈmjuːzɪŋ/	ımyuuzing	eğlenceli	She is amusing to be with.	Onunla olmak eğlenceli.
 AMYGDALA	0	/ˌæmɪɡˈdɑːlə/	emigdalı	amigdala
 AMYGDALAS	>AMYGDALA
-AN	1	/æn/	en	bi, bir	Movie making is an exciting job.	Film yapımı heyecan verici bir iştir.
+AN	1	/æn/	en	bir	Movie making is an exciting job.	Film yapımı heyecan verici bir iştir.
 ANACONDA	0	/ˌænəˈkɑːndə/	enıkandı	anakonda
 ANACONDAS	>ANACONDA
 ANAESTHESIA	0	/ˌænəsˈθiːʒə/	enıstiijı	anestezi, uyuşturum, duyum yitimi	I'll give you anaesthesia.	Sana anestezi vereceğim.
@@ -1404,8 +1402,6 @@ APEX	0	/ˈeɪˌpeks/	eypeks	zirve, şahika, doruk
 APEXES	>APEX
 APHASIA	0	/əˈfeɪʒə/	ıfeyjı	afazi, söz yitimi	He has suffered from aphasia.	O, afaziden çekti.
 APHASIAS	>APHASIA
-APHRODISIAC	0	/ˌæfroʊˈdiːziæk/	efroudiiziek	afrodizyak, cinsel uyarıcı madde	Power is the great aphrodisiac.	Güç harika afrodizyaktır.
-APHRODISIACS	>APHRODISIAC
 APIECE	0	/əˈpiːs/	ıpiis	birer
 APOCALYPSE	0	/əˈpɑːkəˌlɪps/	ıpakılips	kıyamet	When is the Apocalypse?	Kıyamet ne zaman?
 APOCALYPSES	>APOCALYPSE
@@ -4511,7 +4507,6 @@ CARMINE	0	/ˈkɑːrmən/	karmın	karmin
 CARMINES	>CARMINE
 CARNAGE	0	/ˈkɑːrnɪdʒ/	karnic	katliam, kıyım, kan dökme	There was carnage.	Katliam vardı.
 CARNAGES	>CARNAGE
-CARNAL	0	/ˈkɑːrnəl/	karnıl	cinsel
 CARNATION	0	/kɑːrˈneɪʃən/	karneyşın	karanfil	This is a carnation.	Bu bir karanfil.
 CARNATIONS	>CARNATION	/kɑːrˈneɪʃənz/	karneyşınz
 CARNIVAL	4	/ˈkɑːrnəvəl/	karnıvıl	karnaval	Not all Brazilians enjoy Carnival.	Bütün Brezilyalılar Karnavaldan zevk almaz.
@@ -12004,8 +11999,6 @@ FOREIGNER	1	/ˈfɔːrənər/	forınır	yabancı	The foreigner comes from Scotlan
 FOREIGNERS	>FOREIGNER	/ˈfɔːrənərz/	forınırz
 FOREMAN	4	/ˈfɔːrmən/	formın	ustabaşı, formen, işçibaşı	Let me speak with the foreman.	Ustabaşıyla konuşmama izin verin.
 FORENSIC	5	/fərˈensɪk/	fırensik	adli	Fadil specialized in pediatric forensic work.	Fadıl pediatrik adli tıp alanında uzmanlaşmıştır.
-FOREPLAY	0	/ˈfɔːrˌpleɪ/	forpley	ön sevişme	He ejaculated while we were still having foreplay.	O biz hâlâ ön sevişme yaparken boşaldı.
-FOREPLAYS	>FOREPLAY
 FORESEE	4	/fɔːrˈsiː/	forsii	öngörmek, uzgörmek, kestirmek	Do you foresee any changes?	Herhangi bir değişiklik öngörüyor musun?
 FORESEEING	>FORESEE	/fɔːrˈsiːɪŋ/	forsiing
 FORESEES	>FORESEE	/fɔːrˈsiːz/	forsiiz
@@ -13831,8 +13824,6 @@ HARES	>HARE	/herz/	herz
 HARING	>HARE	/ˈherɪŋ/	hering
 HARLEQUIN	0	/ˈhɑːrləkwən/	harlıkvın	arleken
 HARLEQUINS	>HARLEQUIN
-HARLOT	0	/ˈhɑːrlət/	harlıt	fahişe, orospu, yollu
-HARLOTS	>HARLOT
 HARM	2	/hɑːrm/	harm	zarar	No harm will come to you.	Size hiçbir zarar gelmeyecek.
 HARMED	>HARM	/hɑːrmd/	harmd
 HARMFUL	2	/ˈhɑːrmfəl/	harmfıl	zararlı	Drinking is harmful for your health.	İçmek sağlığınız için zararlıdır.
@@ -13878,8 +13869,6 @@ HASH	0	/hæʃ/	heş	kuşbaşı, arapsaçı, karmaşa
 HASHED	>HASH	/hæʃt/	heşt
 HASHES	>HASH	/ˈhæʃəz/	heşız
 HASHING	>HASH	/ˈhæʃɪŋ/	heşing
-HASHISH	0	/ˈhæʃɪʃ/	heşiş	haşhaş, esrar, kubar
-HASHISHES	>HASHISH
 HASTE	4	/heɪst/	heyst	acele	Make haste in case you are late.	Geç kalma ihtimaline karşın acele et.
 HASTEN	0	/ˈheɪsən/	heysın	hızlandırmak, ivmek, çabuklaştırmak
 HASTENED	>HASTEN	/ˈheɪsənd/	heysınd
@@ -14329,7 +14318,6 @@ HITS	>HIT	/hɪts/	hits
 HITTING	>HIT	/ˈhɪtɪŋ/	hiting
 HIVE	0	/haɪv/	hayv	arı kovanı
 HIVES	>HIVE	/haɪvz/	hayvz
-HO	0	/hoʊ/	hou	orospu, fahişe
 HOARD	0	/hɔːrd/	hord	define	Tom found a hoard.	Tom bir define buldu.
 HOARDING	0	/ˈhɔːrdɪŋ/	hording	ihtikâr
 HOARDINGS	>HOARDING
@@ -14356,10 +14344,6 @@ HOCKEYS	>HOCKEY
 HOCKS	>HOCK
 HODJA	0			hoca
 HODJAS	>HODJA
-HOE	0	/hoʊ/	hou	çapa, çapalamak, orospu	Be careful when working with a hoe.	Bir çapa ile çalışırken dikkatli ol.
-HOED	>HOE
-HOEING	>HOE	/ˈhoʊɪŋ/	houing
-HOES	>HO	/hoʊz/	houz
 HOGWASH	0	/ˈhɑːɡˌwɑːʃ/	hagvaş	saçma	This is hogwash.	Bu saçmalık.
 HOGWASHES	>HOGWASH
 HOIST	6	/hɔɪst/	hoyst	çekmek, yukarı çekmek, kaldırmak	Give me a hoist.	Bana bir vinç verin.
@@ -14533,7 +14517,6 @@ HORSESHOE	0	/ˈhɔːrsˌʃuː/	horsşuu	nal, at nalı, nallamak	This is a horses
 HORSESHOED	>HORSESHOE
 HORSESHOEING	>HORSESHOE
 HORSESHOES	>HORSESHOE	/ˈhɔːrsˌʃuːz/	horsşuuz
-HOS	>HO
 HOSE	0	/hoʊz/	houz	hortum	Turn the hose off.	Hortumu kapatın.
 HOSES	>HOSE	/ˈhoʊzɪz/	houziz
 HOSPITABLE	4	/ˈhɑːˈspɪtəbəl/	haspitıbıl	misafirperver, konuksever	People here are very hospitable.	Buradaki insanlar çok misafirperver.
@@ -17188,8 +17171,6 @@ LIBERATORS	>LIBERATOR	/ˈlɪˌbɜːrˌeɪtərz/	liböreytırz
 LIBERTARIAN	0	/ˌlɪˌbɜːrˈteˌriːən/	libörteriiın	liberter
 LIBERTIES	>LIBERTY	/ˈlɪbərˌtiːz/	libırtiiz
 LIBERTY	2	/ˈlɪbərˌtiː/	libırtii	özgürlük	Are you at liberty to talk?	Konuşmaya özgür müsün?
-LIBIDO	0	/ləˈbiːdoʊ/	lıbiidou	libido, şehvet, cinsel dürtü	He has a low libido.	Onun düşük bir libidosu var.
-LIBIDOS	>LIBIDO
 LIBRARIAN	3	/laɪˈbreˌriːən/	laybreriiın	kütüphaneci, bibliyotekçi	Where is the librarian?	Kütüphaneci nerede?
 LIBRARIANS	>LIBRARIAN	/laɪˈbreˌriːənz/	laybreriiınz
 LIBRARIES	>LIBRARY	/ˈlaɪbreˌriːz/	laybreriiz
@@ -18072,8 +18053,6 @@ MARGINALLY	5	/ˈmɑːrdʒənəli/	marcınıli	marjinal bir şekilde
 MARGINS	>MARGIN	/ˈmɑːrdʒənz/	marcınz
 MARIGOLD	0	/ˈmerəˌɡoʊld/	merıgould	öküzgözü, aynısefa, kadife çiçeği
 MARIGOLDS	>MARIGOLD	/ˈmerəˌɡoʊldz/	merıgouldz
-MARIJUANA	0	/ˌmerəˈwɑːnə/	merıvanı	esrar, marihuana	Do you use marijuana?	Esrar kullanıyor musunuz?
-MARIJUANAS	>MARIJUANA
 MARINATE	0	/ˈmerəˌneɪt/	merıneyt	marine etmek, avcarlamak
 MARINATED	0	/ˈmerəˌneɪtɪd/	merıneytid	marine	I would like marinated fish and seafood.	Ben marine edilmiş balık ve deniz ürünü istiyorum.
 MARINATES	>MARINATE	/ˈmerəˌneɪts/	merıneyts
@@ -18564,8 +18543,6 @@ METEOROLOGY	6	/ˌmiːtiərˈɑːlədʒi/	miitiıralıci	meteoroloji, hava bilgis
 METEORS	>METEOR	/ˈmiːtiərz/	miitiırz
 METER	2	/ˈmiːtər/	miitır	metre	Please read the numbers on the meter.	Lütfen metre üzerindeki rakamları okuyun.
 METERS	>METER	/ˈmiːtərz/	miitırz
-METHADONE	0	/ˈmeθəˌdoʊn/	metıdoun	metadon	Do you use heroin or methadone?	Eroin ya da metadon kullanıyor musunuz?
-METHADONES	>METHADONE
 METHAMPHETAMINE	0	/ˌmeθæmˈfetəmin/	metemfetımin	metamfetamin	Crystal meth is short for crystal methamphetamine.	Kristal met, kristal metamfetaminin kısaltmasıdır.
 METHANE	0	/ˈmeˌθeɪn/	meteyn	metan, bataklık gazı	How many carbon atoms does methane have?	Metanda kaç tane karbon atomu var?
 METHANES	>METHANE
@@ -19187,8 +19164,6 @@ MOTH	0	/mɔːθ/	mot	güve	We must replace this moth-eaten carpet.	Bu güve yemi
 MOTHER	1	/ˈmʌðər/	madır	anne	The baby takes after his mother.	Bebek annesine benziyor.
 MOTHERBOARD	0	/ˈmʌðərˌbɔːrd/	madırbord	anakart	How many GBs of RAM does this motherboard support?	Bu anakart maksimum kaç GB ram destekliyor?
 MOTHERBOARDS	>MOTHERBOARD
-MOTHERFUCKER	0	/ˈmʌðərˌfʌkər/	madırfakır	orospu çocuğu, piç, göt
-MOTHERFUCKERS	>MOTHERFUCKER	/ˈmʌðərˌfʌkərz/	madırfakırz
 MOTHERFUCKING	0	/ˈmʌðərˌfʌkɪŋ/	madırfaking	amına koduğum, anasını siktiğim
 MOTHERHOOD	0	/ˈmʌðərˌhʊd/	madırhud	annelik, analık, validelik	How has motherhood changed your life?	Annelik, hayatınızı nasıl değiştirdi?
 MOTHERHOODS	>MOTHERHOOD
@@ -20031,8 +20006,6 @@ NUTSHELLS	>NUTSHELL	/ˈnʌtˌʃelz/	natşelz
 NYLON	0	/ˈnaɪˌlɑːn/	naylan	naylon	These nylon socks wash well.	Bu naylon çoraplar kolay yıkanır.
 NYLONS	>NYLON	/ˈnaɪˌlɑːnz/	naylanz
 NYMPH	0	/nɪmf/	nimf	nimf
-NYMPHOMANIAC	0	/ˌnɪmfoʊˈmeɪniˌæk/	nimfoumeyniek	nemfoman, nimfomanyak, seks düşkünü kadın	She's a nymphomaniac.	O, seks düşkünü bir kadın.
-NYMPHOMANIACS	>NYMPHOMANIAC	/ˌnɪmfoʊˈmeɪniˌæks/	nimfoumeynieks
 NYMPHS	>NYMPH	/nɪmfs/	nimfs
 OAF	0			budala, hödük, sersem
 OAFS	>OAF
@@ -20333,8 +20306,6 @@ OPERATORS	>OPERATOR	/ˈɑːpərˌeɪtərz/	apıreytırz
 OPERETTA	0	/ˌɑːpərˈetə/	apıretı	operet
 OPERETTAS	>OPERETTA	/ˌɑːpərˈetəz/	apıretız
 OPHTHALMOLOGIST	0	/ˌɑːpθəˈmɑːlədʒɪst/	aptımalıcist	göz doktoru, göz bilimci, gözbilimci	Tom is an ophthalmologist.	Tom bir göz doktoru.
-OPIATE	0	/ˈoʊˌpiːət/	oupiiıt	opiat, uyuşturucu, afyonlu ilaç	Religion is the opiate of the masses.	Din kitlelerin afyonudur.
-OPIATES	>OPIATE	/ˈoʊˌpiːəts/	oupiiıts
 OPINION	2	/əˈpɪnjən/	ıpinyın	görüş, fikir, düşünce	My opinion is different from yours.	Benim düşüncem sizinkinden farklı.
 OPINIONATED	0	/əˈpɪnjəˌneɪtɪd/	ıpinyıneytid	ön yargılı, sabit fikirli
 OPINIONS	>OPINION	/əˈpɪnjənz/	ıpinyınz
@@ -22326,8 +22297,6 @@ POTENT	4	/ˈpoʊtənt/	poutınt	güçlü, kuvvetli, etkili	Imagination is a very
 POTENTIAL	3	/pəˈtenʃəl/	pıtenşıl	potansiyel	Everyone believes in their own potential.	Herkes kendi potansiyeline güvenir.
 POTENTIALLY	4	/pəˈtenʃəli/	pıtenşıli	gizil bir şekilde, potansiyel bir şekilde, olası bir şekilde	This is potentially your problem.	Bu potansiyel olarak senin sorunun.
 POTENTIALS	>POTENTIAL	/pəˈtenʃəlz/	pıtenşılz
-POTHEAD	0			esrarkeş	Tom is a pothead.	Tom bir esrarkeş.
-POTHEADS	>POTHEAD
 POTHOLE	0	/ˈpɑːtˌhoʊl/	pathoul	yol çukuru
 POTHOLES	>POTHOLE	/ˈpɑːtˌhoʊlz/	pathoulz
 POTION	0	/ˈpoʊʃən/	pouşın	iksir	The words poison and potion are cognates.	Zehir ve iksir kelimeleri kökteştir.
@@ -23081,7 +23050,6 @@ PRUNE	0	/pruːn/	pruun	budamak, kuru erik, erik	You need to prune the roses.	Gü
 PRUNED	>PRUNE	/pruːnd/	pruund
 PRUNES	0	/pruːnz/	pruunz	hoşaf
 PRUNING	>PRUNE	/ˈpruːnɪŋ/	pruuning
-PRURIENT	6	/ˈprʊriənt/	pruriınt	şehvet düşkünü, kafayı cinsellikle bozmuş
 PRY	0	/praɪ/	pray	burnunu sokmak, gözetlemek, dikizlemek	Don't pry into my private life.	Benim özel hayatıma burnunu sokma.
 PRYING	>PRY	/ˈpraɪɪŋ/	praying
 PSALM	0	/sɑːlm/	salm	mezmur, ilahi, zebur
@@ -27527,7 +27495,6 @@ SONGWRITER	0	/ˈsɔːŋˌraɪtər/	songraytır	şarkı yazarı	Who's your favori
 SONGWRITERS	>SONGWRITER	/ˈsɔːŋˌraɪtərz/	songraytırz
 SONNET	4	/ˈsɑːnɪt/	sanit	sone	The sonnet has fourteen verses.	Sonenin on dört dizesi var.
 SONNETS	>SONNET	/ˈsɑːnɪts/	sanits
-SONOFABITCH	0			(orospu çocuğu, piç erkek)
 SONOGRAM	0	/ˈsɔːnəˌɡræm/	sonıgrem	sesyazımı
 SONOGRAMS	>SONOGRAM	/ˈsɔːnəˌɡræmz/	sonıgremz
 SONS	>SON	/sʌnz/	sanz
@@ -28447,8 +28414,6 @@ STOMPING	>STOMP	/ˈstɑːmpɪŋ/	stamping
 STOMPS	>STOMP
 STONE	1	/stoʊn/	stoun	taş	The bridge is made of stone.	Köprü taştan yapılmıştır.
 STONED	0	/stoʊnd/	stound	sarhoş, uçmuş, iyi
-STONER	0	/ˈstoʊnər/	stounır	esrarkeş
-STONERS	>STONER
 STONES	>STONE	/stoʊnz/	stounz
 STONIER	>STONY
 STONIEST	>STONY
@@ -28907,8 +28872,6 @@ SUGGESTION	1	/səˈdʒestʃən/	sıcesçın	öneri	What do you think of his sugg
 SUGGESTIONS	>SUGGESTION	/səˈdʒestʃənz/	sıcesçınz
 SUGGESTIVE	0	/səˈdʒestɪv/	sıcestiv	anımsatıcı, davetkâr
 SUGGESTS	>SUGGEST	/səˈdʒests/	sıcests
-SUICIDE	3	/ˈsuːəˌsaɪd/	suuısayd	intihar
-SUICIDES	>SUICIDE	/ˈsuːəˌsaɪdz/	suuısaydz
 SUING	>SUE	/ˈsuːɪŋ/	suuing
 SUIT	2	/suːt/	suut	takım elbise, uymak	Where did you get that suit?	Bu takım elbiseyi nereden aldın?
 SUITABLE	2	/ˈsuːtəbəl/	suutıbıl	uygun	You are suitable for the job.	Sen iş için uygunsun.
@@ -32493,8 +32456,6 @@ WEEKEND	1	/ˈwiːˌkend/	viikend	hafta sonu	My brother goes fishing every weeken
 WEEKENDS	>WEEKEND	/ˈwiːˌkendz/	viikendz
 WEEKLY	2	/ˈwiːkli/	viikli	haftalık	My youngest sister has piano lessons twice weekly.	Küçük kız kardeşimin haftada iki kez piyano dersleri var.
 WEEKS	>WEEK	/wiːks/	viiks
-WEENIE	0			sosisli sandviç, hot dog, penis
-WEENIES	>WEENIE
 WEEP	2	/wiːp/	viip	ağlamak	My mother did nothing but weep.	Annem ağlamaktan başka hiçbir şey yapmadı.
 WEEPIER	>WEEPY
 WEEPIEST	>WEEPY

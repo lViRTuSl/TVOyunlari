@@ -110,6 +110,7 @@ def turkce():
         return sik[a] >= 400 or t in anlam and sik[a] >= 150 or a.endswith(('mak', 'mek')) and fiil[a[:-3]] >= 1500 and sik[a] >= 40
     easy = {t for t in tam if bilinir(t)}
     adlar = {t for t in tam if re.match(r'(kız|erkek|kadın) (ismi|adı)', anlam.get(t, ''), re.I) or 'anlamına gelen isim' in anlam.get(t, '')}; tam -= adlar  # kişi adları
+    for t in GIZLI: anlam.pop(t, None)
     easy = {t for t in easy if t in anlam and t not in adlar}  # bilgisayarın ve ipuçlarının kelimesi anlamıyla gösterilir
     ag(tam, 'tr', 'tr.tam'); ag(easy, 'tr', 'tr.bilinen'); satir({t: a for t, a in anlam.items() if t in tam}, 'tr.kart'); satir(kok, 'tr.kok')
     # Ekli aday: sık geçen ama sözlükte olmayanlar; Ekli.kt denetiminden geçenler tr.ekli olur
@@ -120,6 +121,8 @@ def turkce():
             if t and t not in tam and not kaba(w): f.write(f'{w}\t{n}\n')
     print('kart oranı (bilinen):', sum(t in anlam for t in easy), len(easy))
 
+# Oynanır ama bilgisayar önermez, kartı ve testi yoktur (oyunu çocuklar da oynar)
+GIZLI = set(open(os.path.dirname(os.path.abspath(__file__)) + '/gizli.txt', encoding='utf8').read().split())
 ARP = {'AA': 'ɑː', 'AE': 'æ', 'AH': 'ʌ', 'AO': 'ɔː', 'AW': 'aʊ', 'AY': 'aɪ', 'B': 'b', 'CH': 'tʃ', 'D': 'd', 'DH': 'ð', 'EH': 'e', 'ER': 'ɜːr', 'EY': 'eɪ', 'F': 'f', 'G': 'ɡ', 'HH': 'h', 'IH': 'ɪ', 'IY': 'iː', 'JH': 'dʒ', 'K': 'k', 'L': 'l', 'M': 'm', 'N': 'n', 'NG': 'ŋ', 'OW': 'oʊ', 'OY': 'ɔɪ', 'P': 'p', 'R': 'r', 'S': 's', 'SH': 'ʃ', 'T': 't', 'TH': 'θ', 'UH': 'ʊ', 'UW': 'uː', 'V': 'v', 'W': 'w', 'Y': 'j', 'Z': 'z', 'ZH': 'ʒ'}
 OKU = {'AA': 'a', 'AE': 'e', 'AH': 'a', 'AO': 'o', 'AW': 'au', 'AY': 'ay', 'CH': 'ç', 'DH': 'd', 'EH': 'e', 'ER': 'ör', 'EY': 'ey', 'HH': 'h', 'IH': 'i', 'IY': 'ii', 'JH': 'c', 'NG': 'ng', 'OW': 'ou', 'OY': 'oy', 'SH': 'ş', 'TH': 't', 'UH': 'u', 'UW': 'uu', 'W': 'v', 'Y': 'y', 'ZH': 'j'}
 BAS = {'P R', 'B R', 'T R', 'D R', 'K R', 'G R', 'F R', 'TH R', 'SH R', 'P L', 'B L', 'K L', 'G L', 'F L', 'S L', 'S P', 'S T', 'S K', 'S M', 'S N', 'S W', 'T W', 'K W', 'D W', 'S F', 'S T R', 'S P R', 'S K R', 'S P L', 'S K W', 'HH Y', 'K Y', 'P Y', 'B Y', 'M Y', 'F Y', 'V Y', 'HH W'}
@@ -246,7 +249,8 @@ def ingilizce():
         o = min(orn[w], key=lambda s: (zorluk(s[0]) + abs(len(s[0].split()) - 6) * .7 + (2 if re.search(r'\b(Tom|Mary)\b', s[0]) else 0) - (3 if any(kucuk(s[1]).find(re.sub('m[ae]k$', '', y)[:5]) >= 0 for y in m) else 0)), default=None)
         if o and not any(kucuk(o[1]).find(re.sub('m[ae]k$', '', y)[:4]) >= 0 for y in m): o = None if w not in sev else o
         i, s = ses(cmu[w]) if w in cmu else ('', '')
-        kart[w.upper()] = '\t'.join([str(sev.get(w, 0)), i, s, ', '.join(m), o[0] if o else '', o[1] if o else '']).rstrip('\t')
+        kart[w.upper()] = '\t'.join([str(sev.get(w, 0)), i, s, ', '.join(x for x in m if x != 'bi'), o[0] if o else '', o[1] if o else '']).rstrip('\t')
+    for t in GIZLI: kart.pop(t, None)
     n = len(kart)
     for x, b in form.items():
         if b.upper() in kart and x.upper() not in kart: i, s = ses(cmu[x]) if x in cmu else ('', ''); kart[x.upper()] = f'>{b.upper()}\t{i}\t{s}'.rstrip('\t')
