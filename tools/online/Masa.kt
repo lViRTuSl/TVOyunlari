@@ -8,6 +8,8 @@ import kotlin.random.Random
 
 /** Online denemesi: kuran evin dört masası, hepsi aktarma sunucusunda. masa <sunucu adresi> <kayıt klasörü>; girişe "kapat" yazınca listeden çekilir. */
 fun main(a: Array<String>) {
+    // Masaüstü Java'nın varsayılan ad denetimi hep "hayır" der (Android'inki gerçekten bakar); gerçek sunucuda denerken sertifikadaki ada burada bakılır
+    javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier { h, x -> (x.peerCertificates[0] as java.security.cert.X509Certificate).subjectAlternativeNames.orEmpty().any { val n = "${it[1]}"; n == h || n.startsWith("*.") && h.substringAfter('.') == n.drop(2) } }
     val page = File("app/src/main/assets"); val ip = InetAddress.getByName("127.0.0.1"); fun dir(n: String) = File(a[1], n).apply { mkdirs() }
     fun serve(g: PartyGame, port: Int, vararg d: String) = PartyServer(g, { f -> d.map { File(page, "$it/$f") }.firstOrNull { it.isFile }?.readBytes() }, ip, port) { "127.0.0.1" }
     fun spec(g: String, n: String) = OnlineSpec(a[0], g, n, "4821", "deneme")
