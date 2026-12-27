@@ -35,6 +35,9 @@ var Sohbet = (function () {
   S.draw = function () {
     var live = S.on && S.chat, b = brd(), can = live && !b && mine() != null, bt = el('sohb')
     bt.className = can && !(S.tab && S.tab()) ? 'on' : ''; bt.innerHTML = can ? ICON + (unread ? '<u>' + (unread > 9 ? '9+' : unread) + '</u>' : '') : ''; bt.onclick = tap
+    // Başlıktaki sıra yazısı uzayınca düğme onun soluna çekilir
+    var pill = can && document.querySelector('#hd .tu'), w = bt.offsetWidth; bt.style.left = bt.style.marginLeft = ''
+    if (pill && w) { pill = pill.getBoundingClientRect(); var x = bt.getBoundingClientRect().left; if (pill.top < 60 && x + w + 6 > pill.left) { bt.style.marginLeft = 0; bt.style.left = Math.max(0, pill.left - w - 6) + 'px' } }
     if (window.onChat) onChat(can, unread)
     // Masanın ortasındaki boşluk: sığdığı kadar son mesaj, küçük yazıyla
     var f = el('sohm'), r = live && !S.open && S.at ? S.at() : null, h = '', i, n = 0, now = Date.now()
