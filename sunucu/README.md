@@ -3,5 +3,5 @@
 TV Oyunları'nda iki evi birbirine bağlayan küçük aktarma sunucusu (Cloudflare Workers + Durable Objects, ücretsiz plan).
 Oyunu kuran cihaz yürütür; burada yalnız açık oyunların listesi ve parola özeti durur, mesajlar saklanmaz. Depoda anahtar yoktur.
 
-Kurulum: Cloudflare panelinde Workers & Pages > Create application > GitHub > bu depo. Ad `tvoyunlari`, kök klasör `sunucu`, komut `npx wrangler deploy`.
+Kurulum: Cloudflare panelinde Workers & Pages > Create application > GitHub > bu depo > Save and Deploy. Ad `tvoyunlari` olmalı; ayarlar depo kökündeki `wrangler.jsonc` dosyasında.
 Sonra uygulamadaki `ONLINE_URL` (app/build.gradle.kts) sunucunun adresi olur. main'e her itişte sunucu kendiliğinden yenilenir.

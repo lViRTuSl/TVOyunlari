@@ -1,12 +1,12 @@
 {
   // TV Oyunları'nın aktarma sunucusu (Cloudflare, ücretsiz plan). Anahtar ya da gizli değer yoktur.
   "name": "tvoyunlari",
-  "main": "src/index.js",
+  "main": "sunucu/src/index.js",
   "compatibility_date": "2026-04-07",
   "workers_dev": true,
   "preview_urls": false,
   // Telefon tarayıcısından katılanlar uygulamadaki sayfaların aynısını buradan alır
-  "assets": { "directory": "../app/src/main/assets", "binding": "SAYFA", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+  "assets": { "directory": "app/src/main/assets", "binding": "SAYFA", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   "durable_objects": { "bindings": [{ "name": "LISTE", "class_name": "Liste" }, { "name": "ODA", "class_name": "Oda" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Liste", "Oda"] }]
 }
