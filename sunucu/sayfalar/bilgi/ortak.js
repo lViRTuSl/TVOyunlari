@@ -1,0 +1,126 @@
+// Telefon ve televizyonla oynanan oyunların ortak sayfa parçaları: kimlik, bağlantı, ses, çizim ve kumanda.
+// Android 5'in tarayıcısı da açsın diye eski JavaScript diliyle (ES5) yazılır. Oyun sayfası önce App'i tanımlar, sonra
+// App.view (sunucudan gelen durum), draw() ve appBack() işlevlerini verir; düğmeleri App.act'e ekler. V son durumdur.
+var V = null, W = null
+function $(id) { return document.getElementById(id) }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) }
+/** [guest]: başka evden, aktarma sunucusu üzerinden bağlı sayfa; yalnız oynar ya da izler. */
+var guest = !!(window.Sohbet && Sohbet.guest)
+var N = window.Native || null, SEARCH = location.search, LOCAL = !guest && location.hostname == '127.0.0.1', TV = N ? N.kind() == 'tv' : /[?&]tv=1/.test(SEARCH)
+var store = { get: function (k) { try { return localStorage.getItem(App.key + '.' + k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(App.key + '.' + k, v) } catch (e) { } } }
+function newDev() { var s = ''; while (s.length < 32) s += 'abcdef0123456789'.charAt(Math.floor(Math.random() * 16)); return s }
+var ck = /mpdev=([0-9a-zA-Z]+)/.exec(document.cookie), fromUrl = /[?&]d=([0-9a-zA-Z]{16,64})/.exec(SEARCH), dev = N ? N.dev() : fromUrl ? fromUrl[1] : store.get('dev') || (ck ? ck[1] : newDev()); store.set('dev', dev)
+/** Soruyu gösteren ekran mı? Televizyonda hep öyle; uygulamalı telefonda sorulur. */
+var board = /[?&]r=board/.test(SEARCH) || (LOCAL && N && TV), ask = LOCAL && N && !TV && !board, own = /[?&]r=own/.test(SEARCH)
+/** [own]: televizyonsuz oyun; bu telefon masayı yürütür ve sahibi de oynar. Oyun sayfası isterse açılır (App.own düğmenin altındaki açıklama). */
+var form = { name: store.get('name') || '' }, sheet = null
+
+// Ses: tarayıcıda üretilir
+var ac = null
+function ctx() { if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A() } if (ac && ac.resume && ac.state != 'running') { var p = ac.resume(); if (p && p['catch']) p['catch'](function () { }) } return ac }
+function tone(f, t, d, v, type) { try { if (!ctx() || ac.state && ac.state != 'running') return; var a = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(v || .15, a + .012); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g); g.connect(ac.destination); o.start(a); o.stop(a + d + .03) } catch (e) { } }
+function tune(l, step, d, v, type) { for (var i = 0; i < l.length; i++) tone(l[i], i * step, d, v, type) }
+/** Kayıtlı sesler (ses/*.mp3). Yüklenmemişse false döner, çağıran kendi sesini çalar. */
+var smp = {}
+function load(l) { var i = 0; (function next() { var n = l[i++]; if (!n) return; if (smp[n] != null || !ctx()) return next(); smp[n] = 0; var x = new XMLHttpRequest(); x.open('GET', 'ses/' + n + '.mp3'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status == 200) try { ac.decodeAudioData(x.response, function (b) { smp[n] = b }, function () { }) } catch (e) { } next() }; x.onerror = next; x.send() })() }
+function sample(n, v, at) { try { if (!smp[n] || !ctx() || ac.state && ac.state != 'running') return false; var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = smp[n]; g.gain.value = v || 1; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + (at || 0)); return true } catch (e) { return false } }
+function buzz() { try { if (N) N.buzz(); else if (navigator.vibrate) navigator.vibrate(80) } catch (e) { } }
+
+// Bağlantı
+var ws = null, wsOk = false, tries = 0, heard = 0, retry = 0
+function send(m) { if (ws && ws.readyState == 1) ws.send(JSON.stringify(m)) }
+function connect() {
+  if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
+  var w = ws = new WebSocket(window.Sohbet ? Sohbet.ws : 'ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
+  w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
+  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; if (guest) m.url = Sohbet.link(); App.view(m); if (window.Sohbet) Sohbet.draw(); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (window.Sohbet && (m.t == 'chat' || m.t == 'online')) Sohbet.msg(m); else if (guest && m.t == 'closed') { ws.onclose = null; ws = null; wsOk = false; Sohbet.ended() } else if (App.msg) App.msg(m) }
+  w.onclose = function () { if (w === ws) lost() }
+}
+function lost() { if (window.Sohbet && Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }
+setInterval(function () { if (wsOk && Date.now() - heard > (guest ? 16000 : 9500) && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
+function wake() { if (document.hidden || ask || window.Sohbet && Sohbet.over) return; if (!ws || ws.readyState > 1 || Date.now() - heard > 5000) { clearTimeout(retry); tries = 0; connect() } }
+document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake); window.addEventListener('online', wake)
+function net() { var on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = '<div class="bx"><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">' + (guest ? 'Oyunu kuran evin bağlantısı bekleniyor. ' : '') + App.safe + (tries > 5 && !board && !guest ? ' Televizyonda oyun açık mı ve telefon aynı ağda mı, bak.' : '') + '</p>' + (guest && tries > 3 ? '<button class="btn f p" style="margin-top:1em" data-a="exit">Çık</button>' : '') + '</div>'; if (on && guest && tries > 3) focusMain() }
+function toast(x) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = x; $('toasts').appendChild(d); setTimeout(function () { $('toasts').removeChild(d) }, 3500) }
+
+// Çizimler
+function hue(i) { return 'hsl(' + Math.round(i * 137.500 % 360) + ',' + (i % 2 ? 62 : 74) + '%,' + (i % 3 == 1 ? 46 : 54) + '%)' }
+var ROBOT = '<svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="7" width="18" height="13" rx="4"/><rect x="11" y="2" width="2" height="5"/><circle cx="12" cy="2.500" r="2"/></g><circle cx="8.500" cy="13" r="2" fill="#4A6184"/><circle cx="15.500" cy="13" r="2" fill="#4A6184"/></svg>'
+/** Oyuncunun yuvarlağı: baş harfi, bilgisayarsa kendi renginde robot. */
+function av(p) { return p.bot ? '<span class="av rbt" style="background:' + hue(p.color) + '">' + ROBOT + '</span>' : '<span class="av" style="background:' + hue(p.color) + '">' + esc(p.name.charAt(0).toLocaleUpperCase('tr')) + '</span>' }
+function dots(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.') }
+function btn(a, t, c, d) { return '<button class="btn f ' + (c || '') + '" data-a="' + a + '" data-k="' + a + '" ' + (d || '') + '>' + t + '</button>' }
+function medal(i) { var c = [['#FFD65A', '#C98A0C'], ['#E4EAF3', '#8492A8'], ['#F0B07C', '#9C5524']][i]; return '<svg class="md" viewBox="0 0 24 24"><path d="M7 1h4l2 7H9zM17 1h-4l-2 7h4z" fill="' + ['#E8456B', '#2F7DE8', '#17996B'][i] + '"/><circle cx="12" cy="15" r="7.500" fill="' + c[1] + '"/><circle cx="12" cy="15" r="6" fill="' + c[0] + '"/><text x="12" y="18" text-anchor="middle" font-size="8.500" font-weight="700" fill="#3A2300" font-family="Fredoka">' + (i + 1) + '</text></svg>' }
+
+/** Yalnız değişen parça yazılır: canlandırmalar baştan başlamaz, kumandanın durduğu düğme yerinde kalır. */
+var memo = {}
+function put(id, html) {
+  var el = $(id); if (!el || memo[id] && memo[id].el === el && memo[id].html === html) return
+  var f = document.activeElement, k = f && el.contains(f) ? f.getAttribute('data-k') : null, inp = f && f.tagName == 'INPUT' && el.contains(f)
+  el.innerHTML = html; memo[id] = { el: el, html: html }
+  if (k) { var n = el.querySelector('[data-k="' + k + '"]'); if (n) { n.focus(); if (inp) n.selectionStart = n.selectionEnd = n.value.length } }
+}
+function frame(kind, html) { var a = $('app'); if (a.getAttribute('data-f') != kind) { a.setAttribute('data-f', kind); memo = {}; a.innerHTML = html; return true } }
+/** Ekranın eni ve boyu. innerWidth telefon dönerken taşan içerikle birlikte büyüyebilir. */
+function vw() { return document.documentElement.clientWidth || window.innerWidth }
+function vh() { return document.documentElement.clientHeight || window.innerHeight }
+function size() {
+  var w = vw(), h = vh(), wide = w > h * 1.120, c = document.documentElement
+  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); var ob = board || App.tab || own && (!V || V.step == 'LOBBY'); if (!ob && !wide) c.className = c.className.replace('nar', 'dik')
+  // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
+  var m = Math.min(w, h), sml = ob && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
+  c.style.fontSize = document.body.style.fontSize = (f || (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23))))) + 'px'
+}
+function small() { return document.documentElement.className.indexOf('sml') >= 0 }
+/** Telefonda kurulum: başlık, QR ve ayarlar kayar, başlatma düğmesi altta hep görünür. */
+function smallLobby(head, side, main, foot) { frame('lobs', '<div class="lobs"><div id="sc"><div id="lh" class="row"></div><div id="lr"></div><div id="ll"></div></div><div id="lg"></div></div>'); put('lh', head); put('lr', side); put('ll', main); put('lg', foot) }
+window.addEventListener('resize', function () { size(); if (window.draw) draw() })
+function confetti() { if (N && N.weak && N.weak()) return; var h = ''; for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + hue(i) + ';-webkit-animation-delay:' + -Math.random() * 4 + 's;animation-delay:' + -Math.random() * 4 + 's"></i>'; $('fx').innerHTML = h; setTimeout(function () { if (V && V.step == 'OVER') $('fx').innerHTML = '' }, 14000) }
+function me() { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].id == V.me) return V.players[i]; return null }
+
+/** Oyunu yürüten telefonda adın yuvarlağı menüyü de açar. */
+function face(p) { return own ? '<button class="mnb" data-a="menu" aria-label="Menü">' + av(p) + '<i></i></button>' : av(p) }
+/** Telefonun ilk ekranı: ad yazılır ya da kopan oyuncu kendi adını seçer. */
+function drawAsk() {
+  frame('page', '<div class="page"><div class="in" id="pg"></div></div>')
+  put('pg', '<div class="mid" style="margin:2em 0 1.500em">' + App.logo + '<p class="dim" style="margin-top:.5em">' + App.info + '</p></div>' + (App.own ? btn('own', 'Bu telefonda oyna', 'p w') + '<p class="dim sm mid" style="margin-top:.6em">' + App.own + '</p>' : '') + (N.canScan() ? btn('scan', 'Televizyondaki oyuna katıl', App.own ? 'w' : 'p w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyonda ' + App.title + ' açıkken çıkan QR kodu okutursun.</p>' : '') + btn('host', '' + App.host + '', 'w') + '<p class="dim sm mid" style="margin-top:.6em">Televizyon yoksa bu ekran ortada durur, ötekiler QR ile katılır.</p>' + btn('exit', 'Oyun seçimi', 's w'))
+}
+
+function drawWho() {
+  frame('page', '<div class="page"><div class="in" id="pg"></div></div>')
+  var h = '<div class="mid" style="margin:1.200em 0">' + App.logo + '</div><div class="card" style="padding:1.200em"><h2 style="margin-bottom:.6em">Adın ne?</h2><input class="inp" id="nm" data-k="nm" maxlength="14" autocomplete="off" value="' + esc(form.name) + '" placeholder="Adını yaz">' + btn('join', 'Oyuna katıl', 'p w') + '</div>'
+  if (W.gone.length) { h += '<h3 class="dim" style="margin:1.300em 0 .2em">Bağlantın koptuysa adını seç</h3>'; for (var i = 0; i < W.gone.length; i++) h += '<button class="btn w f" style="text-align:left" data-a="claim" data-v="' + W.gone[i].id + '">' + av(W.gone[i]) + ' &nbsp;' + esc(W.gone[i].name) + '</button>' }
+  put('pg', h)
+}
+
+// Düğmeler
+/** Pencere açıkken süre durur; vazgeçilince sürer. Yetkisi olmayan telefonun isteğini sunucu yok sayar. */
+var heldBy = false
+function openSheet(t, x, l) { sheet = l; if (V && !V.held) { heldBy = true; send({ t: 'hold', on: true }) } $('sheet').innerHTML = '<div class="bx"><h2>' + t + '</h2><p class="dim" style="margin-top:.5em">' + x + '</p>' + l + '</div>'; $('sheet').className = 'on'; focusMain() }
+function closeSheet() { sheet = null; $('sheet').className = ''; $('sheet').innerHTML = ''; focusMain() }
+function home() { if (guest) Sohbet.exit(); else location.href = N ? N.home() : '/' }
+App.act = {
+  own: function () { ask = false; own = true; size(); connect(); draw() }, menu: function () { window.appBack() },
+  invite: function () { closeSheet(); openSheet('Arkadaşını çağır', App.invite, '<div style="width:12em;margin:.8em auto 0">' + QR.svg(V.url) + '</div>' + btn('shut', 'Tamam', 'p')) },
+  scan: function () { N.scan() }, host: function () { ask = false; board = true; size(); connect(); draw() }, exit: function () { if (guest) Sohbet.exit(); else if (N) N.exit() },
+  join: function () { form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } store.set('name', form.name); ctx(); send({ t: 'join', name: form.name }) }, claim: function (v) { send({ t: 'claim', id: +v }) },
+  start: function () { send({ t: 'start' }) }, next: function () { send({ t: 'next' }) }, again: function () { send({ t: 'again' }) }, leave: function () { send({ t: 'leave' }) }, hold: function () { send({ t: 'hold', on: !V.held }) },
+  shut: function () { if (heldBy) send({ t: 'hold', on: false }); heldBy = false; closeSheet() },
+  finish: function () { heldBy = false; closeSheet(); send({ t: 'finish' }) }, quit: function () { closeSheet(); if (board && LOCAL && N && TV) N.exit(); else home() }
+}
+document.addEventListener('click', function (e) { var b = e.target; while (b && b !== document && !(b.getAttribute && b.getAttribute('data-a'))) b = b.parentNode; if (!b || b === document || b.disabled) return; ctx(); if ($('nm')) form.name = $('nm').value; App.act[b.getAttribute('data-a')](b.getAttribute('data-v')) })
+document.addEventListener('input', function (e) { if (e.target.id == 'nm') form.name = e.target.value })
+
+// Kumanda. App.rows açıksa önce aynı sıradaki (yukarı ve aşağıda aynı sütundaki) düğmeye gidilir
+function spots() { var r = sheet ? $('sheet') : guest && $('net').className ? $('net') : $('app'), l = r.querySelectorAll('.f'), o = []; for (var i = 0; i < l.length; i++) if (!l[i].disabled && l[i].offsetParent && !(guest && board && !sheet && l[i].getAttribute('data-a') != 'exit')) o.push(l[i]); return o }
+function focusMain() { if (TV) setTimeout(function () { var l = spots(), b = null, i; for (i = 0; i < l.length; i++) if (/ p\b/.test(l[i].className)) b = l[i]; if (!b) for (i = 0; i < l.length; i++) if (l[i].getAttribute('data-a') == 'hold') b = l[i]; b = b || l[0]; if (b) b.focus() }, 30) }
+document.addEventListener('keydown', function (e) {
+  var d = { 37: [-1, 0], 39: [1, 0], 38: [0, -1], 40: [0, 1] }[e.keyCode]
+  if (e.keyCode == 13 && e.target.id == 'nm') { e.preventDefault(); return App.act.join() }
+  if (!d || e.target.tagName == 'INPUT' && d[0]) return
+  var l = spots(), f = document.activeElement, best = null, bs = 1e9; if (!l.length) return; e.preventDefault(); if (l.indexOf(f) < 0) return focusMain()
+  var a = f.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2
+  l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (App.rows && Math.abs(d[0] ? y : x) > (d[0] ? a.height + r.height : a.width + r.width) / 2) c += 3000; if (c < bs) { bs = c; best = n } })
+  if (best) best.focus()
+})
+window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/$/.exec(t) || /^https:\/\/[^\/]+\/oyun\/[a-z-]+\/\?o=[a-z0-9]+&k=[a-z0-9]+$/.exec(t); if (!m) return toast('Bu bir ' + App.title + ' kodu değil'); location.href = t }

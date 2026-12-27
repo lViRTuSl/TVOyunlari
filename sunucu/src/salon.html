@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1446">
+<title>TV Oyunları Online</title>
+<style>
+* { box-sizing: border-box } body { margin: 0; min-height: 100vh; font: 17px/1.45 system-ui, sans-serif; color: #fff; background: radial-gradient(circle at 15% 0, #5B2BD9 0, transparent 45%), radial-gradient(circle at 90% 100%, #B02A8E 0, transparent 45%), #120E30 }
+main { max-width: 680px; margin: 0 auto; padding: 2rem 1rem 3rem } h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); margin: 0 } .dim { opacity: .75 } a { color: #FFD04A }
+#l { margin-top: 1.4rem } .r { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; font: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: .9rem 1.1rem; margin-bottom: .7rem; cursor: pointer } .r:hover { background: rgba(255,255,255,.14) } .r div { flex: 1; min-width: 0 } .r b { display: block; font-size: 1.2rem; color: #FFD04A } .r span { white-space: nowrap; text-align: right; font-size: .92rem } .r div span { display: block; text-align: left; overflow: hidden; text-overflow: ellipsis }
+.e { padding: 2rem 1rem; text-align: center; background: rgba(255,255,255,.06); border-radius: 18px }
+dialog { border: 0; border-radius: 22px; background: #251B5C; color: #fff; padding: 1.5rem; width: min(92vw, 360px); text-align: center } dialog::backdrop { background: rgba(5,3,20,.75) } dialog h2 { margin: 0 0 .2rem } input { width: 100%; font: 700 1.8rem system-ui; letter-spacing: .3em; text-align: center; padding: .5rem; border-radius: 14px; border: 0; margin: 1rem 0 .4rem } #x { min-height: 1.5em; color: #FFB0B8; margin: 0 0 .6rem } dialog button { font: inherit; font-weight: 700; padding: .7rem 1.3rem; border: 0; border-radius: 14px; cursor: pointer; color: #fff; background: rgba(255,255,255,.16) } dialog button.p { background: #E3367A }
+</style>
+</head>
+<body>
+<main>
+<h1>TV Oyunları Online</h1>
+<p class="dim">Açık bir oyuna dokun, parolasını yaz, telefonundan katıl. Yeni online oyun, televizyondaki ya da telefondaki TV Oyunları uygulamasında Online düğmesinden kurulur.</p>
+<div id="l"><div class="e dim">Açık oyunlara bakılıyor</div></div>
+<p class="dim"><a href="https://lvirtusl.github.io/">Uygulamalarımız</a></p>
+</main>
+<dialog id="d"><form method="dialog" id="f"><h2 id="t"></h2><div class="dim" id="n"></div><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Parola"><p id="x"></p><button type="button" id="v">Vazgeç</button> <button class="p">Gir</button></form></dialog>
+<script>
+// Aynı sayfa sitede de durabilir; orada API adresi aktarma sunucusudur
+const API = document.documentElement.dataset.api || '', AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English' }
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); let rooms = [], sel = null
+async function load() {
+  if (document.hidden) return
+  try { rooms = (await (await fetch(API + '/api/odalar')).json()).rooms } catch (e) { $('l').innerHTML = '<div class="e">Sunucuya ulaşılamadı, biraz sonra yeniden denenecek.</div>'; return }
+  $('l').innerHTML = rooms.map((r, i) => `<button class="r" data-i="${i}"><div><b>${AD[r.game] || esc(r.game)}</b><span>${esc(r.name)}</span></div><span>${r.step == 'LOBBY' ? 'Oyuncu bekliyor' : r.step == 'OVER' ? 'Oyun bitti' : 'Oynanıyor'}<br><span class="dim">${r.n ? r.n + ' kişi' : 'Henüz kimse yok'}</span></span></button>`).join('') || '<div class="e dim">Şu an açık online oyun yok.</div>'
+}
+$('l').onclick = e => { const b = e.target.closest('.r'); if (!b) return; sel = rooms[b.dataset.i]; $('t').textContent = AD[sel.game]; $('n').textContent = sel.name; $('x').textContent = sel.game == 'tombala' ? 'Tombala televizyonda, uygulamadan izlenir.' : ''; $('p').value = ''; $('d').showModal(); $('p').focus() }
+$('v').onclick = () => $('d').close()
+$('f').onsubmit = async e => {
+  e.preventDefault(); if (sel.game == 'tombala') return $('d').close()
+  try { const a = await (await fetch(API + '/api/gir', { method: 'POST', body: JSON.stringify({ id: sel.id, pin: $('p').value.trim() }) })).json(); if (a.k) location.href = `${API}/oyun/${sel.game}/?o=${sel.id}&k=${a.k}${a.q ? '&' + a.q : ''}`; else $('x').textContent = a.err + (a.wait ? ` (${a.wait > 90 ? Math.ceil(a.wait / 60) + ' dk' : a.wait + ' sn'})` : '') } catch (e) { $('x').textContent = 'Sunucuya ulaşılamadı' }
+}
+document.addEventListener('visibilitychange', load); setInterval(load, 8000); load()
+</script>
+</body>
+</html>
