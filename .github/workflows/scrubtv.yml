@@ -17,6 +17,6 @@ jobs:
           (curl -sSfL $K/downloads/tr/tr-extract.jsonl.gz | zcat | python3 tools/scrub/topla.py tr | gzip -9 > /tmp/o/tr.tsv.gz) &
           (for f in eng/eng_sentences tur/tur_sentences eng/eng-tur_links; do curl -sSfL $T/$f.tsv.bz2 | bunzip2 > /tmp/t/$(basename $f).tsv; done; python3 tools/scrub/topla.py tatoeba /tmp/t | gzip -9 > /tmp/o/cumle.tsv.gz) &
           curl -sSfL --retry 3 $K/raw-wiktextract-data.jsonl.gz | zcat | grep -E '"(code|lang_code)": "tr"' | python3 tools/scrub/topla.py en | gzip -9 > /tmp/o/en.tsv.gz || true; wait
-          ls -l /tmp/o /tmp/t; for f in /tmp/o/*.gz; do echo $f; zcat $f | wc -l; zcat $f | head -3; done | tee /tmp/o/ozet.txt
+          ls -l /tmp/o /tmp/t; for f in /tmp/o/*.gz; do echo $f; zcat $f | wc -l; done | tee /tmp/o/ozet.txt || true
           cd /tmp/o && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/scrubtv-ham
