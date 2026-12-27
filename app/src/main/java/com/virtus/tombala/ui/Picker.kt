@@ -91,7 +91,7 @@ private val GAMES = listOf(
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
     GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
     GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
-    GameEntry("scrubTV", "Harflerinden kelime kur, puanı topla", ScrubActivity::class.java) { p, c -> scrubArt(p, c, false) },
+    GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java) { p, c -> scrubArt(p, c, false) },
     GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java) { p, c -> scrubArt(p, c, true) },
 )
 
@@ -104,19 +104,19 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        val n = GAMES.size; val cols = if (tall) 2 else (n + 1) / 2; val rows = (n + cols - 1) / cols; val gap = 30f
+        val n = GAMES.size; val cols = if (tall) 2 else (n + 1) / 2; val rows = (n + cols - 1) / cols; val gap = if (tall) 30f else 24f
         @Composable fun guide(w: Float) = TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width(w.dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
         if (tall) {
             Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
         } else Row(Modifier.width((w - 100f).dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 72f, t.text) }
-            guide(380f); DownloadCard(170f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
+            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); guide(420f) }
+            DownloadCard(236f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 30 else 24).dp))
         // Yatayda iki sıra, dikte ikişerli sıralar; kart boyu oyun sayısına göre küçülür
         val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(560f, (w - 100f - gap * (cols - 1)) / cols)
-        val ch = (if (tall) minOf((h - 430f - gap * (rows - 1)) / rows, 680f) else (h - 340f - gap * (rows - 1)) / rows) - 80f
+        val ch = (if (tall) minOf((h - 430f - gap * (rows - 1)) / rows, 680f) else (h - 392f - gap * (rows - 1)) / rows) - 80f
         GAMES.withIndex().chunked(cols).forEachIndexed { r, line ->
             if (r > 0) Spacer(Modifier.height(gap.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {

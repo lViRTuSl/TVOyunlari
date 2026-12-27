@@ -319,7 +319,7 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
         if (step == Step.QUIZ) exams[p.id]?.let { e -> val i = e.given.size; fun q(a: Ask) = mapOf("w" to a.card.word, "s" to a.card.say, "i" to a.card.ipa, "l" to a.card.level, "m" to a.card.mean, "x" to if (a.kind == 2) a.card.ex.replace(Regex("\\b${a.card.word}\\b", RegexOption.IGNORE_CASE), "_____") else a.card.ex, "y" to a.card.exTr, "k" to a.kind, "o" to a.opts)
             // Doğru cevap yalnız cevap verildikten sonra gider
             m["exam"] = mapOf("i" to i, "of" to e.asks.size, "good" to e.good, "q" to e.asks.getOrNull(i)?.let { a -> q(a) - (when (a.kind) { 0 -> listOf("m", "y"); 1 -> listOf("w", "s", "i", "x", "y"); else -> listOf("w", "s", "i", "m") }).toSet() }, "was" to if (i > 0) q(e.asks[i - 1]) + mapOf("right" to e.asks[i - 1].right, "v" to e.given[i - 1]) else null) }
-        if (step == Step.OVER) exams[p.id]?.let { e -> m["graded"] = mapOf("good" to e.good, "of" to e.asks.size, "miss" to e.asks.filterIndexed { i, a -> e.given.getOrNull(i) != a.right }.map { mapOf("w" to it.card.word, "m" to it.card.mean, "s" to it.card.say) }) }
+        if (step == Step.OVER) exams[p.id]?.takeIf { it.given.isNotEmpty() }?.let { e -> m["graded"] = mapOf("good" to e.good, "of" to e.asks.size, "miss" to e.asks.filterIndexed { i, a -> i < e.given.size && e.given[i] != a.right }.map { mapOf("w" to it.card.word, "m" to it.card.mean, "s" to it.card.say) }) }
         return m
     }
 
