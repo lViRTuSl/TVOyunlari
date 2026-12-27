@@ -1,0 +1,21 @@
+TAMAM tr 0-tv kurulumu sığıyor 1004/1048
+TAMAM tr 0-tablet kurulumu sığıyor 732/777
+TAMAM tr sadece tahtada kuran oyuncu değil
+TAMAM tr kuran oyuncu masada
+TAMAM tr iki telefon da oynuyor
+TAMAM tr sıra kurana geldi
+TAMAM tr taş sürüklerken yakınlaştı
+TAMAM tr düşeceği kare görünüyor
+TAMAM tr taş bırakıldı
+     kapat kat 0.97
+TAMAM tr iki parmakla uzaklaştı
+     aç kat 2.42
+TAMAM tr iki parmakla yakınlaştı
+TAMAM tr tek parmakla kaydı
+TAMAM tr tek düğmeyle tamamı
+TAMAM tr çift dokununca yakınlaştı
+TAMAM tr kuran hamle yaptı
+TAMAM tr tahta ve oyuncu sayfası
+TAMAM tr kuran oyun sürerken oturdu
+TAMAM tr sayfa hatası yok 
+HEPSİ TAMAM
