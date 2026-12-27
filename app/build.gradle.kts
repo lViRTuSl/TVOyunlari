@@ -22,7 +22,7 @@ android {
         // scrubTV ek kelimeleri: kartlar/scrub-tr.txt ve scrub-en.txt de aynı yolla kendiliğinden yenilenir ({dil} yerine tr ya da en gelir)
         buildConfigField("String", "WORDS_URL", "\"https://raw.githubusercontent.com/lViRTuSl/TVOyunlari/main/kartlar/scrub-{dil}.txt https://api.github.com/repositories/1509914598/contents/kartlar/scrub-{dil}.txt\"")
         // Online oyunların aktarma sunucusu (sunucu/ klasörü, Cloudflare). Boşsa Online düğmesi çıkmaz; denemede -Ponline=http://… ile değişir
-        buildConfigField("String", "ONLINE_URL", "\"${project.findProperty("online") ?: ""}\"")
+        buildConfigField("String", "ONLINE_URL", "\"${project.findProperty("online") ?: "https://tvoyunlari.lvirtusl.workers.dev"}\"")
         // Güncelleme denemesi: sanal TV'de yayındaki sürüme yenilenecek eski sürüm
         if (project.hasProperty("eski")) { versionCode = 1; versionName = "0.9.0" }
         resourceConfigurations += "tr"
