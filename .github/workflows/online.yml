@@ -1,5 +1,5 @@
 name: online
-# Online oyun: aktarma sunucusu (yerel Cloudflare benzetimi) ile iki evin kısa tarayıcı denemesi, sonra APK. [web] yalnız tarayıcı, [apk] yalnız APK.
+# Online oyun: aktarma sunucusu (yerel Cloudflare benzetimi) ile iki evin kısa tarayıcı denemesi, sonra APK. [web] yalnız tarayıcı, [apk] yalnız APK, [canli] tarayıcı denemesi build.gradle.kts'deki gerçek sunucuyla.
 on:
   push:
     branches: [online]
@@ -20,11 +20,13 @@ jobs:
           K=app/src/main/java/com/virtus/tombala
           kotlinc $K/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party,Relay}.kt $K/uno/{Deck,Engine,Brain,Table}.kt $K/okey/{Tiles,Engine,Brain,Table}.kt $K/scrub/{Words,Suffix,Engine,Brain,Table}.kt tools/online/Masa.kt -include-runtime -d /tmp/on.jar 2>&1 | grep -A3 error: | head -30 &
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 wrangler@4; wait
-      - run: |
+      - env: { CANLI: "${{ contains(github.event.head_commit.message, '[canli]') && '1' || '' }}" }
+        run: |
           set +e; ln -s /tmp/pw/node_modules node_modules; mkdir -p /tmp/o
           (WRANGLER_SEND_METRICS=false npx wrangler deploy --dry-run > /tmp/o/kurulum.txt 2>&1; WRANGLER_SEND_METRICS=false npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/o/sunucu.txt 2>&1) &
-          for i in $(seq 60); do curl -sf http://127.0.0.1:8787/api/odalar > /dev/null && break; sleep 1; done
-          timeout -k 5 170 node tools/online/dene.mjs /tmp/o http://127.0.0.1:8787 java -cp /tmp/on.jar 2>&1 | tee /tmp/o/sonuc.txt; exit ${PIPESTATUS[0]}
+          S=http://127.0.0.1:8787; if [ -n "$CANLI" ]; then S=$(grep -o '"online") ?: "[^"]*' app/build.gradle.kts | sed 's/.*"//'); fi
+          for i in $(seq 60); do curl -sf $S/api/odalar > /dev/null && break; sleep 1; done
+          timeout -k 5 170 node tools/online/dene.mjs /tmp/o $S java -cp /tmp/on.jar 2>&1 | tee /tmp/o/sonuc.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           cd /tmp/o && git init -q -b online-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
@@ -43,7 +45,7 @@ jobs:
         with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew; mkdir -p /tmp/o
-          ./gradlew -Ponline=https://deneme.invalid --continue testDebugUnitTest --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
+          ./gradlew --continue testDebugUnitTest --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
           grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
           cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk /tmp/o/ 2>/dev/null || true
           cd /tmp/o && git init -q -b online-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

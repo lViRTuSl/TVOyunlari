@@ -101,7 +101,7 @@ class Ws(private val s: Socket, private val input: InputStream, private val out:
                     if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(h, x.session)) throw IOException("sertifika")
                 }
                 val key = base64(Random.nextBytes(16))
-                s.getOutputStream().write("GET $path HTTP/1.1\r\nHost: ${if (safe) h else "$h:$p"}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n".toByteArray())
+                s.getOutputStream().write("GET $path HTTP/1.1\r\nHost: ${if (safe) h else "$h:$p"}\r\nUser-Agent: TVOyunlari\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n".toByteArray())
                 val i = BufferedInputStream(s.getInputStream())
                 val a = line(i); if (" 101" !in a) throw IOException("ws ${a.substringAfter(' ', "").substringBefore(' ')}"); while (line(i).isNotEmpty()) Unit
                 s.soTimeout = 0
