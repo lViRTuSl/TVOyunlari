@@ -109,6 +109,7 @@ def turkce():
         a = t.replace('I', 'ı').replace('İ', 'i').lower()
         return sik[a] >= 400 or t in anlam and sik[a] >= 150 or a.endswith(('mak', 'mek')) and fiil[a[:-3]] >= 1500 and sik[a] >= 40
     easy = {t for t in tam if bilinir(t)}
+    easy = {t for t in easy if t in anlam}  # bilgisayarın ve ipuçlarının kelimesi anlamıyla gösterilir
     ag(tam, 'tr', 'tr.tam'); ag(easy, 'tr', 'tr.bilinen'); satir({t: a for t, a in anlam.items() if t in tam}, 'tr.kart'); satir(kok, 'tr.kok')
     # Ekli aday: sık geçen ama sözlükte olmayanlar; Ekli.kt denetiminden geçenler tr.ekli olur
     with open('/tmp/ekli-aday.txt', 'w') as f:

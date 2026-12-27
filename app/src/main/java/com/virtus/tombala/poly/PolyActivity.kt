@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.speech.tts.TextToSpeech
 import android.text.InputFilter
 import android.view.Gravity
 import android.view.KeyEvent
@@ -133,8 +134,15 @@ open class PolyActivity : ComponentActivity() {
     override fun onStart() { super.onStart(); shown = true; Quality.visible(this, true); front(true); androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
     override fun onResume() { super.onResume(); web?.onResume() }
     override fun onStop() { shown = false; Quality.visible(this, false); front(false); super.onStop() }
-    override fun onDestroy() { sharp?.close(); sharp = null; web?.destroy(); web = null; super.onDestroy() }
+    override fun onDestroy() { runCatching { voice?.shutdown() }; voice = null; sharp?.close(); sharp = null; web?.destroy(); web = null; super.onDestroy() }
     private var last: String? = null
+
+    private var voice: TextToSpeech? = null; private var ready = false
+    private fun speak(text: String, lang: String) {
+        fun now() { val v = voice ?: return; if (ready) runCatching { if (v.setLanguage(java.util.Locale(lang)) >= TextToSpeech.LANG_AVAILABLE) { v.setSpeechRate(0.85f); v.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kelime") } } }
+        if (voice != null) return now()
+        voice = runCatching { TextToSpeech(applicationContext) { r -> runOnUiThread { ready = r == TextToSpeech.SUCCESS; now() } } }.getOrNull()
+    }
 
     /** Sayfanın kullandığı uygulama işlevleri. */
     private inner class Bridge {
@@ -154,6 +162,8 @@ open class PolyActivity : ComponentActivity() {
         @JavascriptInterface fun canScan() = !tv && packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
         @JavascriptInterface fun scan() = runOnUiThread { scanner.launch(Intent(this@PolyActivity, ScanActivity::class.java)) }
         @JavascriptInterface fun exit() = runOnUiThread { finish() }
+        /** Kelimeyi cihazın kendi okuyucusuyla söyler; okuyucu ya da dil yoksa sessiz geçer. */
+        @JavascriptInterface fun say(text: String, lang: String) = runOnUiThread { speak(text.take(60), lang) }
         /** Sıra sende: iki vuruşlu titreşim. */
         @JavascriptInterface fun pulse() { val v = getSystemService(VIBRATOR_SERVICE) as Vibrator; val p = longArrayOf(0, 90, 70, 170); if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)) else @Suppress("DEPRECATION") v.vibrate(p, -1) }
         @JavascriptInterface fun buzz() { val v = getSystemService(VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)) else @Suppress("DEPRECATION") v.vibrate(120) }

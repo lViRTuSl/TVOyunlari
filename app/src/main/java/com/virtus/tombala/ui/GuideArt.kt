@@ -74,9 +74,17 @@ fun DrawScope.okeyTile(c: Int, n: Int, w: Float, pens: Pens) {
     }
 }
 
-/** 100x150 oranında kart, kutunun ortasına sığdırılır. */
+/** scrubTV harf taşı, eni [w]; [v] puanı, boş taşta 0. */
+fun DrawScope.scrubTile(t: String, v: Int, gold: Boolean, w: Float, o: Offset, pens: Pens) {
+    val r = CornerRadius(w * 0.17f); drawRoundRect(Color(0x55000000), Offset(o.x + w * 0.03f, o.y + w * 0.13f), Size(w, w), r); drawRoundRect(if (gold) Color(0xFFC98208) else Color(0xFF8F97DD), Offset(o.x, o.y + w * 0.07f), Size(w, w), r)
+    drawRoundRect(if (gold) Color(0xFFFFD35C) else Color(0xFFF4F6FF), o, Size(w, w), r); val c = if (gold) Color(0xFF3D2300) else Color(0xFF26166B)
+    if (t.isNotEmpty()) pens.bold.draw(this, t, o.x + w * (if (v > 0) 0.46f else 0.5f), o.y + w * 0.48f, w * 0.66f, c); if (v > 0) pens.bold.draw(this, "$v", o.x + w * 0.84f, o.y + w * 0.82f, w * 0.24f, c)
+}
+
+/** 100x150 oranında kart, kutunun ortasına sığdırılır. "okey" okey taşı, "harf" scrubTV taşı (n harfin kodu, c puanı) olarak çizilir. */
 fun DrawScope.unoCard(card: UnoCard, pens: Pens) {
     if (card.k == "okey") { val tw = minOf(size.width, size.height / 1.36f); return translate((size.width - tw) / 2, (size.height - tw * 1.36f) / 2) { okeyTile(card.c, card.n, tw, pens) } }
+    if (card.k == "harf") { val tw = minOf(size.width, size.height) * 0.9f; return scrubTile(if (card.n > 32) card.n.toChar().toString() else "", card.c, card.c > 4, tw, Offset((size.width - tw) / 2, (size.height - tw) / 2), pens) }
     val s = minOf(size.width / 100f, size.height / 150f)
     withTransform({ translate((size.width - 100 * s) / 2, (size.height - 150 * s) / 2); scale(s, s, Offset.Zero) }) {
         val wild = card.c < 0; val col = if (wild) Color(0xFF1A1A2B) else UNO[card.c]

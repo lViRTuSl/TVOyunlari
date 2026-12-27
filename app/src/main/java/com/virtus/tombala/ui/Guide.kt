@@ -2,7 +2,7 @@ package com.virtus.tombala.ui
 
 import com.virtus.tombala.uno.Mode
 
-/** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı ya da okey taşı çizilir. */
+/** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı, okey ya da scrubTV taşı çizilir. */
 class Tip(val icon: Icon, val title: String, val text: String, val card: UnoCard? = null)
 
 /** [steps]: sırayla yapılanlar, numara alır. [art]: solda kart çizimi olan tombala sayfası, [lines] onun yazısıdır. */
@@ -184,13 +184,110 @@ object Guides {
         )),
     ))
 
+    val SCRUB = Guide("scrubTV", listOf(
+        GuidePage("Nasıl oynanır?", "1-8 kişi, televizyonla ya da yalnız telefonla", steps = true, tips = listOf(
+            Tip(Icon.QR, "Katıl", "QR kodu okut, adını yaz. Boş yerlere bilgisayar oturur, 5 kişiden sonra takım olunur."),
+            Tip(Icon.CARDS, "Kelime kur", "7 taşınla tahtada kelime kur. İlk kelime ortadaki yıldızdan geçer, sonrakiler tahtadakilere değer.", UnoCard("harf", 1, 'K'.code)),
+            Tip(Icon.START, "Oyna", "Puanın oynamadan önce telefonunda görünür. Beğenince \"Oyna\"ya bas, taşların tamamlanır."),
+            Tip(Icon.CUP, "Kazan", "Taşlar bitince en çok puanı toplayan kazanır. Elde kalan taşların puanı düşülür."),
+        )),
+        GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
+            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda oyunu aç, \"Bu telefonda oyna\"yı seç, adını yaz. Tahta da taşların da telefonunda."),
+            Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Rakibin gücü Kolay, Orta ya da Zor. İnternet gerekmez."),
+            Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, tema değiştir, kaydet ya da bitir."),
+        )),
+        GuidePage("Telefonda taş dizmek", tips = listOf(
+            Tip(Icon.SWAP, "Sürükle ya da dokun", "Taşı tahtaya sürükle. İstersen kareye dokun, sonra taşlara sırayla dokun; ok yönünde dizilir."),
+            Tip(Icon.EYE, "Yakınlaştır", "Tahtanın köşesindeki büyüteç tahtayı büyütür, parmağınla kaydırırsın."),
+            Tip(Icon.QUESTION, "İpucu", "Kolay oyunda bedavadır ve \"Yerleştir\" kelimeyi koyar. Ötekilerde 2, 3 ve 5 puandır."),
+            Tip(Icon.BACK, "Değiştir, pas", "Taşlarını torbadakilerle değiştirebilir ya da pas geçebilirsin. İkisinde de sıran geçer."),
+            Tip(Icon.CARDS, "Sözlük", "\"Sözlük\"te kelimeyi ara. Tahtadaki taşa dokununca kelimenin kartı açılır."),
+            Tip(Icon.WIFI, "Bağlantı koparsa", "Yerin durur. 15 saniye dönmezsen yerine bilgisayar oynar."),
+        )),
+        GuidePage("Puan", "Renkli kareler yalnız üstüne yeni taş konunca sayılır", listOf(
+            Tip(Icon.CARDS, "Taşın puanı", "Köşesindeki sayıdır. Az kullanılan harfin puanı yüksektir.", UnoCard("harf", 8, 'Ğ'.code)),
+            Tip(Icon.CARDS, "Boş taş", "İki tanedir, her harfin yerine geçer. Puanı sıfırdır.", UnoCard("harf", 0)),
+            Tip(Icon.BARS, "H×2, H×3", "O karedeki harfin puanı iki ya da üç katı sayılır."),
+            Tip(Icon.MONEY, "K×2, K×3", "Bütün kelimenin puanı iki ya da üç katı sayılır."),
+            Tip(Icon.CUP, "7'de 7", "Yedi taşını birden oynarsan 50 puan daha alırsın."),
+            Tip(Icon.DICE, "Sürpriz kareler", "Açıksa paketin üstüne ilk gelen 5 ile 25 puan arası kazanır."),
+        )),
+        GuidePage("Seçenekler", "Kurulumdaki hazır ayarlar: Kolay, Klasik, Usta", listOf(
+            Tip(Icon.CARDS, "Ekli kelimeler", "Açılırsa evlerde, geldim, kitabı gibi ek almış kelimeler de geçer.", UnoCard("harf", 1, 'E'.code)),
+            Tip(Icon.BELL, "Masaya sor", "Sözlükte olmayan kelimeyi ötekiler oylar. Kabul edilirse bu cihazın sözlüğüne girer."),
+            Tip(Icon.EYE, "İtiraz", "Açıksa kelimeyi rakipler denetler. Haklı itiraz hamleyi geri alır, boşuna itiraz 10 puan götürür."),
+            Tip(Icon.CLOCK, "Süre ve oyun boyu", "Hamle 60, 90, 120, 180 saniye ya da sınırsız. Orta ve kısa oyunda torba küçülür."),
+            Tip(Icon.PEOPLE, "Takım", "2, 3 ya da 4 takım. Ortaklar aynı taşları paylaşır, birbirinin dizdiğini görür."),
+            Tip(Icon.HOUSE, "Tema", "Neon, Ahşap, Boğaz, Uzay, Şeker ya da Kutup. Oyun sürerken menüden de değişir."),
+        )),
+        GuidePage("Sözlük nereden geliyor?", "Hepsi uygulamanın içinde, internetsiz çalışır", listOf(
+            Tip(Icon.CARDS, "Kelimeler", "61 bin kelime: Zemberek sözlüğü (Apache 2.0) ve Vikisözlük (CC BY-SA)."),
+            Tip(Icon.EYE, "Anlamlar", "Vikisözlük'ün Türkçe maddelerinden, CC BY-SA 4.0 lisansıyla."),
+            Tip(Icon.DOWN, "Yeni kelimeler", "Eklenen kelimeler internet varken kendiliğinden gelir, uygulamayı güncellemen gerekmez."),
+        )),
+    ))
+
+    val SCRUB_EN = Guide("scrubTV English", listOf(
+        GuidePage("Nasıl oynanır?", "1-8 kişi, televizyonla ya da yalnız telefonla", steps = true, tips = listOf(
+            Tip(Icon.QR, "Katıl", "QR kodu okut, adını yaz. Boş yerlere bilgisayar oturur, 5 kişiden sonra takım olunur."),
+            Tip(Icon.CARDS, "Kelime kur", "7 taşınla tahtada kelime kur. İlk kelime ortadaki yıldızdan geçer, sonrakiler tahtadakilere değer.", UnoCard("harf", 1, 'K'.code)),
+            Tip(Icon.START, "Oyna", "Puanın oynamadan önce telefonunda görünür. Beğenince \"Oyna\"ya bas, taşların tamamlanır."),
+            Tip(Icon.CUP, "Kazan", "Taşlar bitince en çok puanı toplayan kazanır. Elde kalan taşların puanı düşülür."),
+        )),
+        GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
+            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda oyunu aç, \"Bu telefonda oyna\"yı seç, adını yaz. Tahta da taşların da telefonunda."),
+            Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Rakibin gücü Kolay, Orta ya da Zor. İnternet gerekmez."),
+            Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, tema değiştir, kaydet ya da bitir."),
+        )),
+        GuidePage("Telefonda taş dizmek", tips = listOf(
+            Tip(Icon.SWAP, "Sürükle ya da dokun", "Taşı tahtaya sürükle. İstersen kareye dokun, sonra taşlara sırayla dokun; ok yönünde dizilir."),
+            Tip(Icon.EYE, "Yakınlaştır", "Tahtanın köşesindeki büyüteç tahtayı büyütür, parmağınla kaydırırsın."),
+            Tip(Icon.QUESTION, "İpucu", "Kolay oyunda bedavadır ve \"Yerleştir\" kelimeyi koyar. Ötekilerde 2, 3 ve 5 puandır."),
+            Tip(Icon.BACK, "Değiştir, pas", "Taşlarını torbadakilerle değiştirebilir ya da pas geçebilirsin. İkisinde de sıran geçer."),
+            Tip(Icon.CARDS, "Sözlük", "\"Sözlük\"te kelimeyi ara. Tahtadaki taşa dokununca kelimenin kartı açılır."),
+            Tip(Icon.WIFI, "Bağlantı koparsa", "Yerin durur. 15 saniye dönmezsen yerine bilgisayar oynar."),
+        )),
+        GuidePage("Puan", "Renkli kareler yalnız üstüne yeni taş konunca sayılır", listOf(
+            Tip(Icon.CARDS, "Taşın puanı", "Köşesindeki sayıdır. Az kullanılan harfin puanı yüksektir.", UnoCard("harf", 8, 'X'.code)),
+            Tip(Icon.CARDS, "Boş taş", "İki tanedir, her harfin yerine geçer. Puanı sıfırdır.", UnoCard("harf", 0)),
+            Tip(Icon.BARS, "H×2, H×3", "O karedeki harfin puanı iki ya da üç katı sayılır."),
+            Tip(Icon.MONEY, "K×2, K×3", "Bütün kelimenin puanı iki ya da üç katı sayılır."),
+            Tip(Icon.CUP, "7'de 7", "Yedi taşını birden oynarsan 50 puan daha alırsın."),
+            Tip(Icon.DICE, "Sürpriz kareler", "Açıksa paketin üstüne ilk gelen 5 ile 25 puan arası kazanır."),
+        )),
+        GuidePage("İngilizce öğrenmek", "Oyunun menüleri Türkçe, kelimeler İngilizce", listOf(
+            Tip(Icon.BARS, "Seviyeni seç", "Herkes telefonunda A1'den C2'ye kendi seviyesini seçer, istediğinde değiştirir."),
+            Tip(Icon.EYE, "Kelime kartı", "Oynanan kelimenin Türkçesi, okunuşu ve örnek cümlesi ekrana gelir, cihaz sesli okur."),
+            Tip(Icon.MONEY, "Ek puan", "Kendi seviyenden kelime 5, daha zoru 10 puan daha getirir."),
+            Tip(Icon.QUESTION, "Mini test", "Oyun sonunda çıkan kelimelerden sorulur, doğru başına 5 puan."),
+            Tip(Icon.CARDS, "Kelime defteri", "Bilemediğin kelimeler defterine girer. Sonraki oyunda önce onlar ipucu olur, kurarsan 10 puan daha."),
+            Tip(Icon.CUP, "Bilgisayar rakip", "Kolay ve orta rakip seviyene uygun kelimelerle oynar."),
+        )),
+        GuidePage("Seçenekler", "Kurulumdaki hazır ayarlar: Kolay, Klasik, Usta", listOf(
+            Tip(Icon.CARDS, "Geniş sözlük", "Kelime oyunlarında kullanılan 256 bin İngilizce kelime geçer, çoğullar ve -ing halleri de.", UnoCard("harf", 1, 'A'.code)),
+            Tip(Icon.BELL, "Masaya sor", "Sözlükte olmayan kelimeyi ötekiler oylar. Kabul edilirse bu cihazın sözlüğüne girer."),
+            Tip(Icon.EYE, "İtiraz", "Açıksa kelimeyi rakipler denetler. Haklı itiraz hamleyi geri alır, boşuna itiraz 10 puan götürür."),
+            Tip(Icon.CLOCK, "Süre ve oyun boyu", "Hamle 60, 90, 120, 180 saniye ya da sınırsız. Orta ve kısa oyunda torba küçülür."),
+            Tip(Icon.PEOPLE, "Takım", "2, 3 ya da 4 takım. Ortaklar aynı taşları paylaşır, birbirinin dizdiğini görür."),
+            Tip(Icon.HOUSE, "Tema", "Neon, Ahşap, Boğaz, Uzay, Şeker ya da Kutup. Oyun sürerken menüden de değişir."),
+        )),
+        GuidePage("Sözlük nereden geliyor?", "Hepsi uygulamanın içinde, internetsiz çalışır", listOf(
+            Tip(Icon.CARDS, "Kelimeler", "YAWL ve ENABLE kelime listeleri, kamu malı."),
+            Tip(Icon.BARS, "Seviyeler", "CEFR-J Wordlist (Tono Lab, TUFS) ve Octanove C1/C2 listesi (CC BY-SA 4.0)."),
+            Tip(Icon.EYE, "Anlam ve okunuş", "Wiktionary (CC BY-SA 4.0), CMU Pronouncing Dictionary. Örnekler: Tatoeba (CC BY 2.0)."),
+            Tip(Icon.DOWN, "Yeni kelimeler", "Eklenen kelimeler internet varken kendiliğinden gelir, uygulamayı güncellemen gerekmez."),
+        )),
+    ))
+
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
             Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
-            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey ve takımlarla TabuTV."),
-            Tip(Icon.PHONE, "Televizyon yoksa", "MultiPoly, Çok Bilmiş, TVuno ve Okey yalnız telefonla, tek başına da oynanır."),
+            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey, scrubTV ve takımlarla TabuTV."),
+            Tip(Icon.PHONE, "Televizyon yoksa", "Tombala ve TabuTV dışındakiler yalnız telefonla, tek başına da oynanır."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
             Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),
@@ -198,7 +295,7 @@ object Guides {
     ))
 
     /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */
-    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, OKEY, TABU, APP)
+    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, OKEY, TABU, SCRUB, SCRUB_EN, APP)
 }
 
 /** Kurulum ekranındaki tür simgeleri (uno.js MICON). */

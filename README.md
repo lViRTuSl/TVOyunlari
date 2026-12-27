@@ -1,8 +1,8 @@
 # TV Oyunları
 
-Android TV, büyük ekran ve telefon için altı oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve Okey (düz okey ve 101; ıstaka telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda).
+Android TV, büyük ekran ve telefon için sekiz oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve Okey (düz okey ve 101; ıstaka telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda) ve scrubTV (harf taşlarıyla kelime oyunu; Türkçe ve İngilizce öğreten iki ayrı oyun, taşlar telefonda, tahta televizyonda).
 
-**TabuTV kelime kartları** `kartlar/tabu.txt` dosyasındadır. Main dalında bu dosya değişince uygulamalar kartları kendiliğinden alır, yeni sürüm gerekmez.
+**TabuTV kelime kartları** `kartlar/tabu.txt` dosyasındadır. Main dalında bu dosya değişince uygulamalar kartları kendiliğinden alır, yeni sürüm gerekmez. scrubTV'ye kelime eklemek ya da çıkarmak için aynı yolla `kartlar/scrub-tr.txt` ve `kartlar/scrub-en.txt` kullanılır.
 
 - `engine/`: kart üretimi, kurallar, kadro, istatistik (saf Kotlin)
 - `scene/`: değiştirilebilir görsellik. Yeni konsept için bir `DrawScene` ve kutlama yazıp `CONCEPTS` listesine eklemek yeter.
@@ -47,3 +47,12 @@ Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).
 - `okey/Tiles`: taşlar, en iyi dizilişi bulan arama, seçenekler. `okey/Engine`: düz okey ve 101 kuralları (saf Kotlin). `okey/Brain`: öneri ve bilgisayar oyuncusu, yalnız o koltuğun görebildiğini kullanır. `okey/Table`: masa, kopma ve geri dönüş, kayıtlı oyunlar.
 - `assets/okey/tas.js`: taş çizimleri, `okey.js`: ekranlar. Kural metni üç yerde durur, birlikte güncellenir: `okey.js` (HOW, ALLR) ve `ui/Guide.kt`.
 - `okey` dalına her gönderimde `okey.yml` Okey ve TabuTV'yi dener; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
+
+## scrubTV
+
+15x15 tahtada harf taşlarıyla kelime oyunu, 1-8 kişi. Tahtanın dizilişi, taşlar, temalar ve ad bu projeye özgüdür; başka bir markayla ilgisi yoktur. İki oyun aynı kodu kullanır: Türkçe (kapı 8830) ve İngilizce öğreten sürüm (kapı 8840).
+
+- `scrub/Words`: taş dağılımı, sıkıştırılmış sözlük, kelime kartları. `scrub/Suffix`: ekli Türkçe kelime denetimi. `scrub/Engine`: kurallar ve seçenekler (saf Kotlin). `scrub/Brain`: hamle arama, bilgisayar oyuncusu ve ipucu. `scrub/Table`: masa, oylama, itiraz, mini test, kelime defteri, kopma ve kayıtlı oyunlar.
+- `assets/scrub/tema.js`: altı tema, taş ve tahta çizimi. `scrub.js`: ekranlar. Kural metni `scrub.js` (how, allr) ve `ui/Guide.kt` içindedir, birlikte güncellenir.
+- Sözlük dosyaları `tools/scrub/sozluk.py` ile üretilir; hammaddeyi commit mesajında `[sozluk]` olan gönderim `scrubtv-ham` dalına toplar. Kaynaklar ve lisanslar: `licenses/SOZLUK-SCRUBTV.txt`.
+- `scrubtv` dalına her gönderimde `scrubtv.yml` dener: `[web]` yalnız tarayıcı, `[tv]` sanal televizyon da.

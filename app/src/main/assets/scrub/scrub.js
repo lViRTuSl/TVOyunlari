@@ -90,7 +90,7 @@ function lobby() {
   side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="ac" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.200em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + p
   var my = EN && me1 ? '<h3>İngilizce seviyen</h3>' + levels(V.level) : ''
   if (small()) smallLobby(head, side, my + '<h3>Tema</h3><div class="tms">' + th + '</div><h3>Hazır ayar</h3>' + pre + '<h3>Seçenekler</h3><div class="sws">' + w + '</div><h3>Hamle süresi</h3>' + lim + '<h3>Oyun boyu</h3>' + ln + '<h3>Bilgisayar</h3>' + lv + '<h3>Bilgisayarla birlikte</h3>' + sz + '<h3>Takım</h3>' + tm + '<div class="xt">' + more + '</div>', go)
-  else { frame('lob', '<div class="lob pn"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + head + '</div><div class="tms">' + th + '</div><div class="row ln"><h3>Hazır ayar</h3>' + pre + '</div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>Hamle süresi</h3>' + lim + '</div><div class="half"><h3>Oyun boyu</h3>' + ln + '</div></div><div class="row ln"><div class="half"><h3>Takım</h3>' + tm + '</div><div class="half"><h3>Masada</h3>' + sz + '</div></div><div class="row ln"><div class="half"><h3>Bilgisayar</h3>' + lv + '</div></div><div class="go">' + go + more + '</div>'); put('lr', side) }
+  else { frame('lob', '<div class="lob pn"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + head + '</div><div class="tms">' + th + '</div><div class="row ln"><div class="half"><h3>Hazır ayar</h3>' + pre + '</div><div class="half"><h3>Bilgisayar</h3>' + lv + '</div></div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>Hamle süresi</h3>' + lim + '</div><div class="half"><h3>Oyun boyu</h3>' + ln + '</div></div><div class="row ln"><div class="half"><h3>Takım</h3>' + tm + '</div><div class="half"><h3>Masada</h3>' + sz + '</div></div><div class="go">' + go + more + '</div>'); put('lr', side) }
   if (sheet == 'shelf') shelf()
 }
 function themeBtn(i, on, name) { return '<div class="tw1"><button class="tmb f tm' + i + (on == i ? ' on' : '') + '" data-a="theme" data-v="' + i + '" data-k="t' + i + '"><u>A</u><u>' + (EN ? 'B' : 'Ş') + '</u><u>' + (EN ? 'C' : 'K') + '</u><b>' + name + '</b></button></div>' }
@@ -144,7 +144,7 @@ function table() {
   put('lh1', logo())
   for (i = 0; i < l.length; i++) { var p = l[i], on = !g.over && g.cur == p.at && !V.check; s += '<div class="st pn' + (on ? ' on2' : '') + (p.on ? '' : ' off') + '" id="s' + p.at + '" style="border-left-color:' + col(p) + '"><div class="row">' + pic(p) + '<div class="grow"><b class="cut">' + esc(p.name) + '</b><small class="cut">' + (p.crew ? p.crew.map(function (q) { return esc(q.name) }).join(', ') : !p.on ? 'Telefonu koptu' : on ? p.bot ? 'Düşünüyor' : 'Sıra onda' : p.n + ' taş') + '</small></div><u class="ac">' + sg(p.score) + '</u></div>' + (on ? '<div class="tb1"><i id="tb"></i><span id="tm"></span></div>' : '') + '</div>' }
   put('se', s)
-  put('ct1', '<div class="row bagr"><div class="bag">' + BAG + '<b>' + g.bag + '</b></div><small class="dim">torbada<br>taş var</small><div class="grow"></div>' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>')
+  put('ct1', '<div class="row bagr pn"><div class="bag">' + BAG + '<b>' + g.bag + '</b></div><small class="dim">torbada<br>kalan taş</small><div class="grow"></div>' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>')
   put('wc', panel()); l = g.log.slice(nar ? -3 : -5).reverse(); if (g.log.length && !V.check && !V.vote) l = l.slice(1); for (i = 0; i < l.length; i++) lo += '<div class="lg1"><i style="background:' + col(seat(l[i].p)) + '"></i><b class="grow cut">' + l[i].w + '</b><u>' + l[i].s + '</u></div>'
   put('lo', (bub ? '<div class="bub">' + bub + '</div>' : '') + lo); put('q1', V.url ? '<div class="row q1 pn"><div class="qrb">' + QR.svg(V.url) + '</div><div class="grow"><b>Sen de katıl</b><small class="dim">Kamerayla okut</small></div></div>' : '')
   put('hp1', V.paused ? '<div class="hp pn">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : '')
@@ -159,12 +159,12 @@ function panel() {
   var k = g.cards.filter(function (x) { return x.w == l.w[0] })[0]
   return '<div class="wc1 pn"><div class="row"><small class="ac grow cut">' + nm(l.p) + '</small><b class="ps">+' + l.s + '</b></div>' + word(l.w[0], fit(l.w[0])) + (k ? body(k) : '') + (l.w.length > 1 ? '<p class="dim sm">Ayrıca: ' + l.w.slice(1).join(', ') + '</p>' : '') + '</div>'
 }
-function fit(w) { return Math.min(2.100, (board ? small() ? 13 : 14 : 15) / w.length) }
+function fit(w) { return Math.min(2.100, (board ? small() ? 13 : 11.200 : 14) / w.length) }
 /** Kelime kartının içi: seviye, okunuş, anlam, örnek. */
 function body(k, f) {
   if (!EN) return k.m ? '<p class="mn">' + esc(k.m) + '</p>' : ''
   var x = k.x ? '<p class="ex">' + mark(k.x, k.w) + (k.y ? '<br><span>' + esc(k.y) + '</span>' : '') + '</p>' : ''
-  return '<div class="ipa">' + lev(k.l) + (k.s ? '<b>' + esc(k.s) + '</b>' : '') + (k.i ? '<span>/' + esc(k.i) + '/</span>' : '') + (f && canSpeak() ? '<button class="sayb" data-a="say" data-v="' + esc(k.w) + '">' + ico('say') + '</button>' : '') + '</div>' + (k.b ? '<p class="dim sm">Kökü: ' + esc(k.b) + '</p>' : '') + (k.m ? '<p class="mn">' + esc(k.m) + '</p>' : '') + x
+  return '<div class="ipa">' + lev(k.l) + (k.s ? '<b>' + esc(k.s) + '</b>' : '') + (k.i ? '<span>' + esc(k.i) + '</span>' : '') + (f && canSpeak() ? '<button class="sayb" data-a="say" data-v="' + esc(k.w) + '">' + ico('say') + '</button>' : '') + '</div>' + (k.b ? '<p class="dim sm">Kökü: ' + esc(k.b) + '</p>' : '') + (k.m ? '<p class="mn">' + esc(k.m) + '</p>' : '') + x
 }
 function mark(x, w) { return esc(x).replace(new RegExp('\\b(' + w + ')\\b', 'ig'), '<b class="ac">$1</b>') }
 
@@ -293,7 +293,7 @@ function play(p) {
   document.body.classList[my ? 'add' : 'remove']('mine')
   t = V.paused ? V.held ? 'Durdu' : 'Masa bekleniyor' : V.vote ? 'Oylama' : V.check ? 'İtiraz?' : g.over ? 'Bitti' : my ? 'Sıra sende' : 'Sıra: ' + nm(g.cur)
   put('hd', face(p) + '<div class="nme"><b class="cut">' + esc(p.name) + (EN ? ' ' + lev(V.level + 1) : '') + '</b><small class="ac">' + sg(s.score) + ' puan</small></div><div class="tu' + (my ? ' hot1' : ' pn') + '">' + t + '<span id="tm"></span></div>')
-  h = sts().map(function (q) { return '<div class="cp pn' + (!g.over && g.cur == q.at ? ' on2' : '') + (q.on ? '' : ' off') + '" id="s' + q.at + '">' + pic(q) + '<b class="cut">' + (q.at == p.at && !V.teams ? 'Sen' : esc(q.name)) + '</b><u class="ac">' + sg(q.score) + '</u></div>' }).join('') + '<div class="cp pn bg0">' + BAG + '<u>' + g.bag + '</u></div>'; put('ss', h)
+  h = sts().map(function (q) { return '<div class="cp pn' + (!g.over && g.cur == q.at ? ' on2' : '') + (q.on ? '' : ' off') + '" id="s' + q.at + '">' + pic(q) + '<b class="cut">' + (q.at == p.at && !V.teams ? 'Sen' : esc(q.name)) + '</b><u class="ac">' + sg(q.score) + '</u></div>' }).join('') + '<div class="cp pn bg0">' + BAG + '<u>' + g.bag + '</u></div>'; $('ss').className = sts().length > 3 && !G.wide ? 'slm' : ''; put('ss', h)
   info(); acts(); hand()
   if (my && !wasTurn) { snd('turn', .9); pulse(); flash(); clearTimeout(play.t); play.t = setTimeout(function () { if (V && V.turn && !V.paused && V.step == 'PLAY') sample('k_sira', 1) }, 15000) } wasTurn = my
   if (V.vote || V.check) { if (!play.v) { play.v = true; if (V.vote ? V.vote.p !== p.at : V.check.p !== p.at) { tone(700, 0, .12); tone(520, .13, .16); tick1() } } } else play.v = false
@@ -384,7 +384,7 @@ function bind() {
   function hov(c) { var o = $('hov'); if (!o) { o = document.createElement('div'); o.id = 'hov' } if (c < 0) { if (o.parentNode) o.parentNode.removeChild(o); return } if (o.parentNode !== $('bi')) $('bi').appendChild(o); o.style.left = c % 15 + 'em'; o.style.top = Math.floor(c / 15) + 'em' }
   function slot(x) { return Math.max(0, Math.min(6, Math.floor((x - G.rk[0]) / (G.tw + G.gap)))) }
   function down(e) {
-    if (D || sheet || !V || V.step != 'PLAY' || !V.hand) return; ctx(); var p = pt(e), n = idOf(e.target), c = n ? -1 : cellAt(p[0], p[1])
+    if (D || sheet || !V || V.step != 'PLAY' || !V.hand) return; var z = e.target; while (z && z !== rt) { if (z.tagName == 'BUTTON') return; z = z.parentNode } ctx(); var p = pt(e), n = idOf(e.target), c = n ? -1 : cellAt(p[0], p[1])
     if (e.touches && e.touches.length > 1) return
     if (n) { var t = +n.getAttribute('data-id'), o = onBoard(t); D = { id: t, el: n, x: p[0], y: p[1], s: o >= 0 ? cspot(o) : spot(ord.indexOf(t)), k: o >= 0, c: -1 } }
     else if (c >= 0) D = { id: -1, x: p[0], y: p[1], cell: c, zx: zx, zy: zy }

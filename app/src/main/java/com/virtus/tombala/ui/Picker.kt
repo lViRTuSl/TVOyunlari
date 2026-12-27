@@ -48,6 +48,8 @@ import com.virtus.tombala.okey.OkeyActivity
 import com.virtus.tombala.poly.PolyActivity
 import com.virtus.tombala.poly.isTv
 import com.virtus.tombala.quiz.QuizActivity
+import com.virtus.tombala.scrub.ScrubActivity
+import com.virtus.tombala.scrub.ScrubEnglishActivity
 import com.virtus.tombala.tabu.TabuActivity
 import com.virtus.tombala.uno.UnoActivity
 import kotlin.math.sin
@@ -89,6 +91,8 @@ private val GAMES = listOf(
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
     GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
     GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
+    GameEntry("scrubTV", "Harflerinden kelime kur, puanı topla", ScrubActivity::class.java) { p, c -> scrubArt(p, c, false) },
+    GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java) { p, c -> scrubArt(p, c, true) },
 )
 
 /** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
@@ -100,39 +104,40 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        val n = GAMES.size; val cols = if (tall) 2 else (n + 1) / 2; val rows = (n + cols - 1) / cols; val gap = 30f
+        @Composable fun guide(w: Float) = TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width(w.dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
         if (tall) {
             Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
-        } else Row(Modifier.width((w - 100f).dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column { Label("TV Oyunları", 46f, t.accent2); Label("Hangi oyunu oynayalım?", 84f, t.text) }
-            DownloadCard(274f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
+        } else Row(Modifier.width((w - 100f).dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 72f, t.text) }
+            guide(380f); DownloadCard(170f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
-        Spacer(Modifier.height((if (tall) 36 else 26).dp))
-        // Yatayda tek sıra, dikte ikişerli sıralar; kart boyu oyun sayısına göre küçülür
-        val n = GAMES.size; val cols = if (tall) 2 else n; val rows = (n + cols - 1) / cols; val gap = if (tall || n > 4) 30f else 40f
-        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(820f, (w - 100f - gap * (n - 1)) / n); val ch = if (tall) minOf((h - 450f - 30f * (rows - 2)) / rows - 104f, 680f) else 454f
+        Spacer(Modifier.height((if (tall) 30 else 24).dp))
+        // Yatayda iki sıra, dikte ikişerli sıralar; kart boyu oyun sayısına göre küçülür
+        val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(560f, (w - 100f - gap * (cols - 1)) / cols)
+        val ch = (if (tall) minOf((h - 430f - gap * (rows - 1)) / rows, 680f) else (h - 340f - gap * (rows - 1)) / rows) - 80f
         GAMES.withIndex().chunked(cols).forEachIndexed { r, line ->
-            if (r > 0) Spacer(Modifier.height(30.dp))
+            if (r > 0) Spacer(Modifier.height(gap.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
                 for ((i, g) in line) Column {
                     GameCard(cw, ch, g.title, if (i == 0 && resume) "Yarım kalan oyunun duruyor" else g.info, active, if (i == 0) focus else null, clock, { onGame(i) }) { g.art(this, it, clock) }
-                    Spacer(Modifier.height(18.dp))
-                    TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 80.dp, size = if (cw < 380f) 32f else 36f, requester = if (i == last) back else null)
+                    Spacer(Modifier.height(14.dp))
+                    TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 66.dp, size = 32f, requester = if (i == last) back else null)
                 }
             }
         }
-        Spacer(Modifier.height((if (tall) 28 else 24).dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
-            TvButton("Uygulama kılavuzu", { onGuide(Guides.ALL.lastIndex) }, Modifier.width((if (tall) minOf(cw, 520f) else 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == Guides.ALL.lastIndex) back else null)
+        if (tall) {
+            Spacer(Modifier.height(28.dp))
             // Dik telefonda uygulama zaten kurulu: kod, başkasına okutmak için düğmenin arkasında
-            if (tall) TvButton("Uygulamayı indir", { onGuide(DOWNLOAD_APP) }, Modifier.width(minOf(cw, 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == DOWNLOAD_APP) back else null)
+            Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { guide(minOf(cw, 520f)); TvButton("Uygulamayı indir", { onGuide(DOWNLOAD_APP) }, Modifier.width(minOf(cw, 520f).dp), active = active, height = 80.dp, size = 36f, requester = if (last == DOWNLOAD_APP) back else null) }
         }
     }
 }
 
 @Composable
 private fun GameCard(w: Float, h: Float, title: String, info: String, active: Boolean, focus: FocusRequester?, clock: LongState, onClick: () -> Unit, art: DrawScope.(Pens) -> Unit) {
-    val t = LocalTheme.current; val pens = LocalPens.current; val slim = w < 420f || h < 420f; val foot = if (slim) 186f else 222f
+    val t = LocalTheme.current; val pens = LocalPens.current; val slim = h < 420f; val foot = if (slim) 128f else 222f
     Focusable(onClick, Modifier.size(w.dp, h.dp), active, 44f, grow = 1.04f, requester = focus) {
         Box(Modifier.fillMaxSize().panel(t.panel, t.panelLine, 44f, 3f)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -140,9 +145,9 @@ private fun GameCard(w: Float, h: Float, title: String, info: String, active: Bo
                     val r = 44 * density; val p = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(r), CornerRadius(r), CornerRadius.Zero, CornerRadius.Zero)) }
                     clipPath(p) { art(pens) }
                 })
-                Spacer(Modifier.height((if (slim) 22 else 30).dp))
-                Label(title, if (slim) 54f else 70f, t.text)
-                Label(info, if (slim) 28f else 34f, t.textDim, Modifier.width((w - (if (slim) 36f else 60f)).dp).padding(top = 6.dp), bold = false, align = TextAlign.Center, lines = 2)
+                Spacer(Modifier.height((if (slim) 12 else 30).dp))
+                Label(title, if (slim) 50f else 70f, t.text)
+                Label(info, if (slim) 26f else 34f, t.textDim, Modifier.width((w - (if (slim) 24f else 60f)).dp).padding(top = 4.dp), bold = false, align = TextAlign.Center, lines = if (slim) 1 else 2)
             }
         }
     }
@@ -199,6 +204,21 @@ private fun DrawScope.tabuArt(pens: Pens, clock: LongState) {
     }
     bubble(cx - 33 * u, cy - 28 * u + sin(ms / 500f) * u, 27f, 21f, 6f, "?!", Color(0xFFE8552E)); bubble(cx + 34 * u, cy - 18 * u - sin(ms / 500f) * u, 25f, 19f, -6f, "…", Color(0xFF1787D8))
     val r = 13 * u + sin(ms / 260f) * 0.5f * u; val c = Offset(cx + 27 * u, cy + 24 * u); drawCircle(Color.White, r * 1.25f, c); drawCircle(red, r * 0.85f, c, style = Stroke(r * 0.3f)); drawLine(red, Offset(c.x - r * 0.55f, c.y - r * 0.55f), Offset(c.x + r * 0.55f, c.y + r * 0.55f), r * 0.3f)
+}
+
+/** Tahta parçası üstünde harf taşlarıyla kurulmuş iki kelime; [en] İngilizce öğreten sürüm. */
+private fun DrawScope.scrubArt(pens: Pens, clock: LongState, en: Boolean) {
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 176f); val ms = clock.longValue; val q = 25 * u; val x0 = w / 2 - 3.5f * q; val y0 = h / 2 - 1.5f * q
+    drawRect(Brush.linearGradient(if (en) listOf(Color(0xFF0E7C86), Color(0xFF1D3F9E)) else listOf(Color(0xFFB02A8E), Color(0xFF3A1690)), Offset.Zero, Offset(w, h)))
+    val hot = mapOf(0 to Color(0xFFFF6A3D), 6 to Color(0xFF6D45FF), 9 to Color(0xFF1F8FE0), 14 to Color(0xFFE0399B), 20 to Color(0xFF1F8FE0), 17 to Color(0xFFE0399B))
+    for (r in -1..3) for (c in -1..7) drawRoundRect(if (r in 0..2 && c in 0..6) hot[r * 7 + c] ?: Color(0x3A000000) else Color(0x24000000), Offset(x0 + c * q + u, y0 + r * q + u), Size(q - 2 * u, q - 2 * u), CornerRadius(4 * u))
+    fun tile(r: Int, c: Int, t: String, v: Int, gold: Boolean, i: Int) {
+        val s = q - 2.4f * u; val o = Offset(x0 + c * q + 1.2f * u, y0 + r * q + 1.2f * u + minOf(0f, sin(ms / 420f - i * 0.7f)) * 2.6f * u)
+        scrubTile(t, v, gold, s, o, pens)
+    }
+    val a = if (en) listOf("L" to 1, "E" to 1, "A" to 1, "R" to 1, "N" to 1) else listOf("K" to 1, "E" to 1, "L" to 1, "İ" to 1, "M" to 2, "E" to 1)
+    a.forEachIndexed { i, (t, v) -> tile(1, i + (if (en) 1 else 0), t, v, false, i) }
+    if (en) { tile(0, 5, "O", 1, true, 6); tile(2, 5, "W", 4, true, 7) } else { tile(0, 4, "U", 3, true, 6); tile(2, 4, "U", 3, true, 7) }
 }
 
 /** Soru balonu ve dört şık. */
