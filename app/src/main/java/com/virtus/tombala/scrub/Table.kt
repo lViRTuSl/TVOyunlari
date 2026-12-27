@@ -72,8 +72,12 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
     fun online(p: Player) = p.bot || links.any { it.seen && !it.board && it.dev == p.dev }
     private fun of(dev: String) = if (dev.isEmpty()) null else players.firstOrNull { it.dev == dev && !it.bot }
     private fun left(p: Player) = !online(p) && now() - p.gone > GRACE
-    private fun hosting(l: PartyLink) = l.board || l.dev in hosts
-    private fun boss() = players.firstOrNull { !it.bot && it.dev in hosts && online(it) } ?: players.firstOrNull { !it.bot && online(it) }
+    private fun hosting(l: PartyLink) = !l.guest && (l.board || l.dev in hosts)
+    /** Kuran evden bağlı mı? Uzaktan katılan oyunu yönetemez. */
+    private fun near(p: Player) = links.any { it.seen && !it.board && !it.guest && it.dev == p.dev }
+    override fun face(l: PartyLink): Obj? = synchronized(lock) { if (l.board) null else of(l.dev)?.let { mapOf("id" to it.id, "name" to it.name, "color" to it.color) } }
+    override fun info() = synchronized(lock) { players.count { !it.bot && online(it) } to step.name }
+    private fun boss() = players.firstOrNull { !it.bot && it.dev in hosts && near(it) } ?: players.firstOrNull { !it.bot && near(it) }
     private fun clean(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
     private fun free(n: String): String { var k = n; var i = 2; while (players.any { it.name.equals(k, true) }) k = "${n.take(11)} ${i++}"; return k }
     private fun say(l: PartyLink, x: String) = l.out(Json.write(mapOf("t" to "err", "x" to x)))
@@ -110,7 +114,7 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
             "ans" -> if (p != null && step == Step.QUIZ) { val e = exams[p.id]; if (e != null && e.given.size < e.asks.size && m.i("i") == e.given.size) { e.given += m.i("v").coerceIn(0, 3); learn(p, e.asks[e.given.size - 1].card, e.given.last() == e.asks[e.given.size - 1].right); save(); tell() } }
             "card" -> { val w = lang.word(m.s("w")); val t = w?.let(lang::text) ?: m.s("w").take(15); val open = !(rules["dispute"] && step == Step.PLAY && m.b("look")); l.out(Json.write(mapOf("t" to "card", "w" to t, "look" to m.b("look"), "ok" to if (!open) null else w != null && dict.has(w, rules["suffix"]), "card" to dict.card(t)?.toMap()))) }
             "forget" -> if (p != null) { books[p.dev]?.miss?.clear(); note2(); tell() }
-            else -> if (l.board || l.seen && p != null && boss() === p) command(l, m)
+            else -> if (!l.guest && (l.board || l.seen && p != null && boss() === p)) command(l, m)
         }
     }
 

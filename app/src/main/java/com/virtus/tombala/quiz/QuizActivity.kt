@@ -1,6 +1,7 @@
 package com.virtus.tombala.quiz
 
 import android.content.Context
+import com.virtus.tombala.poly.OnlineSpec
 import com.virtus.tombala.poly.PolyActivity
 import java.io.File
 
@@ -9,6 +10,7 @@ class QuizActivity : PolyActivity() {
     override val home get() = "http://127.0.0.1:${QuizHost.server(this).port}/"
     override fun begin() { QuizHost.server(this) }
     override fun front(on: Boolean) { if (on) QuizHost.server(this).refresh() }
+    override fun online(s: OnlineSpec) = QuizHost.server(this).goOnline(s)
     override fun onDestroy() { super.onDestroy(); if (isFinishing) QuizHost.stop() }
 }
 

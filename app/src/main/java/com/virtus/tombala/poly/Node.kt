@@ -60,7 +60,7 @@ class Node(
         server = HttpServer(bind, port, ::page, ::socket)
         loop("mp-saat", 500) { for (r in rooms.values) r.tick() }
         loop("mp-kayit", 300) { flush() }
-        loop("mp-evler", 1000) { pushHomes() }
+        loop("mp-evler", 1000) { pushHomes(); net?.let { n -> synchronized(n.room.lock) { n.relay.info(n.room.onlineCount, n.room.game.let { g -> if (g == null) "LOBBY" else if (g.over) "OVER" else "PLAY" }) } } }
         loop("mp-nabiz", 3000) { for (r in rooms.values) synchronized(r.lock) { r.conns.forEach { it.ws?.ping(); it.out("{\"t\":\"p\"}") } } }
         discovery()
     }
@@ -70,12 +70,12 @@ class Node(
     /** Şu an oynayan biri var mı ya da başka cihazdaki oyun izleniyor mu? Varsa arka planda da açık kalınır. */
     val busy get() = follows.isNotEmpty() || rooms.values.any { synchronized(it.lock) { it.onlineCount } > 0 }
 
-    fun close() { stop = true; follows.values.forEach { it.stop() }; server.close(); find?.close(); flush(); rooms.values.forEach { r -> synchronized(r.lock) { r.conns.forEach { it.ws?.close() } } } }
+    fun close() { stop = true; offline(); follows.values.forEach { it.stop() }; server.close(); find?.close(); flush(); rooms.values.forEach { r -> synchronized(r.lock) { r.conns.forEach { it.ws?.close() } } } }
 
     // Kayıt
 
     private fun load(m: Obj) = Room.load(m, now, ::changed)
-    private fun changed(r: Room) { if (r.closed) { rooms.remove(r.id); bury(r.id); put("oturum-${r.id}.json", null) } else { val t = Json.write(r.save()); put("oturum-${r.id}.json", t); onSnap(t) } }
+    private fun changed(r: Room) { if (r.closed) { offline(r.id); rooms.remove(r.id); bury(r.id); put("oturum-${r.id}.json", null) } else { val t = Json.write(r.save()); put("oturum-${r.id}.json", t); onSnap(t) } }
     private fun put(name: String, text: String?) = synchronized(writer) { writer[name] = text }
     private fun flush() {
         val l = synchronized(writer) { writer.toList().also { writer.clear() } }
@@ -86,6 +86,47 @@ class Node(
         if (copies.remove(id) != null) put("kopya-$id.json", null)
         follows.remove(id)?.stop(); onGone(id)
     }
+
+    // Online: bu cihazdaki tek bir oturum internete açılır, uzaktakiler yalnız onu görür
+
+    /** Online kurulmak istenen oyun; bu cihazın sayfasında açılan oturum buna bağlanır. */
+    @Volatile private var wish: OnlineSpec? = null
+    private class Net(val room: Room, val relay: Relay, val chat: Chat = Chat())
+    @Volatile private var net: Net? = null
+
+    fun goOnline(s: OnlineSpec?) { wish = s; if (s == null) offline() }
+    private val netLock = Any()
+    /** Kilit sırası: [netLock] tutulurken oturum kilidi alınmaz. */
+    private fun offline(id: String? = null) {
+        val n = synchronized(netLock) { net?.takeIf { id == null || it.room.id == id }?.also { net = null } } ?: return; n.relay.close()
+        synchronized(n.room.lock) { n.room.conns.filter { it.guest }.forEach { n.room.drop(it) }; n.room.conns.forEach { if (it.page) it.out("{\"t\":\"online\"}") } }
+    }
+
+    private fun attach(r: Room) {
+        val w = wish ?: return; if (net?.room === r || r.closed || stop) return
+        offline(); val far = ConcurrentHashMap<Int, Conn>()
+        synchronized(netLock) {
+            if (net != null) return
+            net = Net(r, Relay(OnlineSpec(w.base, w.game, w.name, w.pin, w.version, "s=${r.id}&p=${r.pin}", w.tls), { x -> far[x.id] = Conn(null, true, x::send) }, { i, t -> far[i]?.let { c -> runCatching { guest(r, c, Json.obj(t)) }.onFailure { it.printStackTrace() } } }, { i -> far.remove(i)?.let(r::drop) }) { tellOnline(r) })
+        }
+        tellOnline(r)
+    }
+    private fun onlineText(c: Conn): String { val n = net; return Json.write(if (n == null || n.room !== roomOf(c)) mapOf("t" to "online") else mapOf("t" to "online", "name" to n.relay.spec.name, "on" to (c.guest || n.relay.on)) + if (c.guest) emptyMap() else mapOf("pin" to n.relay.spec.pin, "err" to n.relay.error)) }
+    private fun roomOf(c: Conn) = net?.room?.takeIf { c in it.conns }
+    private fun tellOnline(r: Room): Unit = synchronized(r.lock) { r.conns.forEach { if (it.page) it.out(onlineText(it)) } }
+    /** Oturuma yeni bağlanan ekrana online durumu ve sohbet. */
+    private fun welcome(r: Room, c: Conn) { val n = net ?: return; if (n.room === r && c.page) { c.out(onlineText(c)); c.out(Json.write(mapOf("t" to "chat", "all" to true, "l" to n.chat.all))) } }
+    private fun chat(r: Room, c: Conn, m: Obj): Unit = synchronized(r.lock) {
+        val n = net?.takeIf { it.room === r } ?: return; val s = r.seatOf(c.dev)?.takeIf { c.role == "play" && c.seen } ?: return
+        val x = n.chat.add(mapOf("id" to s.id, "name" to s.name, "color" to s.color), m.s("x")) ?: return
+        val t = Json.write(mapOf("t" to "chat", "l" to listOf(x))); r.conns.forEach { if (it.page) it.out(t) }
+    }
+    private fun guest(r: Room, c: Conn, m: Obj) { when (m.s("t")) {
+        "p" -> Unit
+        "chat" -> chat(r, c, m)
+        "hello" -> if (m.s("s") == r.id && m.s("role") != "replica") { c.out(TABLE); r.handle(c, m - "url" - "port" - "local"); welcome(r, c) } else c.out("{\"t\":\"none\"}")
+        else -> r.handle(c, m)
+    } }
 
     // Sayfa
 
@@ -127,7 +168,7 @@ class Node(
                 runCatching {
                     when (m.s("t")) {
                         "p" -> Unit
-                        "home" -> { homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
+                        "home" -> { if (here) offline(); homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
                         "price" -> c.out(Json.write(mapOf("t" to "price", "market" to Market(Rules().with(m.o("rules") ?: emptyMap())).toMap())))
                         "create" -> create(m).let { n ->
                             homes.remove(c); c.out(Json.write(mapOf("t" to "opened", "s" to n.id)))
@@ -143,8 +184,10 @@ class Node(
                             else if (now() - startedAt < SETTLE_MS && !checked && r in fresh && elsewhere(id) == null) c.out("{\"t\":\"wait\"}")
                             else { homes.remove(c); if (room !== r) room?.drop(c); room = r
                                 val u = m["port"]?.let { "http://${req.from.hostAddress}:$it" }
-                                r.handle(c, m + mapOf("local" to (here && m.s("role") == "board"), "url" to u)) }
+                                if (here) attach(r)
+                                r.handle(c, m + mapOf("local" to (here && m.s("role") == "board"), "url" to u)); welcome(r, c) }
                         }
+                        "chat" -> room?.let { chat(it, c, m) }
                         else -> room?.handle(c, m)
                     }
                 }.onFailure { it.printStackTrace() }
@@ -161,7 +204,7 @@ class Node(
         for ((id, k) in copies) if (id !in l && !dead.containsKey(id)) k.room.let { m -> l[id] = mapOf("id" to id, "name" to m.s("name"), "names" to m.objs("seats").map { it.s("name") }, "started" to (m["game"] != null), "over" to (m.o("game")?.b("over") == true), "on" to 0, "at" to m.n("updated"), "where" to "copy", "mine" to (d.isNotEmpty() && m.s("owner") == d)) }
         return l.values.sortedByDescending { it.n("at") }
     }
-    private fun homeText(c: Conn): String { val u = url; return Json.write(mapOf("t" to "home", "rooms" to homeList(c.dev), "url" to u, "title" to title, "board" to board, "spec" to Rules.spec)) }
+    private fun homeText(c: Conn): String { val u = url; return Json.write(mapOf("t" to "home", "rooms" to homeList(c.dev), "url" to u, "title" to title, "board" to board, "spec" to Rules.spec) + (wish?.let { mapOf("online" to it.name) } ?: emptyMap())) }
     private fun pushHomes() { for ((c, last) in homes) { val t = homeText(c); if (t != last) { homes[c] = t; c.out(t) } } }
 
     private fun create(m: Obj): Room {
@@ -218,7 +261,7 @@ class Node(
         adopt(j, !live, rooms[id]?.epoch ?: 0); true
     }.getOrDefault(false)
 
-    private fun hand(r: Room, to: String, json: String) { rooms.remove(r.id); r.moved(to); put("oturum-${r.id}.json", null); if (!board) follow(r.id, to, json) }
+    private fun hand(r: Room, to: String, json: String) { offline(r.id); rooms.remove(r.id); r.moved(to); put("oturum-${r.id}.json", null); if (!board) follow(r.id, to, json) }
 
     /** Aynı oturum iki cihazda birden yürüyorsa tekine iner. İki taraf da aynı kararı verir. */
     private fun reconcile(f: Found) {
@@ -320,6 +363,8 @@ class Node(
     }
 
     companion object {
+        /** Fiyat düzeni ve kurallar; uzak sayfa bunu istek yerine bağlantıdan alır. */
+        private val TABLE by lazy { Json.write(mapOf("t" to "tahta", "market" to Market(Rules()).toMap(), "spec" to Rules.spec)) }
         private val BOARD: ByteArray by lazy {
             Json.write(mapOf("market" to Market(Rules()).toMap(), "spec" to Rules.spec)).toByteArray()
         }

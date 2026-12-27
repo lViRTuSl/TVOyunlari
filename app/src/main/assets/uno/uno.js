@@ -69,7 +69,7 @@ function lobby() {
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
   if (V.bots && n) p += '<span class="pp">' + av({ bot: true, color: 3 }) + V.bots + ' bilgisayar</span>'
   var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : n == 1 && V.bots ? 'Bilgisayara karşı başla' : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', rob = '<h3>Bilgisayar</h3><div class="seg">' + bs + '</div>', pow = '<div class="seg">' + lv + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
+  var side = Sohbet.card() + (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + (guest ? '' : esc(V.url.replace(/^http:\/\/|\/$/g, ''))) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
   if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim + rob + '<p class="dim sm" style="margin:.5em 0 .7em">Oto: tek başınaysan üç rakip oturur.</p>' + pow, go)
   else {
     frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
@@ -442,5 +442,10 @@ window.appBack = function () {
   openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Kartların durur. Yokken sıran gelirse yerine basit bir hamle yapılır.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 window.addEventListener('resize', function () { if (V && V.hand && $('hand')) render() })
+// Sohbet: televizyonda QR'ın yanındaki boşlukta, telefonda akış satırlarının arasında
+Sohbet.turn = function () { return V && V.step == 'PLAY' && V.my && V.my.wait && !V.paused }
+Sohbet.at = function () { return board && V && V.step == 'PLAY' && vw() > vh() ? { x: 10 * U, y: vh() - 5.200 * U, w: vw() * .27, h: 4 * U, fs: 1.150 * U, max: 2, low: 1 } : null }
+Sohbet.line = function (x) { feed.push(x); while (feed.length > 3) feed.shift(); if ($('fd')) drawFeed() }
+Sohbet.start()
 size(); draw(); if (!ask) connect()
 })()

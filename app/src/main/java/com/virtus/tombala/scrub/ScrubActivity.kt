@@ -5,6 +5,7 @@ import com.virtus.tombala.BuildConfig
 import com.virtus.tombala.Fetch
 import com.virtus.tombala.poly.Node
 import com.virtus.tombala.poly.PartyServer
+import com.virtus.tombala.poly.OnlineSpec
 import com.virtus.tombala.poly.PolyActivity
 import java.io.File
 import kotlin.concurrent.thread
@@ -15,6 +16,7 @@ open class ScrubActivity : PolyActivity() {
     override val home get() = "http://127.0.0.1:${host.server(this).port}/"
     override fun begin() { host.server(this) }
     override fun front(on: Boolean) { if (on) host.server(this).refresh() }
+    override fun online(s: OnlineSpec) = host.server(this).goOnline(s)
     override fun onDestroy() { super.onDestroy(); if (isFinishing) host.stop() }
 }
 

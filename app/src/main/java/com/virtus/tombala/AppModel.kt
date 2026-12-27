@@ -64,6 +64,94 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var stats by mutableStateOf(store.stats()); private set
     val concept get() = conceptById(settings.concept)
 
+    // Online: kuran evin televizyonu oyunu yürütür, öteki evde aynı masa canlı izlenir
+
+    private var relay: com.virtus.tombala.poly.Relay? = null
+    private var castJob: Job? = null
+    /** Online kurulduysa ana ekranda görünen durum. */
+    var online by mutableStateOf<String?>(null); private set
+
+    fun goOnline(s: com.virtus.tombala.poly.OnlineSpec) {
+        offline(); val far = java.util.concurrent.CopyOnWriteArraySet<com.virtus.tombala.poly.Remote>(); var last = ""
+        lateinit var r: com.virtus.tombala.poly.Relay
+        r = com.virtus.tombala.poly.Relay(s, { x -> far += x; if (last.isNotEmpty()) x.send(last) }, { _, _ -> }, { i -> far.removeAll { it.id == i } }) {
+            viewModelScope.launch { if (relay === r) online = "${s.name} · " + if (r.on) "Online, parola ${s.pin}" else r.error ?: "Bağlanılıyor" }
+        }
+        relay = r; online = "${s.name} · Bağlanılıyor"
+        castJob = viewModelScope.launch {
+            launch { while (true) { r.info(roster.players.size, if (screen != Screen.GAME) "LOBBY" else if (results) "OVER" else "PLAY"); delay(3000) } }
+            androidx.compose.runtime.snapshotFlow { cast() }.collect { last = it; far.forEach { f -> f.send(it) } }
+        }
+    }
+    fun offline() { castJob?.cancel(); relay?.close(); relay = null; online = null }
+
+    /** Uzak televizyonun masayı çizmesi için gereken her şey. Çekilmemiş sayıların sırası gönderilmez. */
+    private fun cast(): String {
+        val g = game.takeIf { screen == Screen.GAME }; val o = JSONObject().put("t", "tombala").put("theme", settings.theme).put("concept", settings.concept).put("heat", settings.heat)
+        if (g == null) return o.toString()
+        o.put("roster", Store.encode(roster)).put("drawn", JSONArray(g.order.take(g.drawnCount))).put("first", g.rules.stopAtFirst).put("results", results).put("busy", busy).put("joke", joke).put("end", endJoke)
+        anim?.let { o.put("anim", JSONObject().put("id", it.id).put("n", it.number).put("hits", JSONArray(it.hits)).put("gag", it.gag?.name).put("again", it.again)) }
+        party?.let { p -> o.put("party", JSONObject().put("id", p.id).put("goal", p.goal.name).put("place", p.place).put("who", JSONArray(p.winners.map { it.number - 1 })).put("joke", p.joke)) }
+        return o.toString()
+    }
+
+    /** İzlenen online oyunun adı; doluyken ekran kuran evden gelir. */
+    var watching by mutableStateOf<String?>(null); private set
+    var watchNote by mutableStateOf<String?>(null); private set
+    private var kept: (() -> Unit)? = null
+    @Volatile private var line: com.virtus.tombala.poly.Ws? = null
+
+    fun watch(name: String, connect: () -> com.virtus.tombala.poly.Ws) {
+        if (watching != null) return
+        val s = settings; val r = roster; val g = game; val v = screen; val e = results
+        kept = { settings = s; roster = r; game = g; screen = v; results = e; anim = null; party = null; busy = false; joke = null; endJoke = null; applySound() }
+        watching = name; watchNote = "Bağlanılıyor"; game = null; rosterText = ""
+        kotlin.concurrent.thread(isDaemon = true, name = "tombala-izle") {
+            while (watching === name) {
+                try {
+                    val w = connect(); line = w
+                    val beat = kotlin.concurrent.thread(isDaemon = true) { runCatching { while (!w.closed) { Thread.sleep(5000); w.send(com.virtus.tombala.poly.Remote.BEAT); if (System.nanoTime() / 1_000_000 - w.lastHeard > 20_000) w.close() } } }
+                    w.loop { t -> if (t != com.virtus.tombala.poly.Remote.BEAT) viewModelScope.launch { if (watching === name) runCatching { mirror(JSONObject(t)) }.onFailure { it.printStackTrace() } } }
+                    beat.interrupt()
+                } catch (_: Exception) { }
+                viewModelScope.launch { if (watching === name && watchNote != ENDED) watchNote = "Oyunu kuran evin bağlantısı bekleniyor" }
+                Thread.sleep(2500)
+            }
+        }
+    }
+    fun unwatch() { watching = null; watchNote = null; line?.close(); line = null; watchJob?.cancel(); sound?.hush(); kept?.invoke(); kept = null }
+
+    private var watchJob: Job? = null
+    private var rosterText = ""
+    private fun mirror(o: JSONObject) {
+        if (o.getString("t") == "closed") { watchNote = ENDED; game = null; anim = null; return }
+        settings = settings.copy(theme = o.getString("theme"), concept = o.getString("concept"), heat = o.getString("heat")); applySound()
+        // Kadro değişmedikçe aynı nesne kalır, kartlar boşuna yeniden çizilmez
+        val r = o.optString("roster").takeIf { it.isNotEmpty() }?.let { x -> if (x == rosterText) roster else Store.decode(x)?.also { rosterText = x } }
+        if (r == null) { watchNote = "Oyuncular ekleniyor, oyun birazdan başlayacak"; game = null; anim = null; party = null; results = false; return }
+        watchNote = null; val d = o.getJSONArray("drawn").let { a -> List(a.length()) { a.getInt(it) } }
+        if (r !== roster || game?.drawnCount != d.size || game?.order?.take(d.size) != d) { roster = r; game = Game.restore(Rules(r.mode, o.getBoolean("first")), r.players.map { it.card }, d + ((1..r.mode.max) - d.toSet()), d.size) }
+        busy = o.getBoolean("busy"); joke = o.str("joke"); endJoke = o.str("end")
+        val a = o.optJSONObject("anim")
+        if (a == null) anim = null else if (anim?.id != a.getInt("id")) {
+            val base = concept.scene.timing.scaled(1.2f); val gag = a.str("gag")?.let { x -> Gag.entries.firstOrNull { it.name == x } }; val again = a.getBoolean("again")
+            val tm = if (gag != null) Gag.timing(base) else if (again) Gag.after(base) else base; val n = a.getInt("n")
+            anim = DrawAnim(a.getInt("id"), n, a.getJSONArray("hits").let { h -> List(h.length()) { h.getInt(it) } }, tm, gag, again)
+            watchJob?.cancel(); if (busy) watchJob = viewModelScope.launch {
+                sound?.play(concept.spinFx, concept.scene.timing.spin / tm.spin.toFloat()); delay(tm.spin.toLong()); sound?.play(Fx.OUT)
+                if (gag != null) { delay(tm.reveal * 7L / 10); sound?.play(Fx.GAG) } else { delay(tm.reveal * 6L / 10); sound?.number(n) }
+            }
+        }
+        val p = o.optJSONObject("party"); val g = game
+        if (p == null || g == null) party = null else if (party?.id != p.getInt("id")) {
+            val who = p.getJSONArray("who").let { w -> List(w.length()) { w.getInt(it) } }; val goal = Goal.valueOf(p.getString("goal"))
+            party = PartyEvent(p.getInt("id"), goal, p.getInt("place"), who.map { look(it, g) }, who.map { slotOf(it) }, p.str("joke"))
+            sound?.play(if (goal != Goal.FULL) Fx.CINKO else if (p.getInt("place") == 1) concept.fullFx else Fx.TOMBALA)
+        }
+        results = o.getBoolean("results")
+    }
+    private fun JSONObject.str(k: String) = if (isNull(k)) null else optString(k).ifEmpty { null }
+
     /** Kazananların kartlarının ekrandaki yeri; oyun ekranı günceller. */
     var slotOf: (Int) -> com.virtus.tombala.ui.Area = { com.virtus.tombala.ui.Area(860f, 480f, 200f, 100f) }
 
@@ -218,6 +306,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Uygulama arka plana geçti: işlenmemiş çekiliş geri alınır, sıra korunduğu için aynı sayı yeniden gelir. */
     fun onStop() {
+        if (watching != null) { sound?.hush(); return }
         halt(); running = false; sound?.hush(); clearJoke()
         if (busy) { busy = false; anim = null }
         if (party != null) { party = null; if (game?.finished == true) results = true }
@@ -251,7 +340,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } else if (store.place() == Screen.ROSTER) { asking = store.asking(); screen = Screen.ROSTER }
     }
 
-    override fun onCleared() { sound?.release() }
+    override fun onCleared() { offline(); line?.close(); sound?.release() }
 
     private fun congratulate(g: Game) {
         sound?.play(concept.fullFx)
@@ -335,6 +424,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun look(i: Int, g: Game? = game): CardLook = lookOf(roster, g, i)
 
     companion object {
+        const val ENDED = "Oyunu kuran kişi online oyunu kapattı"
         fun lookOf(roster: Roster, g: Game?, i: Int): CardLook {
             val p = roster.players[i]
             val medals = g?.awards.orEmpty().filter { i in it.winners }.map {
@@ -368,17 +458,19 @@ class Store(context: Context) {
 
     fun save(r: Roster) = p.edit().putString("roster", encode(r)).apply()
 
-    private fun encode(r: Roster) = JSONObject().put("mode", r.mode.name).put("players", JSONArray(r.players.map {
+    companion object {
+    fun encode(r: Roster) = JSONObject().put("mode", r.mode.name).put("players", JSONArray(r.players.map {
         JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("cells", JSONArray(it.card.cells))
     })).toString()
 
-    private fun decode(s: String?): Roster? = runCatching {
+    fun decode(s: String?): Roster? = runCatching {
         val o = JSONObject(s!!); val mode = Mode.valueOf(o.getString("mode")); val a = o.getJSONArray("players")
         Roster(mode, List(a.length()) { i ->
             val q = a.getJSONObject(i); val c = q.getJSONArray("cells")
             Player(q.getInt("id"), q.getString("name"), q.getInt("color"), Card(mode, List(c.length()) { c.getInt(it) }))
         })
     }.getOrNull()
+    }
 
     fun roster(): Roster? = decode(p.getString("roster", null))
     fun restoreRoster(): Roster? = decode(p.getString("gameRoster", null))

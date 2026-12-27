@@ -48,7 +48,7 @@ function lobby() {
   var seg = ''; [10, 15, 20, 30].forEach(function (x) { seg += '<button class="f' + (V.total == x ? ' on' : '') + '" data-a="total" data-v="' + x + '" data-k="n' + x + '">' + x + '</button>' })
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
   var set = '<h3>Konular</h3><div class="tps">' + t + '</div><div class="row cnt" style="margin-top:1em"><h3 style="margin:0 1em 0 0">Soru sayısı</h3><div class="seg">' + seg + '</div></div>', go = btn('start', n ? own && n == 1 ? 'Tek başına başla' : 'Oyunu başlat' : 'Oyuncu bekleniyor', n ? 'p' : '', V.failed ? 'disabled' : ''), out = N ? btn('exit', 'Oyun seçimi', small() ? 's' : '') : ''
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
+  var side = Sohbet.card() + (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + (guest ? '' : esc(V.url.replace(/^http:\/\/|\/$/g, ''))) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
   if (small()) return smallLobby(LOGO + '<div class="grow"></div>' + out, side, set, go)
   frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
   put('ll', LOGO + '<p class="dim" style="font-size:1.150em;margin-top:.4em">Doğruyu ilk bilen en çok puanı alır.</p>' + set + '<div style="margin-top:1.500em">' + go + ' &nbsp;' + out + '</div>')
@@ -127,5 +127,6 @@ window.appBack = function () {
   var tab = board || own, on = tab && V.step != 'OVER'
   openSheet('Çıkmak istiyor musunuz?', tab ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('finish', own && solo() ? 'Oyunu bitir, sonucu göster' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
+Sohbet.chat = false; Sohbet.start()
 size(); draw(); if (!ask) connect()
 })()

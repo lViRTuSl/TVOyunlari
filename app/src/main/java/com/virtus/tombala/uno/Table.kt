@@ -51,8 +51,12 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     /** Telefonunun ekranı kısa süre kapanan masadan düşmez. */
     private fun left(p: Player) = !online(p) && now() - p.gone > GRACE
     /** Bağlı ilk oyuncu telefonundan da başlatabilir ve ilerletebilir. */
-    private fun boss() = players.firstOrNull { !it.bot && it.dev in hosts && online(it) } ?: players.firstOrNull { !it.bot && online(it) }
-    private fun hosting(l: PartyLink) = l.board || l.dev in hosts
+    private fun boss() = players.firstOrNull { !it.bot && it.dev in hosts && near(it) } ?: players.firstOrNull { !it.bot && near(it) }
+    private fun hosting(l: PartyLink) = !l.guest && (l.board || l.dev in hosts)
+    /** Kuran evden bağlı mı? Uzaktan katılan oyunu yönetemez. */
+    private fun near(p: Player) = links.any { it.seen && !it.board && !it.guest && it.dev == p.dev }
+    override fun face(l: PartyLink): Obj? = synchronized(lock) { if (l.board) null else of(l.dev)?.let { mapOf("id" to it.id, "name" to it.name, "color" to it.color) } }
+    override fun info() = synchronized(lock) { players.count { !it.bot && online(it) } to step.name }
     private fun humans() = players.count { !it.bot }
     private fun add(name: String, dev: String, bot: Boolean): Player { val i = (players.maxOfOrNull { it.id } ?: 0) + 1; val used = players.map { it.color }; return Player(i, free(name.ifEmpty { "Oyuncu $i" }), (0..30).first { it !in used }, dev, bot).also { players += it } }
     private fun clean(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
@@ -83,7 +87,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
                     val e = g.act(p.at, if (a["who"] != null) a + ("who" to (players.firstOrNull { it.id == a.i("who") }?.at ?: -1)) else a)
                     if (e == null) { fast -= p.at; after() } else { if (e.isNotEmpty()) say(l, e); tell() }
                 } }
-            else -> if (l.board || l.seen && p != null && boss() === p) command(l, m)
+            else -> if (!l.guest && (l.board || l.seen && p != null && boss() === p)) command(l, m)
         }
     }
 

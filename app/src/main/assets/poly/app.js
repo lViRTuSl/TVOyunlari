@@ -11,7 +11,7 @@ const tl = (n, u) => fmt(n, ' milyon TL', ' bin TL', ' TL', u), tls = n => fmt(n
 const half = p => Math.floor(p / 2), faiz = p => Math.floor((half(p) + 9) / 10)
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const store = { get: k => { try { return localStorage.getItem('mp.' + k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem('mp.' + k, v) } catch (e) { } } }
-const q0 = new URLSearchParams(location.search), TV = N ? N.kind() == 'tv' : q0.get('tv') == '1' || store.get('tv') == '1'
+const q0 = new URLSearchParams(location.search), GUEST = Sohbet.guest, TV = N ? N.kind() == 'tv' : q0.get('tv') == '1' || (!GUEST && store.get('tv') == '1')
 const cookie = (document.cookie.match(/mpdev=([0-9a-zA-Z]+)/) || [])[1]
 // Oyuncu numarası: uygulamanınki, adresle gelen, kayıttaki ya da sunucunun verdiği çerez
 const dev = N ? N.dev() : q0.get('d') || cookie || store.get('dev') || Array.from({ length: 32 }, () => 'abcdef0123456789'[Math.floor(Math.random() * 16)]).join('')
@@ -24,22 +24,22 @@ function usePrefs() { store.set('prefs', JSON.stringify(prefs)); document.docume
 let SQ = [], COST = [], ws = null, tries = 0, lastMsg = 0, wsOk = false
 let ses = q0.get('s'), pin = q0.get('p') || '', role = q0.get('r') == 'board' ? 'board' : 'play'
 let scr = ses ? 'wait' : 'home', home = null, info = null, V = null, hosts = [], page = 'pl', sheet = null, sent = -1, deadline = 0, turnEnd = 0, gatherEnd = 0
-let setup = null, form = { name: store.get('name') || '', piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, pinText = '', whoTab = null, pickHome = null
+let onlineAsked = false, setup = null, form = { name: store.get('name') || '', piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, pinText = '', whoTab = null, pickHome = null
 const url = (base, s, p) => `${base}/?s=${s}&d=${dev}${p ? '&p=' + p : ''}${role == 'board' ? '&r=board' : ''}${TV && !N ? '&tv=1' : ''}`
-const setUrl = () => { try { history.replaceState(null, '', ses ? `/?s=${ses}${role == 'board' ? '&r=board' : ''}` : '/') } catch (e) { } }
+const setUrl = () => { if (GUEST) return; try { history.replaceState(null, '', ses ? `/?s=${ses}${role == 'board' ? '&r=board' : ''}` : '/') } catch (e) { } }
 
 // Bağlantı
 
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; ws.close() }
-  const w = ws = new WebSocket(`ws://${location.host}/ws`); wsOk = false; lastMsg = Date.now()
+  const w = ws = new WebSocket(Sohbet.ws); wsOk = false; lastMsg = Date.now()
   w.onopen = () => { tries = 0; send(ses ? { t: 'hello', s: ses, dev, pin, role, was } : { t: 'home', dev }) }
   w.onmessage = e => { lastMsg = Date.now(); if (!wsOk) { wsOk = true; net() } const m = JSON.parse(e.data); if (m.t != 'p') on(m) }
   w.onclose = () => { if (w === ws) lost() }
 }
 function send(m) { if (ws && ws.readyState == 1) { ws.send(JSON.stringify(m)); return true } return false }
 let retry = 0
-function lost() { wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)); if (tries > 2 && ses) seek() }
+function lost() { if (Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)); if (tries > 2 && ses && !GUEST) seek() }
 /** Yürüten cihaz gittiyse oyunu devralan telefonu arar. */
 let seeking = false
 async function seek() {
@@ -48,15 +48,17 @@ async function seek() {
     try { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500); const i = await (await fetch(h + '/info', { signal: c.signal })).json(); clearTimeout(t); if (i.rooms.some(r => r.id == ses)) { location.replace(url(h, ses, pin)); return } } catch (e) { } }
   seeking = false
 }
-setInterval(() => { if (wsOk && Date.now() - lastMsg > 9500 && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
-const wake = () => { if (document.hidden || !SQ.length) return; if (!ws || ws.readyState > 1 || Date.now() - lastMsg > 5000) { clearTimeout(retry); tries = 0; connect() } }
+setInterval(() => { if (wsOk && Date.now() - lastMsg > (GUEST ? 16000 : 9500) && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
+const wake = () => { if (document.hidden || Sohbet.over || !(SQ.length || GUEST)) return; if (!ws || ws.readyState > 1 || Date.now() - lastMsg > 5000) { clearTimeout(retry); tries = 0; connect() } }
 addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake)
-function net() { const on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = `<div><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">Yerin duruyor, bağlantı gelince kaldığın yerden sürer.${tries > 6 ? '<br>Televizyonla aynı ağda olduğundan emin ol ya da QR kodu yeniden okut.' : ''}</p></div>` }
+function net() { const on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = `<div><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">Yerin duruyor, bağlantı gelince kaldığın yerden sürer.${GUEST ? '<br>Oyunu kuran evin bağlantısı bekleniyor.' + (tries > 3 ? B('exit', 'Çık', 'p w') : '') : tries > 6 ? '<br>Televizyonla aynı ağda olduğundan emin ol ya da QR kodu yeniden okut.' : ''}</p></div>` }
 
 function on(m) {
   switch (m.t) {
+    case 'chat': case 'online': return Sohbet.msg(m)
+    case 'tahta': useMarket(m.market); SPEC = m.spec; break
     case 'price': if (scr == 'setup') { useMarket(m.market); draw() } break
-    case 'home': home = m; if (scr == 'home' || scr == 'setup') draw(); break
+    case 'home': home = m; if (m.online && !onlineAsked && scr == 'home') { onlineAsked = true; ACT.new({}); setup.name = m.online } if (scr == 'home' || scr == 'setup') draw(); break
     case 'opened': if (m.role) role = m.role; enter(m.s); break
     case 'deleted': toast('Oyun silindi'); break
     case 'go': location.href = url(m.url, m.s, pin); break
@@ -65,7 +67,7 @@ function on(m) {
     case 'who': scr = 'who'; info = m; if (m.err) toast(m.err, 'err'); draw(); break
     case 'wait': setTimeout(connect, 700); break
     case 'none': leave('Oturum bulunamadı'); break
-    case 'closed': if (N) N.left(ses); leave('Oturum kapatıldı'); break
+    case 'closed': if (GUEST) { ws.onclose = null; ws = null; wsOk = false; return Sohbet.ended() } if (N) N.left(ses); leave('Oturum kapatıldı'); break
     case 'moved': location.replace(url(m.url, ses, pin)); break
     case 'other': ws.onclose = null; ws.close(); ws = null; $('net').className = 'on'; $('net').innerHTML = `<div><h2>Oyun başka bir pencerede açıldı</h2><button class="btn p f" data-a="here" style="margin-top:1em">Burada oyna</button></div>`; break
     case 'err': sent = -1; toast(m.x, 'err'); SND.play('bad'); if (V) draw(); break
@@ -73,7 +75,7 @@ function on(m) {
   }
 }
 function enter(s) { ses = s; V = null; seen = 0; scr = 'wait'; setUrl(); connect(); draw() }
-function leave(msg) { ses = null; V = null; sheet = null; pin = ''; if (msg) store.set('msg', msg); location.href = N ? N.home() : '/' }
+function leave(msg) { if (GUEST) return Sohbet.exit(); ses = null; V = null; sheet = null; pin = ''; if (msg) store.set('msg', msg); location.href = N ? N.home() : '/' }
 /** Yalnız sıradaki hamle basıldığında düğme cevap gelene kadar gizlenir; artırma, ev, ipotek ve teklif düğmeleri sırayı bekletmez. */
 function act(a, o) {
   send({ t: 'act', a, step: V.g.step, ...o })
@@ -87,7 +89,7 @@ const me = () => V && V.seats.find(s => s.id == V.me), seat = id => V.seats.find
 function onView(v) {
   if (v.market) useMarket(v.market)
   hosts = v.hosts.length ? v.hosts : hosts; pin = v.pin; if (v.g && v.g.au) deadline = Date.now() + v.g.au.left; turnEnd = v.g && v.g.turnLeft != null ? Date.now() + v.g.turnLeft : 0; gatherEnd = v.gatherLeft != null ? Date.now() + v.gatherLeft : 0
-  if (N) N.joined(v.id, location.origin, v.pin, v.me || 0)
+  if (N && !GUEST) N.joined(v.id, location.origin, v.pin, v.me || 0)
   if (scr != 'game') { scr = 'game'; seen = v.g ? Math.max(0, ...v.g.log.map(e => e.n)) : 0; seenNote = Math.max(0, ...v.notes.map(n => n.n)); V = null; if (v.g) resetPos(v); page = role == 'board' || !v.g ? 'bd' : 'pl' }
   for (const n of v.notes) if (n.n > seenNote) { seenNote = n.n; toast(n.x) }
   latest = v; if (!pumping) pump()
@@ -225,7 +227,7 @@ function Setup() {
   return `<div class="scroll" id="su"><div class="page">${back('home', 'Yeni oyun kur')}
   <div class="pick2"><button class="opt f ${s.role == 'board' ? 'on' : ''}" data-a="srole" data-v="board">${A.icon('board')}<b>Sadece tahta</b><span class="dim sm">Bu ekran yalnız tahtayı gösterir. Herkes kendi telefonundan oynar.</span></button><button class="opt f ${s.role == 'play' ? 'on' : ''}" data-a="srole" data-v="play">${A.icon('me')}<b>Oyuncu + tahta</b><span class="dim sm">Sen de bu cihazdan oynarsın, tahta öteki sayfada durur.</span></button></div>
   <div class="card col"><div class="row">${RBT}<h3 class="grow">Bilgisayar rakip</h3></div><p class="dim sm">Tek başına oynamak ya da masayı kalabalıklaştırmak için. Zar atar, yer alır, artırmaya girer, teklif verir.</p>${seg('sbots', 'b', [[0, 'Yok'], [1, '1'], [2, '2'], [3, '3'], [5, '5']], s.bots)}${s.bots ? power(s.v, 'srule') : ''}</div>
-  <div class="card col"><label class="col" style="gap:.3em"><span class="dim sm">Oyunun adı</span><input class="inp f" id="sname" data-k="sname" maxlength="24" value="${esc(s.name)}"></label>
+  ${home && home.online ? `<div class="card"><h3>Online oyun: ${esc(home.online)}</h3><p class="dim sm">Kurunca online listede görünür. Başka evden, belirlediğin parolayla girilir.</p></div>` : ''}<div class="card col" ${home && home.online ? 'style="display:none"' : ''}><label class="col" style="gap:.3em"><span class="dim sm">Oyunun adı</span><input class="inp f" id="sname" data-k="sname" maxlength="24" value="${esc(s.name)}"></label>
   <div class="row"><div class="grow"><div class="dim sm">Şifre (4 rakam)</div><div class="pinline">${s.pin}</div></div>${B('spin', 'Değiştir', 's')}${B('spinr', 'Rastgele', 's')}</div></div>
   <div><h3 class="dim" style="margin-bottom:.4em">Kurallar</h3>${seg('smode', 'm', MODES, s.mode)}<p class="dim sm" style="margin:.5em .2em 0">${{ classic: 'Orijinal kurallar. Son kalan oyuncu kazanır.', timed: 'Orijinal kurallar, süre dolunca en zengin oyuncu kazanır.', custom: 'Her ayarı kendin seçersin. Klasikten farklı olanlar sarı görünür.' }[s.mode]}</p></div>
   ${s.mode == 'timed' ? `<div class="card">${seg('srule', 'minutes', [[60, '60 dakika'], [90, '90 dakika'], [120, '120 dakika']], s.v.minutes)}</div>` : ''}
@@ -277,7 +279,7 @@ function Top() {
 }
 function drawTabs() {
   if (!$('tabs') || !V) return; const n = V.g ? V.g.offers.filter(o => o.to == V.me).length : 0, my = V.g && V.g.wait == V.me && !V.g.over && page == 'bd'
-  put('tabs', `<button class="${page == 'bd' ? 'on' : ''}" data-a="page" data-v="bd">${A.icon('board')}Tahta</button><button class="${page == 'pl' ? 'on' : ''}" data-a="page" data-v="pl">${A.icon('me')}Oyuncu${n ? `<span class="bdg">${n}</span>` : ''}</button>`)
+  put('tabs', `<button class="${page == 'bd' ? 'on' : ''}" data-a="page" data-v="bd">${A.icon('board')}Tahta</button><button class="${page == 'pl' ? 'on' : ''}" data-a="page" data-v="pl">${A.icon('me')}Oyuncu${n ? `<span class="bdg">${n}</span>` : ''}</button>${chatOn ? `<button data-a="chat">${A.icon('chat')}Sohbet${chatN ? `<span class="bdg">${chatN}</span>` : ''}</button>` : ''}`)
 }
 const nm = id => { const s = seat(id); return s ? esc(s.name) : '' }
 /** Sıradaki iş: ne olduğu ve basılacak düğmeler. İki sayfada da görünür. */
@@ -311,7 +313,7 @@ function plRow(s) {
   const g = V.g, n = g ? g.owner.filter(o => o == s.id).length : 0
   return `<div class="plr ${g && g.wait == s.id ? 'on' : ''} ${s.out ? 'out' : ''}">${A.piece(s.piece, s.color)}<b class="grow cut">${esc(s.name)}</b>${s.bot ? RBT : ''}${s.out ? '<span class="tag">Çıktı</span>' : s.jail ? '<span class="tag">Zindanda</span>' : !s.on ? `<span class="tag">${s.away ? 'Arka planda' : 'Bağlı değil'}</span>` : ''}${g ? `<span class="cnt">${n} tapu</span>` : ''}</div>`
 }
-const link = () => `${location.hostname == '127.0.0.1' || location.hostname == 'localhost' ? (N && N.lan()) || location.origin : location.origin}/?s=${V.id}&p=${V.pin}`
+const link = () => GUEST ? Sohbet.link(`&s=${V.id}&p=${V.pin}`) : `${location.hostname == '127.0.0.1' || location.hostname == 'localhost' ? (N && N.lan()) || location.origin : location.origin}/?s=${V.id}&p=${V.pin}`
 const qrCard = () => `<div class="qrbox">${QR.svg(link())}</div>`
 
 // Tahta çizimi
@@ -402,7 +404,7 @@ function drawCtr() {
   if (!bd) return put('ctr', `${A.skyline(1)}<div class="in">${g ? `${mid}${bub}${g.over || wide() ? '' : `<div class="lg" style="width:100%">${g.log.slice(-3).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div>`}${wide() || g.over ? '' : lgo}` : `${lgo}<div class="dim">${v.seats.length} oyuncu hazır</div>`}</div>`), tickers()
   const t = todo(), menu = `<div class="row wrap" style="justify-content:center">${t.b || ''}${B('menu', A.icon('menu') + 'Menü', 's')}</div>`
   const inv = `<div class="col" style="gap:.35em"><div class="qrbox" style="width:min(100%,11.5em);margin:0 auto">${QR.svg(link())}</div><div class="mid sm">Okut ve katıl. Şifre <b class="gold" style="letter-spacing:.12em">${v.pin}</b></div></div>`
-  if (!g) return put('ctr', `${A.skyline(1)}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div><div class="mid">Şifre <span class="pinline">${v.pin}</span></div></div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
+  if (!g) return put('ctr', `${A.skyline(1)}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div><div class="mid">Şifre <span class="pinline">${v.pin}</span></div></div><div class="col">${Sohbet.card()}<div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
   put('ctr', `${A.skyline(1)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
 }
 const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(SQ[a.sq].pic)}"></div><h3>${A.icon('gavel')}${a.house ? 'Son ev kimin?' : 'Açık artırma'}</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
@@ -506,7 +508,7 @@ const ask = (t, x, y, f, bad) => { open('ask', { t, x, y, f, bad }) }
 function setRules(v) { if (scr == 'setup') { Object.assign(setup.v, v); send({ t: 'price', rules: setup.v }); draw() } else send({ t: 'rules', v }) }
 const ACT = {
   shut: closeSheet, yes: () => { const f = sheet.f; closeSheet(); f() }, here: () => { $('net').className = ''; connect() },
-  new: () => { setup = newSetup(); scr = 'setup'; setRules({}); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => N.exit(),
+  new: () => { setup = newSetup(); scr = 'setup'; setRules({}); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => GUEST ? Sohbet.exit() : N.exit(),
   del: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; const st = r.over ? 'Bu oyun bitti.' : r.started ? `Bu oyun yarım, daha bitmedi.${r.on ? ` Şu an ${r.on} kişi oynuyor, oyun onlar için de kapanır.` : ''}` : 'Bu oyun henüz başlamadı.'; ask('Emin misin?', `<b>${esc(r.name)}</b> silinsin mi? ${st} Silinen oyun geri getirilemez.${r.where == 'copy' ? ' Oyunu yürüten cihaz şu an ağda değil; ikiniz aynı ağdayken oradan da silinir.' : ''}`, 'Sil', () => send({ t: 'del', id: r.id }), 1) },
   open: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; role = TV ? 'board' : 'play'; if (r.where == 'copy') return ask('Oyunu buradan sürdür?', 'Bu oyunu yürüten cihaz şu an ağda görünmüyor. Kayıtlı kopyasıyla bu telefondan devam edebilirsin.', 'Buradan sürdür', () => send({ t: 'open', id: r.id })); send({ t: 'open', id: r.id, role }) },
   sbots: d => { setup.bots = +d.v; draw() }, bots: d => send({ t: 'bots', n: +d.v }), solo: () => send({ t: 'start', bots: 3 }),
@@ -517,6 +519,7 @@ const ACT = {
   wtab: d => { whoTab = d.v; draw(); if (TV) focusFirst(true) }, claim: d => send({ t: 'claim', seat: +d.id }), watch: () => { role = 'board'; setUrl(); scr = 'wait'; connect() },
   join: () => { form.name = $('pname').value.trim(); store.set('name', form.name); store.set('piece', form.piece); store.set('color', form.color); if (!form.name) { $('pname').focus(); return toast('Adını yaz') } send({ t: 'join', ...form }) },
   piece: d => { form.piece = +d.v; if (scr == 'game') send({ t: 'edit', piece: form.piece }); else { keep(); draw() } }, color: d => { form.color = +d.v; if (scr == 'game') send({ t: 'edit', color: form.color }); else { keep(); draw() } },
+  chat: () => Sohbet.show(),
   play: () => { closeSheet(); role = 'play'; setUrl(); scr = 'wait'; V = null; whoTab = null; connect() }, page: d => gotoPage(d.v), invite: () => open('invite'), menu: () => open('menu'), rules: () => open('rules'), prefs: () => open('prefs'), help: () => open('help'), sq: d => open('sq', { id: +d.id }), pl: d => open('pl', { id: +d.id }), see: d => { document.querySelectorAll('.toast.ask').forEach(e => e.remove()); open('offer', { id: +d.id }) },
   start: () => send({ t: 'start' }), go: () => send({ t: 'go' }), again: () => send({ t: 'again' }), nudge: () => send({ t: 'nudge' }), kick: d => send({ t: 'kick', seat: +d.id }), rset: d => send({ t: 'rules', v: { [d.key]: +d.v } }), rclassic: () => send({ t: 'rules', classic: true }),
   act: d => act(d.v), bid: d => act('bid', { v: +d.v }), do: d => act(d.v, { p: +d.id }), oacc: d => { act('accept', { id: +d.id }); if (sheet && sheet.k == 'offer') closeSheet() }, orej: d => { act('reject', { id: +d.id }); if (sheet && sheet.k == 'offer') closeSheet() },
@@ -554,7 +557,12 @@ window.appBack = () => { if (sheet) { closeSheet(); return true } if (scr == 'se
 /** Uygulamanın yazı penceresinden gelen metin. */
 window.typed = (k, t) => { const i = document.querySelector(`input[data-k="${k}"]`); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() } }
 /** Uygulamadaki tarayıcı QR'ı okudu. */
-window.scanned = t => { const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
+window.scanned = t => { if (/^https:\/\/[^/]+\/oyun\/poly\/\?o=[a-z0-9]+&k=[a-z0-9]+&s=\w+&p=\d+$/.test(t)) { location.href = t; return } const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
 
-let SPEC = []
-fetch('tahta.json').then(r => r.json()).then(d => { useMarket(d.market); SPEC = d.spec; setUrl(); connect(); draw(); addEventListener('load', () => draw()); if (document.fonts) document.fonts.ready.then(() => { geoKey = ''; draw() }) })
+let SPEC = [], chatOn = false, chatN = 0
+// Sohbet: televizyonda tahtanın ortasındaki boşlukta, telefonda üçüncü sekme
+window.onChat = (on, n) => { if (on == chatOn && n == chatN) return; chatOn = on; chatN = n; drawTabs() }
+Sohbet.tint = c => A.COLORS[c]; Sohbet.turn = () => V && V.g && !V.g.over && !V.gather && V.g.wait == V.me; Sohbet.tab = () => !!$('tabs')
+Sohbet.at = () => { const c = $('ctr'); if (role != 'board' || !c || !V || !V.g || V.g.over) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width * .31, y: r.top + r.height * .8, w: r.width * .38, h: r.height * .14, fs: r.height / 36, max: 3 } }
+Sohbet.start()
+if (GUEST) { connect(); draw() } else fetch('tahta.json').then(r => r.json()).then(d => { useMarket(d.market); SPEC = d.spec; setUrl(); connect(); draw(); addEventListener('load', () => draw()); if (document.fonts) document.fonts.ready.then(() => { geoKey = ''; draw() }) })

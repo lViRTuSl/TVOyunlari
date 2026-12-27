@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.okey.OkeyActivity
+import com.virtus.tombala.poly.Online
 import com.virtus.tombala.poly.PolyActivity
 import com.virtus.tombala.poly.isTv
 import com.virtus.tombala.quiz.QuizActivity
@@ -59,21 +60,25 @@ import kotlin.math.sin
 fun Root(m: AppModel) {
     val activity = LocalContext.current as Activity
     val tv = remember { isTv(activity) }
-    var tombala by rememberSaveable { mutableStateOf(false) }
+    var tombala by rememberSaveable { mutableStateOf(false) }; var online by rememberSaveable { mutableStateOf(false) }
     // Tombala yatay oynanır; seçim ekranı telefonda dik de durabilir
     LaunchedEffect(tombala) { activity.requestedOrientation = if (tombala || tv) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    if (tombala) return App(m) { m.onStop(); tombala = false }
+    if (tombala) return App(m) { m.onStop(); if (m.watching != null) m.unwatch(); m.offline(); tombala = false }
     CompositionLocalProvider(LocalTheme provides Themes.NEON) {
         VirtualScreen(portrait = true) { w, h ->
             val update = m.updater.state; var exit by remember { mutableStateOf(false) }
             var guide by rememberSaveable { mutableIntStateOf(-1) }; var last by remember { mutableIntStateOf(-1) }
             if (guide == DOWNLOAD_APP) return@VirtualScreen DownloadScreen(w, h) { last = guide; guide = -1 }
             if (guide >= 0) return@VirtualScreen GuideScreen(Guides.ALL[guide], w, h) { last = guide; guide = -1 }
+            // Online: liste ve kurulum. Oyun bitince bu listeye dönülür
+            if (online) return@VirtualScreen OnlineScreen(w, h, { online = false }, { game, name, pin ->
+                val e = GAMES.first { it.online == game }; if (e.screen == null) { m.goOnline(Online.spec(activity, game, name, pin)); tombala = true } else activity.startActivity(Online.host(Intent(activity, e.screen), game, name, pin))
+            }) { r, q -> if (r.game == "tombala") { m.watch(r.name) { Online.watch(activity.applicationContext, q) }; tombala = true } else activity.startActivity(Online.guest(activity, r, q)) }
             BackHandler { exit = !exit }
             val first = rememberFocus(update == null, exit)
             // Kılavuz kapanınca kumanda açıldığı düğmeye döner
             val back = remember { FocusRequester() }; LaunchedEffect(Unit) { if (last >= 0) runCatching { back.requestFocus() } }
-            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back) { i ->
+            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back, if (Online.ready) ({ online = true }) else null) { i ->
                 val screen = GAMES[i].screen; if (screen == null) tombala = true else activity.startActivity(Intent(activity, screen))
             }
             if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
@@ -83,16 +88,16 @@ fun Root(m: AppModel) {
 }
 
 /** Seçim ekranındaki oyun; sırası [Guides.ALL] ile aynıdır. [screen] null ise tombaladır, bu ekranda açılır. Yeni oyun buraya ve Guides.ALL'a eklenir, dizilim kendiliğinden uyar. */
-private class GameEntry(val title: String, val info: String, val screen: Class<out Activity>?, val art: DrawScope.(Pens, LongState) -> Unit)
-private val GAMES = listOf(
-    GameEntry("Tombala", "20 kişiye kadar, tek ekranda", null) { p, c -> tombalaArt(p, c) },
-    GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java) { p, c -> polyArt(p, c) },
-    GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java) { p, c -> quizArt(p, c) },
-    GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java) { p, c -> unoArt(p, c) },
-    GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java) { p, c -> okeyArt(p, c) },
-    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java) { p, c -> tabuArt(p, c) },
-    GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java) { p, c -> scrubArt(p, c, false) },
-    GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java) { p, c -> scrubArt(p, c, true) },
+internal class GameEntry(val title: String, val info: String, val screen: Class<out Activity>?, /** Online sunucudaki adı; null ise yalnız evde oynanır. */ val online: String?, val art: DrawScope.(Pens, LongState) -> Unit)
+internal val GAMES = listOf(
+    GameEntry("Tombala", "20 kişiye kadar, tek ekranda", null, "tombala") { p, c -> tombalaArt(p, c) },
+    GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java, "poly") { p, c -> polyArt(p, c) },
+    GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java, "bilgi") { p, c -> quizArt(p, c) },
+    GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java, "uno") { p, c -> unoArt(p, c) },
+    GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java, "okey") { p, c -> okeyArt(p, c) },
+    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java, null) { p, c -> tabuArt(p, c) },
+    GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java, "scrub") { p, c -> scrubArt(p, c, false) },
+    GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java, "scrub-en") { p, c -> scrubArt(p, c, true) },
 )
 
 /** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
@@ -100,7 +105,7 @@ val DOWNLOAD_APP = Guides.ALL.size
 
 /** [onGuide]: "Nasıl oynanır" düğmeleri, sıra [Guides.ALL] ile aynı. [last]: en son kapanan kılavuz, düğmesi [back] ile odaklanır. */
 @Composable
-fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onGuide: (Int) -> Unit = {}, last: Int = -1, back: FocusRequester? = null, onGame: (Int) -> Unit) {
+fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Boolean, focus: FocusRequester?, onGuide: (Int) -> Unit = {}, last: Int = -1, back: FocusRequester? = null, onOnline: (() -> Unit)? = null, onGame: (Int) -> Unit) {
     val t = LocalTheme.current; val tall = h > w
     Backdrop(clock)
     Column(Modifier.fillMaxSize().padding(50.dp), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -109,14 +114,16 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
         if (tall) {
             Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
+            if (onOnline != null) { Spacer(Modifier.height(20.dp)); TvButton("Online oyna", onOnline, Modifier.width(minOf(w - 130f, 1040f).dp), true, active = active, height = 92.dp, size = 42f) }
         } else Row(Modifier.width((w - 100f).dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); guide(420f) }
+            if (onOnline != null) TvButton("Online oyna", onOnline, Modifier.width(430.dp), true, active = active, height = 130.dp, size = 50f)
             DownloadCard(236f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 30 else 24).dp))
         // Yatayda iki sıra, dikte ikişerli sıralar; kart boyu oyun sayısına göre küçülür
         val cw = if (tall) minOf((w - 130f) / 2, 560f) else minOf(560f, (w - 100f - gap * (cols - 1)) / cols)
-        val ch = (if (tall) minOf((h - 430f - gap * (rows - 1)) / rows, 680f) else (h - 392f - gap * (rows - 1)) / rows) - 80f
+        val ch = (if (tall) minOf((h - (if (onOnline != null) 542f else 430f) - gap * (rows - 1)) / rows, 680f) else (h - 392f - gap * (rows - 1)) / rows) - 80f
         GAMES.withIndex().chunked(cols).forEachIndexed { r, line ->
             if (r > 0) Spacer(Modifier.height(gap.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {

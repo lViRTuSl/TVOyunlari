@@ -66,7 +66,7 @@ function lobby() {
   for (i = 0; i < V.players.length || i < 4; i++) { q = V.players[i]; h = r.team && i < 4 ? i % 2 ? ' tb' : ' ta' : ''; p += q ? '<button class="se f' + h + (q.on ? '' : ' off') + '" data-a="move" data-v="' + q.id + '" data-k="p' + q.id + '">' + av(q) + '<b class="grow cut">' + esc(q.name) + '</b><small>' + (!q.on ? 'Koptu' : i > 3 ? 'İzler' : 'Hazır') + '</small></button>' : '<div class="se no' + h + '"><span class="rb">' + ROBOT + '</span><b class="grow">' + (r.bots ? 'Bilgisayar' : 'Boş') + '</b><small>' + (r.bots ? s.levels[r.level] : '') + '</small></div>' }
   p = '<div class="seats1">' + p + (V.players.length > 1 ? '<p class="dim sm" style="margin-top:.5em">Yer değiştirmek için ada bas</p>' : '') + '</div>'
   var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked || (own && V.players.length < 2 ? 'Bilgisayara karşı başla' : 'Oyunu başlat'), V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), more = btn('how', 'Nasıl oynanır', '') + btn('rule', 'Tüm kurallar', '')
-  var side = (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + esc(V.url.replace(/^http:\/\/|\/$/g, '')) + '</p>' : '<div class="card" style="padding:1.200em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + p
+  var side = Sohbet.card() + (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + (guest ? '' : esc(V.url.replace(/^http:\/\/|\/$/g, ''))) + '</p>' : '<div class="card" style="padding:1.200em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + p
   if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + kinds + '<h3>Hazır ayar</h3>' + pre + '<h3>Kurallar</h3><div class="sws">' + w + '</div><h3>' + rnd[0] + '</h3>' + rnd[1] + '<h3>Hamle süresi</h3>' + lim + '<h3>Bilgisayar</h3>' + lev + '<h3>Masa</h3>' + th + '<div class="xt">' + more + '</div>', go)
   else { frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + head + '</div>' + kinds + '<div class="row ln"><h3>Hazır ayar</h3>' + pre + '</div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>' + rnd[0] + '</h3>' + rnd[1] + '</div><div class="half"><h3>Hamle süresi</h3>' + lim + '</div></div><div class="row ln"><div class="half"><h3>Masa</h3>' + th + '</div><div class="half"><h3>Bilgisayar</h3>' + lev + '</div></div><div class="go">' + go + more + '</div>'); put('lr', side) }
   if (sheet == 'shelf') shelf()
@@ -438,5 +438,15 @@ window.appBack = function () {
   var tab = board || own, on = tab && V.step != 'OVER'
   openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
+// Sohbet: masanın ortasında deste ile bitirme yeri arasındaki boşlukta, telefonda yer yoksa akış satırlarında
+Sohbet.turn = function () { return V && V.step == 'PLAY' && V.my && V.my.turn && !V.paused }
+Sohbet.at = function () {
+  if (!V || V.step != 'PLAY' || V.rules.yuzbir) return null
+  if (board) return vw() > vh() ? { x: vw() * .35, y: vh() * .665, w: vw() * .3, h: vh() * .075, fs: 1.200 * U, max: 2 } : null
+  var a = $('zdk'), b = $('zfin'); if (!a || !b || vw() > vh()) return null; a = a.getBoundingClientRect(); b = b.getBoundingClientRect(); var y = a.bottom + 20, h = b.top - y - 4
+  return h < 18 ? null : { x: vw() * .17, y: y, w: vw() * .66, h: h, max: 3 }
+}
+Sohbet.line = function (x) { if (Sohbet.at()) return; feed.push(x); if (feed.length > 6) feed.shift(); if (V && V.my && $('tip')) tips() }
+Sohbet.start()
 size(); draw(); if (!ask) connect()
 })()

@@ -4,7 +4,9 @@
 var V = null, W = null
 function $(id) { return document.getElementById(id) }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) }
-var N = window.Native || null, SEARCH = location.search, LOCAL = location.hostname == '127.0.0.1', TV = N ? N.kind() == 'tv' : /[?&]tv=1/.test(SEARCH)
+/** [guest]: başka evden, aktarma sunucusu üzerinden bağlı sayfa; yalnız oynar ya da izler. */
+var guest = !!(window.Sohbet && Sohbet.guest)
+var N = window.Native || null, SEARCH = location.search, LOCAL = !guest && location.hostname == '127.0.0.1', TV = N ? N.kind() == 'tv' : /[?&]tv=1/.test(SEARCH)
 var store = { get: function (k) { try { return localStorage.getItem(App.key + '.' + k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(App.key + '.' + k, v) } catch (e) { } } }
 function newDev() { var s = ''; while (s.length < 32) s += 'abcdef0123456789'.charAt(Math.floor(Math.random() * 16)); return s }
 var ck = /mpdev=([0-9a-zA-Z]+)/.exec(document.cookie), fromUrl = /[?&]d=([0-9a-zA-Z]{16,64})/.exec(SEARCH), dev = N ? N.dev() : fromUrl ? fromUrl[1] : store.get('dev') || (ck ? ck[1] : newDev()); store.set('dev', dev)
@@ -29,16 +31,16 @@ var ws = null, wsOk = false, tries = 0, heard = 0, retry = 0
 function send(m) { if (ws && ws.readyState == 1) ws.send(JSON.stringify(m)) }
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
-  var w = ws = new WebSocket('ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
+  var w = ws = new WebSocket(window.Sohbet ? Sohbet.ws : 'ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
   w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
-  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; App.view(m); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (App.msg) App.msg(m) }
+  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; if (guest) m.url = Sohbet.link(); App.view(m); if (window.Sohbet) Sohbet.draw(); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (window.Sohbet && (m.t == 'chat' || m.t == 'online')) Sohbet.msg(m); else if (guest && m.t == 'closed') { ws.onclose = null; ws = null; wsOk = false; Sohbet.ended() } else if (App.msg) App.msg(m) }
   w.onclose = function () { if (w === ws) lost() }
 }
-function lost() { wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }
-setInterval(function () { if (wsOk && Date.now() - heard > 9500 && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
-function wake() { if (document.hidden || ask) return; if (!ws || ws.readyState > 1 || Date.now() - heard > 5000) { clearTimeout(retry); tries = 0; connect() } }
+function lost() { if (window.Sohbet && Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }
+setInterval(function () { if (wsOk && Date.now() - heard > (guest ? 16000 : 9500) && ws) { ws.onclose = null; ws.close(); lost() } }, 1000)
+function wake() { if (document.hidden || ask || window.Sohbet && Sohbet.over) return; if (!ws || ws.readyState > 1 || Date.now() - heard > 5000) { clearTimeout(retry); tries = 0; connect() } }
 document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake); window.addEventListener('online', wake)
-function net() { var on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = '<div class="bx"><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">' + App.safe + '' + (tries > 5 && !board ? ' Televizyonda oyun açık mı ve telefon aynı ağda mı, bak.' : '') + '</p></div>' }
+function net() { var on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = '<div class="bx"><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">' + (guest ? 'Oyunu kuran evin bağlantısı bekleniyor. ' : '') + App.safe + (tries > 5 && !board && !guest ? ' Televizyonda oyun açık mı ve telefon aynı ağda mı, bak.' : '') + '</p>' + (guest && tries > 3 ? '<button class="btn f p" style="margin-top:1em" data-a="exit">Çık</button>' : '') + '</div>'; if (on && guest && tries > 3) focusMain() }
 function toast(x) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = x; $('toasts').appendChild(d); setTimeout(function () { $('toasts').removeChild(d) }, 3500) }
 
 // Çizimler
@@ -96,11 +98,11 @@ function drawWho() {
 var heldBy = false
 function openSheet(t, x, l) { sheet = l; if (V && !V.held) { heldBy = true; send({ t: 'hold', on: true }) } $('sheet').innerHTML = '<div class="bx"><h2>' + t + '</h2><p class="dim" style="margin-top:.5em">' + x + '</p>' + l + '</div>'; $('sheet').className = 'on'; focusMain() }
 function closeSheet() { sheet = null; $('sheet').className = ''; $('sheet').innerHTML = ''; focusMain() }
-function home() { location.href = N ? N.home() : '/' }
+function home() { if (guest) Sohbet.exit(); else location.href = N ? N.home() : '/' }
 App.act = {
   own: function () { ask = false; own = true; size(); connect(); draw() }, menu: function () { window.appBack() },
   invite: function () { closeSheet(); openSheet('Arkadaşını çağır', App.invite, '<div style="width:12em;margin:.8em auto 0">' + QR.svg(V.url) + '</div>' + btn('shut', 'Tamam', 'p')) },
-  scan: function () { N.scan() }, host: function () { ask = false; board = true; size(); connect(); draw() }, exit: function () { if (N) N.exit() },
+  scan: function () { N.scan() }, host: function () { ask = false; board = true; size(); connect(); draw() }, exit: function () { if (guest) Sohbet.exit(); else if (N) N.exit() },
   join: function () { form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } store.set('name', form.name); ctx(); send({ t: 'join', name: form.name }) }, claim: function (v) { send({ t: 'claim', id: +v }) },
   start: function () { send({ t: 'start' }) }, next: function () { send({ t: 'next' }) }, again: function () { send({ t: 'again' }) }, leave: function () { send({ t: 'leave' }) }, hold: function () { send({ t: 'hold', on: !V.held }) },
   shut: function () { if (heldBy) send({ t: 'hold', on: false }); heldBy = false; closeSheet() },
@@ -110,7 +112,7 @@ document.addEventListener('click', function (e) { var b = e.target; while (b && 
 document.addEventListener('input', function (e) { if (e.target.id == 'nm') form.name = e.target.value })
 
 // Kumanda. App.rows açıksa önce aynı sıradaki (yukarı ve aşağıda aynı sütundaki) düğmeye gidilir
-function spots() { var r = sheet ? $('sheet') : $('app'), l = r.querySelectorAll('.f'), o = []; for (var i = 0; i < l.length; i++) if (!l[i].disabled && l[i].offsetParent) o.push(l[i]); return o }
+function spots() { var r = sheet ? $('sheet') : guest && $('net').className ? $('net') : $('app'), l = r.querySelectorAll('.f'), o = []; for (var i = 0; i < l.length; i++) if (!l[i].disabled && l[i].offsetParent && !(guest && board && !sheet && l[i].getAttribute('data-a') != 'exit')) o.push(l[i]); return o }
 function focusMain() { if (TV) setTimeout(function () { var l = spots(), b = null, i; for (i = 0; i < l.length; i++) if (/ p\b/.test(l[i].className)) b = l[i]; if (!b) for (i = 0; i < l.length; i++) if (l[i].getAttribute('data-a') == 'hold') b = l[i]; b = b || l[0]; if (b) b.focus() }, 30) }
 document.addEventListener('keydown', function (e) {
   var d = { 37: [-1, 0], 39: [1, 0], 38: [0, -1], 40: [0, 1] }[e.keyCode]
@@ -121,4 +123,4 @@ document.addEventListener('keydown', function (e) {
   l.forEach(function (n) { if (n === f) return; var r = n.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay, m = x * d[0] + y * d[1], s = d[0] ? Math.max(0, Math.abs(y) - a.height / 3) : Math.max(0, Math.abs(x) - a.width / 3); if (m < 8) return; var c = m + s * 2.500; if (App.rows && Math.abs(d[0] ? y : x) > (d[0] ? a.height + r.height : a.width + r.width) / 2) c += 3000; if (c < bs) { bs = c; best = n } })
   if (best) best.focus()
 })
-window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/$/.exec(t); if (!m) return toast('Bu bir ' + App.title + ' kodu değil'); location.href = t }
+window.scanned = function (t) { var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/$/.exec(t) || /^https:\/\/[^\/]+\/oyun\/[a-z-]+\/\?o=[a-z0-9]+&k=[a-z0-9]+$/.exec(t); if (!m) return toast('Bu bir ' + App.title + ' kodu değil'); location.href = t }

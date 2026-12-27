@@ -14,6 +14,9 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.concurrent.LinkedBlockingQueue
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
@@ -87,16 +90,20 @@ class Ws(private val s: Socket, private val input: InputStream, private val out:
     }
 
     companion object {
-        /** [url]: http://adres:port biçiminde. Bağlanamazsa hata atar. */
-        fun connect(url: String, from: InetAddress? = null, timeout: Int = 3000): Ws {
-            val (h, p) = hostPort(url); val s = Socket()
+        /** [url]: http://adres:port biçiminde; https ise [tls] ile şifreli bağlanır. Bağlanamazsa hata atar. */
+        fun connect(url: String, from: InetAddress? = null, timeout: Int = 3000, path: String = "/ws", tls: SSLSocketFactory? = null): Ws {
+            val safe = url.startsWith("https:"); val (h, p) = hostPort(url); var s = Socket()
             try {
                 if (from != null) s.bind(InetSocketAddress(from, 0))
                 s.connect(InetSocketAddress(h, p), timeout); s.tcpNoDelay = true; s.soTimeout = timeout
+                if (safe) {
+                    val x = (tls ?: SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(s, h, p, true) as SSLSocket; s = x; x.startHandshake()
+                    if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(h, x.session)) throw IOException("sertifika")
+                }
                 val key = base64(Random.nextBytes(16))
-                s.getOutputStream().write("GET /ws HTTP/1.1\r\nHost: $h:$p\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n".toByteArray())
+                s.getOutputStream().write("GET $path HTTP/1.1\r\nHost: ${if (safe) h else "$h:$p"}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n".toByteArray())
                 val i = BufferedInputStream(s.getInputStream())
-                if (" 101 " !in line(i)) throw IOException("ws"); while (line(i).isNotEmpty()) Unit
+                val a = line(i); if (" 101" !in a) throw IOException("ws ${a.substringAfter(' ', "").substringBefore(' ')}"); while (line(i).isNotEmpty()) Unit
                 s.soTimeout = 0
                 return Ws(s, i, s.getOutputStream(), true)
             } catch (e: Exception) { runCatching { s.close() }; throw e }
@@ -104,7 +111,7 @@ class Ws(private val s: Socket, private val input: InputStream, private val out:
     }
 }
 
-fun hostPort(url: String): Pair<String, Int> = url.removePrefix("http://").substringBefore('/').let { it.substringBefore(':') to (it.substringAfter(':', "80").toIntOrNull() ?: 80) }
+fun hostPort(url: String): Pair<String, Int> = (if (url.startsWith("https:")) 443 else 80).let { d -> url.substringAfter("://").substringBefore('/').let { it.substringBefore(':') to (it.substringAfter(':', "").toIntOrNull() ?: d) } }
 
 fun httpGet(url: String, from: InetAddress? = null, timeout: Int = 3000): String {
     val (h, p) = hostPort(url)

@@ -3,6 +3,7 @@ package com.virtus.tombala.uno
 import android.content.Context
 import com.virtus.tombala.poly.PartyServer
 import com.virtus.tombala.poly.Node
+import com.virtus.tombala.poly.OnlineSpec
 import com.virtus.tombala.poly.PolyActivity
 import java.io.File
 
@@ -11,6 +12,7 @@ class UnoActivity : PolyActivity() {
     override val home get() = "http://127.0.0.1:${UnoHost.server(this).port}/"
     override fun begin() { UnoHost.server(this) }
     override fun front(on: Boolean) { if (on) UnoHost.server(this).refresh() }
+    override fun online(s: OnlineSpec) = UnoHost.server(this).goOnline(s)
     override fun onDestroy() { super.onDestroy(); if (isFinishing) UnoHost.stop() }
 }
 

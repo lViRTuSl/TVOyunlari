@@ -48,7 +48,7 @@ fun App(m: AppModel, onExit: () -> Unit) {
             var curtain by remember { mutableStateOf(false) }
             // Geçiş sürerken tuşlar yutulur
             Box(Modifier.fillMaxSize().onPreviewKeyEvent { curtain }) {
-                when (m.screen) {
+                if (m.watching != null) WatchScreen(m, w, h, onExit) else when (m.screen) {
                     Screen.HOME -> Home(m, w, h, !curtain, onExit) { curtain = true; m.startSound() }
                     Screen.ROSTER -> RosterScreen(m, w, h)
                     Screen.GAME -> GameScreen(m, w, h)
@@ -62,6 +62,20 @@ fun App(m: AppModel, onExit: () -> Unit) {
                     Curtain { clock.longValue }
                 }
             }
+        }
+    }
+}
+
+/** Başka evin tombalası: kuran evin ekranı canlı gelir, buradan yalnız izlenir. */
+@Composable
+private fun WatchScreen(m: AppModel, w: Float, h: Float, onExit: () -> Unit) {
+    val note = m.watchNote; val t = LocalTheme.current
+    BackHandler(onBack = onExit)
+    if (m.game != null) GameScreen(m, w, h) else Backdrop(rememberClock(Unit), m.concept.home)
+    if (m.game == null || note != null) Box(Modifier.fillMaxSize(), if (m.game == null) Alignment.Center else Alignment.BottomCenter) {
+        Column(Modifier.padding(bottom = 30.dp).panel(t.bgTop, t.panelLine, 36f, 3f).padding(horizontal = 50.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(m.watching.orEmpty(), 50f, t.accent2); Label(note ?: "Bekleniyor", 38f, t.text, Modifier.padding(top = 8.dp, bottom = 20.dp), bold = false)
+            TvButton("Çık", onExit, Modifier.width(300.dp), true, height = 84.dp, size = 38f, requester = rememberFocus(Unit))
         }
     }
 }
@@ -91,7 +105,7 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onExit: () -> U
     Backdrop(clock, m.concept.home)
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Logo("TOMBALA", clock, Modifier.size(1500.dp, if (m.canResume) 270.dp else 310.dp))
-        Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)
+        Label(m.online ?: "20 kişiye kadar, tek ekranda", 38f, if (m.online != null) t.accent2 else t.textDim, bold = m.online != null)
         Spacer(Modifier.height(40.dp))
         val b = Modifier.width(942.dp)
         if (m.canResume) {

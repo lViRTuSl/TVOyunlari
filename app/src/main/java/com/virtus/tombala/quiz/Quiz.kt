@@ -64,7 +64,11 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
     fun online(p: Player) = links.any { it.seen && !it.board && it.dev == p.dev }
     private fun of(dev: String) = if (dev.isEmpty()) null else players.firstOrNull { it.dev == dev }
     /** Bağlı ilk oyuncu telefonundan da başlatabilir ve ilerletebilir. */
-    private fun boss() = players.firstOrNull { it.dev in hosts && online(it) } ?: players.firstOrNull { online(it) }
+    private fun boss() = players.firstOrNull { it.dev in hosts && near(it) } ?: players.firstOrNull { near(it) }
+    /** Kuran evden bağlı mı? Uzaktan katılan oyunu yönetemez. */
+    private fun near(p: Player) = links.any { it.seen && !it.board && !it.guest && it.dev == p.dev }
+    override fun face(l: PartyLink): Obj? = synchronized(lock) { if (l.board) null else of(l.dev)?.let { mapOf("id" to it.id, "name" to it.name, "color" to it.color) } }
+    override fun info() = synchronized(lock) { players.count { online(it) } to step.name }
 
     override fun drop(l: PartyLink): Unit = synchronized(lock) { if (links.remove(l)) tell() }
 
@@ -84,7 +88,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
             "pick" -> { val p = of(l.dev); val c = m.i("c", -1)
                 if (p != null && !l.board && step == Step.ASK && !paused && p.pick < 0 && c in 0..3 && m.i("no") == no && left > 0) { p.pick = c; p.pickMs = ASK_MS - left; if (allDone()) left = minOf(left, 500); tell() } }
             "leave" -> of(l.dev)?.let { p -> if (step == Step.LOBBY || step == Step.OVER) { players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it) }; save(); tell() } }
-            else -> if (l.board || l.seen && boss()?.dev == l.dev) command(l, m)
+            else -> if (!l.guest && (l.board || l.seen && boss()?.dev == l.dev)) command(l, m)
         }
     }
 
@@ -151,7 +155,7 @@ class Quiz(private val dir: File, private val load: () -> Bank, private val now:
         val t = now(); val dt = (t - last).coerceIn(0, 1000); last = t
         if (step !in PLAYING) return
         // Televizyon ekranı kapalıyken ya da kimse bağlı değilken süre işlemez
-        val p = held || links.none { it.seen && (it.board || it.dev in hosts) } || players.none { online(it) }
+        val p = held || links.none { it.seen && !it.guest && (it.board || it.dev in hosts) } || players.none { online(it) }
         if (p != paused) { paused = p; tell() }
         if (p) return
         left -= dt; if (left > 0) return

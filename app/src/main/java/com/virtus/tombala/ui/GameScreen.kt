@@ -85,7 +85,8 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
     val clock = rememberClock(anim?.id, anim != null && !settled)
     if (anim != null) LaunchedEffect(anim.id) { kotlinx.coroutines.delay(anim.timing.total + 900L); settled = true }
 
-    BackHandler {
+    val far = m.watching != null
+    BackHandler(!far) {
         when {
             exit != null -> stay()
             menu -> menu = false
@@ -94,19 +95,19 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
         }
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
-        if (partyOn && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { if (e.type == KeyEventType.KeyDown) m.skipParty(); true }
+        if (far) false else if (partyOn && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { if (e.type == KeyEventType.KeyDown) m.skipParty(); true }
         else if (e.type != KeyEventType.KeyDown) false
         else if (e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause) { m.mainButton(); true }
         else false
     }) {
         GameView(m.roster, g, anim, m.busy, clock, m.concept, heatById(m.settings.heat), board, w, h, if (asked || menu || auto || m.results) null else m.joke) {
-            Controls(m.settings.interval, m.running, main, !menu && !auto && !asked && !m.results, partyOn, m::mainButton, { if (!menu && !asked) auto = true }) { m.pause(); menu = true }
+            if (far) Label("${m.watching} · canlı izliyorsun", 34f, LocalTheme.current.textDim, bold = false) else Controls(m.settings.interval, m.running, main, !menu && !auto && !asked && !m.results, partyOn, m::mainButton, { if (!menu && !asked) auto = true }) { m.pause(); menu = true }
         }
         m.party?.let { p ->
             val pc = rememberClock(p.id)
             m.concept.party.Show(p, { pc.longValue }, w, h)
         }
-        if (m.results) Results(m.roster, g, w, h, main, m::replay, m::openRoster, !asked, m.endJoke) { m.go(Screen.HOME) }
+        if (m.results) Results(m.roster, g, w, h, main, { if (!far) m.replay() }, { if (!far) m.openRoster() }, !asked && !far, m.endJoke) { if (!far) m.go(Screen.HOME) }
         if (auto && !partyOn && !m.results) AutoOptions(m.settings.interval, main) { auto = false; m.setInterval(it) }
         if (menu && !partyOn && !m.results) GameMenu(main, { menu = false; if (m.settings.auto) m.mainButton() }, { menu = false; m.replay() }, { m.openRoster() }, { m.go(Screen.HOME) })
         if (asked) ExitQuestion(

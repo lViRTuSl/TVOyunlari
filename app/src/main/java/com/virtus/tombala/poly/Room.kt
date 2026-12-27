@@ -9,7 +9,7 @@ const val PIECES = 8
 class Seat(val id: Int, var name: String, var color: Int, var piece: Int, var dev: String, val bot: Boolean = false)
 
 /** Bağlı bir ekran. Aynı kişinin sayfası ve uygulamasının arka plan bağlantısı ayrı ayrı sayılır. */
-class Conn(val ws: Ws?, val out: (String) -> Unit) {
+class Conn(val ws: Ws?, /** Başka evden, internet üzerinden bağlı. */ val guest: Boolean = false, val out: (String) -> Unit) {
     /** Bu ekrana en son gönderilen fiyat düzeni; değişmedikçe yeniden gönderilmez. */
     var market = ""
     var role = ""; var dev = ""; var url = ""; var seen = false; var local = false
@@ -49,8 +49,8 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     private val playing get() = game?.let { !it.over } == true
     private fun living() = seats.filter { s -> game?.players?.firstOrNull { it.id == s.id }?.out != true }
 
-    /** Oturumu kuran ya da kuran cihaz yalnız tahtaysa ilk oyuncu, oyunu başlatıp kuralları değiştirebilir. */
-    fun manager(dev: String) = dev == owner || (seatOf(owner) == null && seats.firstOrNull { !it.bot }?.dev == dev)
+    /** Oturumu kuran ya da kuran cihaz yalnız tahtaysa evdeki ilk oyuncu, oyunu başlatıp kuralları değiştirebilir. */
+    fun manager(dev: String) = dev == owner || (seatOf(owner) == null && seats.firstOrNull { s -> !s.bot && conns.none { it.guest && it.dev == s.dev } }?.dev == dev)
 
     // Mesajlar
 

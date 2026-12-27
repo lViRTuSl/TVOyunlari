@@ -47,6 +47,9 @@ open class PolyActivity : ComponentActivity() {
     protected open val home get() = "http://127.0.0.1:${PolyHost.node(this).port}/"
     protected open fun begin() { PolyHost.visible = true; PolyHost.node(this); PolyService.start(this) }
     protected open fun front(on: Boolean) { PolyHost.visible = on }
+    /** Online kurulacaksa oyunu yürüten sunucu listeye konur. */
+    protected open fun online(s: OnlineSpec) { PolyHost.node(this).goOnline(s) }
+    private var hosting = false
     private var asked = false
     /** Açık olan sayfa: sistem bellek için sayfayı ya da uygulamayı kapatırsa aynı oyuna dönülür. */
     private var at = ""
@@ -63,7 +66,7 @@ open class PolyActivity : ComponentActivity() {
         if (tv || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) hideBars()
         // Telefonun döndürme kilidi açık olsa da oyun ekranı telefonla birlikte döner
         requestedOrientation = if (tv) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-        begin()
+        begin(); Online.hostOf(this, intent)?.let { hosting = true; online(it) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {
             val w = web ?: return finish()
             w.evaluateJavascript("window.appBack ? appBack() : false") { if (it != "true") finish() }
@@ -128,13 +131,13 @@ open class PolyActivity : ComponentActivity() {
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE); d.show(); e.requestFocus()
     }
 
-    private fun local(u: String) = Regex("""http://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(:\d+)?/.*""").matches(u)
+    private fun local(u: String) = Online.page(u) || Regex("""http://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(:\d+)?/.*""").matches(u)
 
     private var shown = false
     override fun onStart() { super.onStart(); shown = true; Quality.visible(this, true); front(true); androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
     override fun onResume() { super.onResume(); web?.onResume() }
     override fun onStop() { shown = false; Quality.visible(this, false); front(false); super.onStop() }
-    override fun onDestroy() { runCatching { voice?.shutdown() }; voice = null; sharp?.close(); sharp = null; web?.destroy(); web = null; super.onDestroy() }
+    override fun onDestroy() { runCatching { voice?.shutdown() }; voice = null; sharp?.close(); sharp = null; web?.destroy(); web = null; if (hosting && isFinishing) PolyHost.offline(); super.onDestroy() }
     private var last: String? = null
 
     private var voice: TextToSpeech? = null; private var ready = false
@@ -159,7 +162,7 @@ open class PolyActivity : ComponentActivity() {
             if (!url.startsWith("http://127.") && seat > 0) PolyHost.node(this@PolyActivity).follow(id, url, pin = pin)
         }
         @JavascriptInterface fun left(id: String) { last = null; PolyHost.node(this@PolyActivity).unfollow(id) }
-        @JavascriptInterface fun canScan() = !tv && packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        @JavascriptInterface fun canScan() = !tv && !hosting && packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
         @JavascriptInterface fun scan() = runOnUiThread { scanner.launch(Intent(this@PolyActivity, ScanActivity::class.java)) }
         @JavascriptInterface fun exit() = runOnUiThread { finish() }
         /** Kelimeyi cihazın kendi okuyucusuyla söyler; okuyucu ya da dil yoksa sessiz geçer. */
