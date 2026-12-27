@@ -1,0 +1,12 @@
+3.3 hamle 1 ÇAY
+4.3 hamle 2 YAZIK
+8.7 hamle 3 EVET
+9.7 hamle 4 DENGE
+13.3 hamle 5 CANA
+14.2 hamle 6 KALIN
+17.9 hamle 7 RUH
+18.9 hamle 8 DE
+22.1 hamle 9 MAL
+23.1 hamle 10 KÖRİ
+24.0 mini test
+32.8 oyun bitti: Ayşe 135, Can 117, Sevim 90

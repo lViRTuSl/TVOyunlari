@@ -1,0 +1,14 @@
+3.5 hamle 1 BIRDS
+7.4 hamle 2 FILE
+8.6 hamle 3 THIRD
+14.2 hamle 4 SALT
+15.3 hamle 5 PINK
+20.7 hamle 6 AN
+21.9 hamle 7 ME
+25.6 hamle 8 ADD
+26.7 hamle 9 TOO
+35.8 hamle 10 AN
+36.9 uyarı Bu taşlarla bildiğim bir kelime yok, taş değiştir
+39.3 hamle 11 ON
+40.5 mini test
+46.7 oyun bitti: Ayşe 107, Can 162, Nuri 63
