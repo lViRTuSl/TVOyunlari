@@ -32,9 +32,9 @@ jobs:
           kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/scrub/{Words,Suffix,Engine,Brain,Table}.kt tools/scrub/Masa.kt -include-runtime -d /tmp/sc.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0; wait
       - run: |
-          ln -s /tmp/pw/node_modules node_modules; mkdir -p /tmp/o/tr /tmp/o/en
-          timeout -k 5 400 node tools/scrub/ekran.mjs /tmp/o/tr tr java -cp /tmp/sc.jar > /tmp/o/tr/ekran.txt 2>&1 & T=$!
-          timeout -k 5 400 node tools/scrub/ekran.mjs /tmp/o/en en java -cp /tmp/sc.jar > /tmp/o/en/ekran.txt 2>&1; A=$?; wait $T; T=$?; grep -hv ^TAMAM /tmp/o/*/ekran.txt || true; exit $((A + T))
+          ln -s /tmp/pw/node_modules node_modules; mkdir -p /tmp/o/tr /tmp/o/en; F=ekran; ${{ contains(github.event.head_commit.message, '[tel]') }} && F=telefon
+          timeout -k 5 400 node tools/scrub/$F.mjs /tmp/o/tr tr java -cp /tmp/sc.jar > /tmp/o/tr/ekran.txt 2>&1 & T=$!
+          timeout -k 5 400 node tools/scrub/$F.mjs /tmp/o/en en java -cp /tmp/sc.jar > /tmp/o/en/ekran.txt 2>&1; A=$?; wait $T; T=$?; grep -hv ^TAMAM /tmp/o/*/ekran.txt || true; exit $((A + T))
       - if: always()
         run: |
           cd /tmp/o && git init -q -b scrubtv-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

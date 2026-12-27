@@ -78,7 +78,7 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
     private fun free(n: String): String { var k = n; var i = 2; while (players.any { it.name.equals(k, true) }) k = "${n.take(11)} ${i++}"; return k }
     private fun say(l: PartyLink, x: String) = l.out(Json.write(mapOf("t" to "err", "x" to x)))
     private fun note(x: String) { val t = Json.write(mapOf("t" to "note", "x" to x)); links.forEach { it.out(t) } }
-    private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color) })))
+    private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "level" to rules.cefr, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color) })))
     private fun remove(p: Player, err: String?) { players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, err) }; save(); tell() }
     private fun add(name: String, dev: String, bot: Boolean): Player { val i = (players.maxOfOrNull { it.id } ?: 0) + 1; val used = players.map { it.color }; return Player(i, free(name.ifEmpty { "Oyuncu $i" }), (0..20).first { it !in used }, dev, bot).also { players += it } }
     private fun crew(at: Int) = players.filter { it.at == at }
@@ -92,7 +92,8 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
             "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (m.b("host")) hosts += l.dev else hosts -= l.dev; if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
             "join" -> if (!l.board && l in links && of(l.dev) == null) {
                 if (players.count { !it.bot } >= MAX_SCRUB) return who(l, "Masa dolu")
-                val x = add(clean(m.s("name")), l.dev, false); x.help = rules["help"]; x.level = m.i("level", 1).coerceIn(0, 5); l.seen = true
+                val x = add(clean(m.s("name")), l.dev, false); x.help = rules["help"]; x.level = m.i("level", rules.cefr).coerceIn(0, 5); l.seen = true
+                if (l.dev in hosts && step == Step.LOBBY) { rules = rules.with(mapOf("cefr" to x.level)); keep() }
                 // Oyun sürerken gelen, bilgisayarın yerini puanıyla ve taşlarıyla alır
                 if (step == Step.PLAY) players.firstOrNull { it.bot && it.at >= 0 }?.let { b -> x.at = b.at; players -= b; if (game?.cur == x.at) job = null; key = ""; note("${x.name}, ${b.name} yerine oturdu") }
                 save(); tell()
@@ -116,7 +117,7 @@ class Table(private val dir: File, private val dict: Dict, private val own: Own,
 
     private fun command(l: PartyLink, m: Obj) {
         when (m.s("t")) {
-            "rules" -> if (step == Step.LOBBY) { val h = rules["help"]; rules = rules.with(m.o("v") ?: return); if (rules["help"] != h) players.forEach { it.help = rules["help"] }; keep(); tell() }
+            "rules" -> if (step == Step.LOBBY) { val h = rules["help"]; val v = m.o("v") ?: return; rules = rules.with(v); if ("cefr" in v) players.forEach { it.level = rules.cefr }; if (rules["help"] != h) players.forEach { it.help = rules["help"] }; keep(); tell() }
             "theme" -> { rules = rules.with(mapOf("theme" to m.i("v"))); if (step == Step.LOBBY) keep(); save(); tell() }
             "move" -> if (step == Step.LOBBY) { val i = players.indexOfFirst { it.id == m.i("id") }; if (i >= 0 && players.size > 1) { val p = players.removeAt(i); players.add((i + 1) % (players.size + 1), p); tell() } }
             "start" -> if (step == Step.LOBBY) { players.removeAll { it.bot || left(it) }; blocked()?.let { return say(l, it) }; begin() }
