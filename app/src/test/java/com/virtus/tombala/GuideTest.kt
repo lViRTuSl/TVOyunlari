@@ -47,18 +47,19 @@ class GuideTest {
         val m = AppModel(ApplicationProvider.getApplicationContext())
         rule.mainClock.autoAdvance = false
         rule.setContent { CompositionLocalProvider(LocalInputModeManager provides Remote) { Root(m) } }; rule.mainClock.advanceTimeBy(500)
-        println("Odak başta: ${focus()}")
+        println("Odak başta: ${focus()}"); val cols = Guides.ALL.size / 2
         for ((i, g) in Guides.ALL.withIndex()) {
             // Her seferinde kılavuz iki kez açılır: ikincisi odağın düğmede kaldığını gösterir
-            if (i == 0) key(Key.DirectionDown) else if (i < Guides.ALL.lastIndex) key(Key.DirectionRight) else key(Key.DirectionDown)
+            // Oyunlar iki sıradır; uygulama kılavuzu üstte, indirme kodunun solundadır
+            if (i == 0) key(Key.DirectionDown) else if (i == Guides.ALL.lastIndex) { repeat(4) { key(Key.DirectionUp) }; key(Key.DirectionLeft) } else if (i == cols) { key(Key.DirectionDown); key(Key.DirectionDown); repeat(cols - 1) { key(Key.DirectionLeft) } } else key(Key.DirectionRight)
             repeat(2) {
                 val before = focus(); key(Key.DirectionCenter); assertTrue("$i açılmadı, odak: $before", texts().contains("Önceki") || texts().contains("Anladım")); seen(g.name)
                 for (p in g.pages) { seen(p.title); key(Key.DirectionCenter) }
                 seen("Hangi oyunu oynayalım?")
             }
         }
-        // Kılavuzdan yukarı: sağ üstteki indirme kodu büyür, kapanınca odak ona döner
-        key(Key.DirectionUp); key(Key.DirectionUp); repeat(Guides.ALL.size - 2) { key(Key.DirectionRight) }; key(Key.DirectionUp)
+        // Kılavuzun sağındaki indirme kodu büyür, kapanınca odak ona döner
+        key(Key.DirectionRight)
         repeat(2) { val before = focus(); key(Key.DirectionCenter); assertTrue("İndirme açılmadı, odak: $before", texts().contains("Android telefon")); key(Key.DirectionCenter); seen("Hangi oyunu oynayalım?") }
     }
 }

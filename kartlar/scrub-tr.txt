@@ -1,0 +1,5 @@
+# scrubTV Türkçe ek kelimeleri
+# Uygulama bu dosyayı GitHub'dan kendisi alır: kelime eklemek ya da çıkarmak için yalnız burayı düzenle, yeni sürüm gerekmez.
+#
+# Satır başına bir kelime. Eklemek için kelimeyi yaz, sözlükten çıkarmak için başına "-" koy.
+# "#" ile başlayan satırlar okunmaz.

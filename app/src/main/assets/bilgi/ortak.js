@@ -31,7 +31,7 @@ function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
   var w = ws = new WebSocket('ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
   w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev }) }
-  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; App.view(m); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x) }
+  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'view') { var was = V && V.step; App.view(m); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; draw(); if (m.err) toast(m.err) } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (App.msg) App.msg(m) }
   w.onclose = function () { if (w === ws) lost() }
 }
 function lost() { wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }

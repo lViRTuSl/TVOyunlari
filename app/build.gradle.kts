@@ -11,14 +11,16 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 21
         targetSdk = 35
-        versionCode = 34
-        versionName = "1.20.0"
+        versionCode = 35
+        versionName = "1.21.0"
         // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repositories/1509914598/releases/latest\"")
         // Ana ekrandaki "Uygulamayı indir" kodu: hep son sürümün sabit adlı dosyası (build.yml her yayına koyar)
         buildConfigField("String", "DOWNLOAD_URL", "\"https://github.com/lViRTuSl/TVOyunlari/releases/latest/download/TVOyunlari.apk\"")
         // TabuTV kelime kartları: kartlar/tabu.txt main dalında değişince uygulamalar kendiliğinden alır, sürüm gerekmez (iki adres, boşlukla)
         buildConfigField("String", "CARDS_URL", "\"https://raw.githubusercontent.com/lViRTuSl/TVOyunlari/main/kartlar/tabu.txt https://api.github.com/repositories/1509914598/contents/kartlar/tabu.txt\"")
+        // scrubTV ek kelimeleri: kartlar/scrub-tr.txt ve scrub-en.txt de aynı yolla kendiliğinden yenilenir ({dil} yerine tr ya da en gelir)
+        buildConfigField("String", "WORDS_URL", "\"https://raw.githubusercontent.com/lViRTuSl/TVOyunlari/main/kartlar/scrub-{dil}.txt https://api.github.com/repositories/1509914598/contents/kartlar/scrub-{dil}.txt\"")
         // Güncelleme denemesi: sanal TV'de yayındaki sürüme yenilenecek eski sürüm
         if (project.hasProperty("eski")) { versionCode = 1; versionName = "0.9.0" }
         resourceConfigurations += "tr"

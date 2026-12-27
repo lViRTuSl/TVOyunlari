@@ -1,0 +1,80 @@
+name: scrubtv
+# scrubTV dalı. [sozluk]: yalnız sözlük hammaddesini toplar (scrubtv-ham dalı). Ötekiler: tarayıcı denemesi, birim testler ve APK; [tv] sanal televizyon, [web] yalnız tarayıcı.
+on:
+  push:
+    branches: [scrubtv]
+permissions: { contents: write }
+concurrency: { group: scrubtv, cancel-in-progress: true }
+jobs:
+  sozluk:
+    if: contains(github.event.head_commit.message, '[sozluk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail; mkdir -p /tmp/o /tmp/t; K=https://kaikki.org/dictionary; T=https://downloads.tatoeba.org/exports/per_language
+          (curl -sSfL $K/downloads/tr/tr-extract.jsonl.gz | zcat | python3 tools/scrub/topla.py tr | gzip -9 > /tmp/o/tr.tsv.gz) &
+          (for f in eng/eng_sentences tur/tur_sentences eng/eng-tur_links; do curl -sSfL $T/$f.tsv.bz2 | bunzip2 > /tmp/t/$(basename $f).tsv; done; python3 tools/scrub/topla.py tatoeba /tmp/t | gzip -9 > /tmp/o/cumle.tsv.gz) &
+          curl -sSfL --retry 3 $K/raw-wiktextract-data.jsonl.gz | zcat | grep -E '"(code|lang_code)": "tr"' | python3 tools/scrub/topla.py en | gzip -9 > /tmp/o/en.tsv.gz || true; wait
+          ls -l /tmp/o /tmp/t; for f in /tmp/o/*.gz; do echo $f; zcat $f | wc -l; done | tee /tmp/o/ozet.txt || true
+          cd /tmp/o && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/scrubtv-ham
+  web:
+    if: ${{ !contains(github.event.head_commit.message, '[sozluk]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          kotlinc app/src/main/java/com/virtus/tombala/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party}.kt app/src/main/java/com/virtus/tombala/scrub/{Words,Suffix,Engine,Brain,Table}.kt tools/scrub/Masa.kt -include-runtime -d /tmp/sc.jar 2>&1 | grep -v warning | head -30 &
+          mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0; wait
+      - run: |
+          ln -s /tmp/pw/node_modules node_modules; mkdir -p /tmp/o/tr /tmp/o/en
+          timeout -k 5 400 node tools/scrub/ekran.mjs /tmp/o/tr tr java -cp /tmp/sc.jar > /tmp/o/tr/ekran.txt 2>&1 & T=$!
+          timeout -k 5 400 node tools/scrub/ekran.mjs /tmp/o/en en java -cp /tmp/sc.jar > /tmp/o/en/ekran.txt 2>&1; A=$?; wait $T; T=$?; grep -hv ^TAMAM /tmp/o/*/ekran.txt || true; exit $((A + T))
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q -b scrubtv-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" scrubtv-out
+  uygulama:
+    if: ${{ !contains(github.event.head_commit.message, '[web]') && !contains(github.event.head_commit.message, '[sozluk]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-14 }
+      - run: |
+          chmod +x gradlew; mkdir -p /tmp/o
+          ./gradlew --continue testDebugUnitTest --tests '*ScrubTest*' --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.guide*Scrub*' --tests '*ScreenshotTest.guideApp*' assembleRelease > build.log 2>&1 || true
+          grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
+          ./gradlew lintRelease > lint.log 2>&1 || true; grep -hE "NewApi" app/build/reports/lint-results-release.txt lint.log 2>/dev/null | sort -u | head -40 > /tmp/o/lint.txt
+          cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk /tmp/o/ 2>/dev/null || true
+          cd /tmp/o && git init -q -b scrubtv-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" scrubtv-apk
+          grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt
+  televizyon:
+    needs: uygulama
+    if: contains(github.event.head_commit.message, '[tv]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; sudo chmod 666 /dev/kvm; mkdir -p /tmp/o; pip install -q --break-system-packages pillow
+          git clone -q --depth 1 -b scrubtv-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa
+      - env: { EKRAN: 3840x2160x640, PENCERE: 1920x1080x320 }
+        run: timeout 1100 bash tools/emu/emu.sh 30 android-tv x86 1536 swiftshader_indirect tv_1080p -- bash -c 'bash tools/scrub/tv.sh /tmp/pa/app-release.apk tr; bash tools/scrub/tv.sh /tmp/pa/app-release.apk en'
+      - if: always()
+        run: |
+          cd /tmp/o && rm -f logcat.txt && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/scrubtv-a30
