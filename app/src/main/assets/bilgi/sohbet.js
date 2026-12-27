@@ -77,7 +77,7 @@ var Sohbet = (function () {
     var ab = window.appBack; window.appBack = function () { if (S.open) { S.close(); return true } if (S.over) { S.exit(); return true } return ab ? ab() : false }
     if (S.guest && brd()) document.documentElement.setAttribute('data-izle', '1')
     // Aktarma sunucusu nabzı oyunu uyandırmadan cevaplar
-    timer = setInterval(function () { if (S.guest) send({ t: 'p' }) }, 5000); setInterval(function () { if (S.on) S.draw() }, 1000)
+    timer = setInterval(function () { if (S.guest) send({ t: 'p' }) }, 5000); setInterval(function () { if (S.on) S.draw() }, 1000); window.addEventListener('resize', function () { setTimeout(function () { if (S.on) S.draw() }, 120) })
   }
   return S
 })()
