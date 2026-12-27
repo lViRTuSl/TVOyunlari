@@ -24,9 +24,11 @@ class Rules(m: Obj = emptyMap(), private val tr: Boolean = true) {
     private fun n(k: String, l: List<Int>) = ((v[k] as? Number)?.toInt() ?: l[0]).let { if (it in l) it else l[0] }
     val theme get() = n("theme", (0 until THEMES.size).toList())
     val level get() = n("level", listOf(1, 0, 2)); val limit get() = n("limit", LIMITS); val length get() = n("length", listOf(0, 1, 2)); val teams get() = n("teams", listOf(0, 2, 3, 4)); val size get() = n("size", listOf(2, 3, 4))
+    /** Masanın İngilizce seviyesi: kurulumda seçilir, herkes kendi telefonunda değiştirebilir. */
+    val cefr get() = n("cefr", listOf(1, 0, 2, 3, 4, 5))
     val preset get() = PRESETS.indices.firstOrNull { i -> PRESETS[i].all { (k, x) -> if (x is Boolean) this[k] == x else (v[k] as? Number)?.toInt() == x } } ?: -1
     fun with(m: Obj): Rules { val x = HashMap(v); m["preset"]?.let { p -> PRESETS.getOrNull((p as? Number)?.toInt() ?: -1)?.let { x.putAll(it) } }; x.putAll(m.filterKeys { it in KEYS }); return Rules(x, tr) }
-    fun toMap(): Obj = mapOf("theme" to theme, "level" to level, "limit" to limit, "length" to length, "teams" to teams, "size" to size, "preset" to preset) + SWITCHES.associate { it.k to this[it.k] }
+    fun toMap(): Obj = mapOf("theme" to theme, "level" to level, "limit" to limit, "length" to length, "teams" to teams, "size" to size, "cefr" to cefr, "preset" to preset) + SWITCHES.associate { it.k to this[it.k] }
 
     class Switch(val k: String, val t: String, val x: String, val only: String = "")
     companion object {
@@ -42,7 +44,7 @@ class Rules(m: Obj = emptyMap(), private val tr: Boolean = true) {
             mapOf("help" to false, "bots" to true, "suffix" to false, "dispute" to false, "level" to 1, "limit" to 120, "length" to 0),
             mapOf("help" to false, "bots" to true, "suffix" to false, "dispute" to true, "level" to 2, "limit" to 90, "length" to 0),
         )
-        private val KEYS = SWITCHES.map { it.k } + listOf("theme", "level", "limit", "length", "teams", "size")
+        private val KEYS = SWITCHES.map { it.k } + listOf("theme", "level", "limit", "length", "teams", "size", "cefr")
         fun spec(tr: Boolean): Obj = mapOf("themes" to THEMES, "limits" to LIMITS, "levels" to BOTS, "cefr" to LEVELS, "lengths" to listOf("Tam", "Orta", "Kısa"), "teams" to listOf(0, 2, 3, 4), "sizes" to listOf(2, 3, 4), "sw" to SWITCHES.filter { it.only.isEmpty() || it.only == if (tr) "tr" else "en" }.map { mapOf("k" to it.k, "t" to it.t, "x" to it.x) })
     }
 }

@@ -66,7 +66,7 @@ function vw() { return document.documentElement.clientWidth || window.innerWidth
 function vh() { return document.documentElement.clientHeight || window.innerHeight }
 function size() {
   var w = vw(), h = vh(), wide = w > h * 1.120, c = document.documentElement
-  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); var ob = board || own && (!V || V.step == 'LOBBY'); if (!ob && !wide) c.className = c.className.replace('nar', 'dik')
+  c.className = (TV ? 'tv ' : '') + (wide ? 'wide' : 'nar'); var ob = board || App.tab || own && (!V || V.step == 'LOBBY'); if (!ob && !wide) c.className = c.className.replace('nar', 'dik')
   // Telefon masa olunca (sml) kurulum yazıları telefon boyunda durur, masa ekranı kendi ölçüsünü verebilir
   var m = Math.min(w, h), sml = ob && !TV && m < 600, f = sml && (!V || V.step == 'LOBBY') ? Math.max(13, Math.min(18, m / 25)) : sml && App.fs ? App.fs(w, h, wide) : 0; if (sml) c.className += ' sml'
   c.style.fontSize = document.body.style.fontSize = (f || (board && wide ? Math.min(h / 40, w / 68) : Math.max(14, Math.min(22, Math.min(w, h) / (wide ? 21 : 23))))) + 'px'

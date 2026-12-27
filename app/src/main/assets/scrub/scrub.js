@@ -3,6 +3,7 @@
 (function () {
 'use strict'
 var EN = location.port == '8840' || /[?&]l=en/.test(SEARCH), weak = !!(N && N.weak && N.weak()), endAt = 0, frozen = -1, lastQ = -1, lastStep = '', lastId = '', U = 16
+var CFX = ['Ortaokul başı', 'Ortaokul sonu', 'Lise başı', 'Lise sonu', 'Üniversite', 'Ana dil gibi']
 var CF = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], CFN = ['Başlangıç', 'Temel', 'Orta', 'Orta üstü', 'İleri', 'Usta'], TC = ['#FF6A3D', '#2F9DE8', '#2FB56A', '#E0A416']
 function logo() { return '<div class="slogo"><span>' + ['s', 'c', 'r', 'u', 'b'].map(function (c) { return '<i class="tl">' + c + '</i>' }).join('') + '<i class="tl nw">TV</i></span>' + (EN ? '<b>English</b>' : '') + '</div>' }
 App.logo = logo(); if (EN) { App.title = 'scrubTV English'; App.info = 'Oynarken İngilizce öğreten kelime oyunu'; document.title = App.title }
@@ -34,22 +35,29 @@ function pic(s) { return V.teams ? '<span class="av" style="background:' + TC[s.
 function sg(n) { return (n < 0 ? '−' : '') + Math.abs(n) }
 function qs(s) { return document.querySelector(s) }
 function at(x, y) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;' }
+/** Tahtayı gösteren ekran: televizyon, masa olan telefon ya da "Tahta" sayfasını açan oyuncu (App.tab). */
+function brd() { return board || !!App.tab }
+/** Bu telefon oyunu kuruyor; masa mı, oyuncu mu olacağı seçilir. */
+function roles() { return !TV && !guest && (board || own) }
+function bots() { return V.players.some(function (p) { return p.bot && p.at >= 0 }) }
 function humans() { return V.players.filter(function (p) { return !p.bot && p.at >= 0 && p.on }).length }
 function lev(l) { return l ? '<i class="cf cf' + l + '">' + CF[l - 1] + '</i>' : '' }
 function seg(a, l, on, f) { var h = '', i; for (i = 0; i < l.length; i++) h += '<button class="f' + (l[i] === on ? ' on' : '') + '" data-a="' + a + '" data-v="' + l[i] + '" data-k="' + a + i + '">' + f(l[i], i) + '</button>'; return '<div class="seg">' + h + '</div>' }
 /** Oyunu durdurmadan açılan pencere: kendi telefonundaki küçük işler masayı bekletmez. */
 function box0(t, x, l, c) { sheet = l || 'x'; $('sheet').innerHTML = '<div class="bx ' + (c || '') + '">' + (t ? '<h2>' + t + '</h2>' : '') + (x ? '<p class="dim" style="margin-top:.4em">' + x + '</p>' : '') + l + '</div>'; $('sheet').className = 'on'; focusMain() }
-var ICO = { mix: 'M4 7h3l10 10h3M17 14l3 3-3 3M4 17h3l3-3M14 10l3-3h3M17 4l3 3-3 3', swap: 'M5 9h13M15 5l4 4-4 4M19 16H6M9 12l-4 4 4 4', pass: 'M5 6l7 6-7 6zM13 6l7 6-7 6z', hint: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3z', book: 'M4 5a3 3 0 0 1 3-1h5v16H7a3 3 0 0 0-3 1zM20 5a3 3 0 0 0-3-1h-5v16h5a3 3 0 0 1 3 1z', back: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3', say: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', zoom: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L21 21M8 10.500h5M10.500 8v5' }
+var ICO = { mix: 'M4 7h3l10 10h3M17 14l3 3-3 3M4 17h3l3-3M14 10l3-3h3M17 4l3 3-3 3', swap: 'M5 9h13M15 5l4 4-4 4M19 16H6M9 12l-4 4 4 4', pass: 'M5 6l7 6-7 6zM13 6l7 6-7 6z', hint: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3z', book: 'M4 5a3 3 0 0 1 3-1h5v16H7a3 3 0 0 0-3 1zM20 5a3 3 0 0 0-3-1h-5v16h5a3 3 0 0 1 3 1z', back: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3', say: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', board: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', hand: 'M3 13h6v7H3zM9.500 13h5v7h-5zM15 13h6v7h-6zM8 4h8v6H8z', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', plus: 'M12 5v14M5 12h14', zoom: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L21 21M8 10.500h5M10.500 8v5' }
 function ico(k) { return '<svg class="ico" viewBox="0 0 24 24"><path d="' + ICO[k] + '" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
 
 // Durum
 var landing = {}, landMs = 0, evKey = ''
 App.view = function (m) {
   var i, ev = [], same = V && lastId == m.id, was = lastStep, fresh = !V || was != m.step || !same, old = V
+  if (App.tab && (m.step != 'PLAY' || m.turn && !(old && old.turn) || m.vote || m.check)) { App.tab = false; size() }
+  if (old && m.step != 'OVER') m.players.forEach(function (p) { if (!p.bot && p.id !== m.me && !old.players.some(function (q) { return q.id == p.id })) { toast(p.name + ' katıldı'); tune([523, 784], .09, .16) } })
   if (m.g) { if (!same) { lastQ = -1; landing = {}; pl = {}; sel = -1; cur = null; swp = null } for (i = 0; i < m.g.ev.length; i++) if (m.g.ev[i].q > lastQ && same && lastQ >= 0) ev.push(m.g.ev[i]); if (m.g.ev.length) lastQ = m.g.ev[m.g.ev.length - 1].q } else lastQ = -1
   var g0 = {}; ev.forEach(function (e) { if (e.k == 'play' && e.p === mineAt()) for (var j = 0; j < e.puts.length; j += 3) if (pl[e.puts[j]]) g0[e.q] = true })
   V = m; W = null; lastStep = m.step; lastId = m.id; endAt = Date.now() + m.left; frozen = m.paused || m.left < 0 ? m.left : -1; loadAll()
-  if (old && old.g && m.g && old.g.rev != m.g.rev) { ghost = []; mate = []; pv = null }
+  if (old && old.g && m.g && old.g.rev != m.g.rev) { ghost = []; mate = []; pv = null; noz = false; if (azm) { zm = 1; azm = false } }
   ev.forEach(function (e) { if (e.k != 'play') return; landing = {}; if (!g0[e.q]) for (var j = 0; j < e.puts.length; j += 3) landing[e.puts[j]] = .42 + j / 3 * .13 }); if (!same && m.g) landing = {}
   if (fresh) {
     if (m.step != 'OVER') $('fx').innerHTML = ''; if (sheet) closeSheet()
@@ -62,17 +70,17 @@ App.view = function (m) {
   if (fresh && TV) focusMain()
 }
 App.msg = function (m) {
-  if (m.t == 'pv') { if (m.k == seq) { pv = m; if ($('inf')) { info(); acts(); preview() } } }
+  if (m.t == 'pv') { if (m.k == seq) { pv = m; if ($('inf')) { info(); if (!hv) acts(); rate(); preview() } } }
   else if (m.t == 'dr') { if (V && V.g && m.p === V.g.cur) { ghost = m.c; mate = m.m || []; ghosts(); if (board && m.c.length > dn) clack(.25); dn = m.c.length } }
   else if (m.t == 'card') cardBox(m)
 }
 var dn = 0
 window.draw = function () {
-  if (ask) return drawAsk()
-  document.body.className = 'th' + (V ? V.rules.theme : 0) + (board ? ' brd' : ' phn') + (weak ? ' weak' : '') + (EN ? ' en' : ''); Tema.scene(V ? V.rules.theme : 0, weak)
+  if (ask) return drawAsk1()
+  document.body.className = 'th' + (V ? V.rules.theme : 0) + (brd() ? ' brd' : ' phn') + (weak ? ' weak' : '') + (EN ? ' en' : ''); Tema.scene(V ? V.rules.theme : 0, weak)
   if (!V && !W) { frame('wait', '<div class="rdy"><div class="spin"></div></div>'); return }
-  if (W) return drawWho()
-  if (!board && !(own && V.step == 'LOBBY')) return phone()
+  if (W) { if (auto && !W.err) { auto = false; A.join(); return } return drawWho1() }
+  if (!brd() && !(own && V.step == 'LOBBY')) return phone()
   if (V.step == 'LOBBY') lobby(); else if (V.step == 'PLAY') table(); else if (V.step == 'QUIZ') quizTv(); else overTv()
 }
 
@@ -88,13 +96,26 @@ function lobby() {
   p = '<div class="seats1">' + p + (n > 1 ? '<p class="dim sm" style="margin-top:.5em">Yer değiştirmek için ada bas</p>' : '') + (V.record.w ? '<p class="sm rkr">En yüksek hamle: <b class="ac">' + esc(V.record.w) + ' ' + V.record.s + '</b><br>' + esc(V.record.who) + '</p>' : '') + '</div>'
   head = logo() + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''); go = btn('start', V.blocked || (own && n < 2 ? 'Bilgisayara karşı başla' : 'Oyunu başlat'), V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''); more = btn('how', 'Nasıl oynanır', '') + btn('rule', 'Tüm kurallar', '')
   side = Sohbet.card() + (V.url ? QR.svg(V.url) + '<p style="margin-top:.5em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="ac" style="font-weight:700">' + (guest ? '' : esc(V.url.replace(/^http:\/\/|\/$/g, ''))) + '</p>' : '<div class="card" style="padding:1.200em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Cihaz ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + p
-  var my = EN && me1 ? '<h3>İngilizce seviyen</h3>' + levels(V.level) : ''
-  if (small()) smallLobby(head, side, my + '<h3>Tema</h3><div class="tms">' + th + '</div><h3>Hazır ayar</h3>' + pre + '<h3>Seçenekler</h3><div class="sws">' + w + '</div><h3>Hamle süresi</h3>' + lim + '<h3>Oyun boyu</h3>' + ln + '<h3>Bilgisayar</h3>' + lv + '<h3>Bilgisayarla birlikte</h3>' + sz + '<h3>Takım</h3>' + tm + '<div class="xt">' + more + '</div>', go)
-  else { frame('lob', '<div class="lob pn"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + head + '</div><div class="tms">' + th + '</div><div class="row ln"><div class="half"><h3>Hazır ayar</h3>' + pre + '</div><div class="half"><h3>Bilgisayar</h3>' + lv + '</div></div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>Hamle süresi</h3>' + lim + '</div><div class="half"><h3>Oyun boyu</h3>' + ln + '</div></div><div class="row ln"><div class="half"><h3>Takım</h3>' + tm + '</div><div class="half"><h3>Masada</h3>' + sz + '</div></div><div class="go">' + go + more + '</div>'); $('lr').className = 'r' + (n > 4 ? ' lot' : ''); put('lr', side) }
+  var lvl = EN ? levels(r.cefr, 'cefr') : '', call = V.url && roles() ? btn('invite', 'Arkadaşını çağır', 'cal') : ''
+  var top = '<h3>Bu telefon</h3>' + pick2(own ? 'own' : 'host') + (EN ? '<h3>İngilizce seviyesi</h3>' + lvl : ''), wd = vw() > vh()
+  if (small()) smallLobby(head, (wd ? '' : top) + '<h3>Arkadaşını çağır</h3>' + side, (wd ? top : '') + '<h3>Tema</h3><div class="tms">' + th + '</div><h3>Hazır ayar</h3>' + pre + '<h3>Seçenekler</h3><div class="sws">' + w + '</div><h3>Hamle süresi</h3>' + lim + '<h3>Oyun boyu</h3>' + ln + '<h3>Bilgisayar</h3>' + lv + '<h3>Bilgisayarla birlikte</h3>' + sz + '<h3>Takım</h3>' + tm + '<div class="xt">' + more + '</div>', '<div class="ft2">' + call + go + '</div>')
+  else { frame('lob', '<div class="lob pn"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>'); put('ll', '<div class="row">' + (roles() ? head.replace('<div class="grow"></div>', '<div class="grow"></div><div class="seg rl2"><button class="f' + (own ? ' on' : '') + '" data-a="own" data-k="own">Oyuncu + tahta</button><button class="f' + (own ? '' : ' on') + '" data-a="host" data-k="host">Sadece tahta</button></div><div class="grow"></div>') : head) + '</div>' + (EN ? '<div class="row ln cfl"><h3>İngilizce seviyesi</h3><div class="grow">' + lvl + '</div></div>' : '') + '<div class="tms">' + th + '</div><div class="row ln"><div class="half"><h3>Hazır ayar</h3>' + pre + '</div><div class="half"><h3>Bilgisayar</h3>' + lv + '</div></div><div class="sws">' + w + '</div><div class="row ln"><div class="half"><h3>Hamle süresi</h3>' + lim + '</div><div class="half"><h3>Oyun boyu</h3>' + ln + '</div></div><div class="row ln"><div class="half"><h3>Takım</h3>' + tm + '</div><div class="half"><h3>Masada</h3>' + sz + '</div></div><div class="go">' + go + more + '</div>'); $('lr').className = 'r' + (n > 4 ? ' lot' : ''); put('lr', side) }
   if (sheet == 'shelf') shelf()
 }
 function themeBtn(i, on, name) { return '<div class="tw1"><button class="tmb f tm' + i + (on == i ? ' on' : '') + '" data-a="theme" data-v="' + i + '" data-k="t' + i + '"><u>A</u><u>' + (EN ? 'B' : 'Ş') + '</u><u>' + (EN ? 'C' : 'K') + '</u><b>' + name + '</b></button></div>' }
-function levels(on) { var h = '', i; for (i = 0; i < 6; i++) h += '<button class="lv1 f' + (on === i ? ' on' : '') + '" data-a="mylevel" data-v="' + i + '" data-k="lv' + i + '">' + lev(i + 1) + '<b>' + CFN[i] + '</b></button>'; return '<div class="lvs">' + h + '</div><p class="dim sm">Ortaokulda çoğunlukla A1-A2, lisede B1-B2. İstediğin an değişir; ipuçları, test ve ek puan buna göre gelir.</p>' }
+function pick2(on) { return '<div class="pk2"><button class="pk f' + (on == 'own' ? ' on' : '') + '" data-a="own" data-k="own">' + ico('hand') + '<b>Oyuncu + tahta</b><small>Sen de bu telefondan oynarsın</small></button><button class="pk f' + (on == 'host' ? ' on' : '') + '" data-a="host" data-k="host">' + ico('board') + '<b>Sadece tahta</b><small>Ekran ortada durur, herkes kendi telefonundan oynar</small></button></div>' }
+/** İlk ekran: bu telefonda oyun kurulur ya da kurulu oyuna katılınır. */
+function drawAsk1() {
+  frame('page', '<div class="page"><div class="in" id="pg"></div></div>')
+  put('pg', '<div class="mid" style="margin:1.300em 0 .8em">' + logo() + '<p class="dim" style="margin-top:.5em">' + App.info + '</p></div>' + (EN ? '<h3>İngilizce seviyen</h3>' + levels(form.level == null ? 1 : form.level) : '') + '<h3>Bu telefonda oyun kur</h3>' + pick2('') + '<p class="dim sm mid" style="margin-top:.5em">İkisinde de arkadaşların QR kodu okutup katılır, boş yerlere bilgisayar oturur.</p>' + (N.canScan() ? '<h3>Kurulu oyuna katıl</h3>' + btn('scan', 'QR kodu okut', 'w') : '') + btn('exit', 'Oyun seçimi', 's w'))
+}
+function drawWho1() {
+  frame('page', '<div class="page"><div class="in" id="pg"></div></div>'); var i, l = form.level == null ? W.level || 0 : form.level
+  var h = '<div class="mid" style="margin:1.200em 0">' + logo() + '</div><div class="card" style="padding:1.200em"><h2 style="margin-bottom:.6em">Adın ne?</h2><input class="inp" id="nm" data-k="nm" maxlength="14" autocomplete="off" value="' + esc(form.name) + '" placeholder="Adını yaz">' + (EN ? '<h3 style="margin-top:.8em">İngilizce seviyen</h3>' + levels(l) : '') + btn('join', own ? 'Masaya otur' : 'Oyuna katıl', 'p w') + '</div>'
+  if (W.gone.length) { h += '<h3 class="dim" style="margin:1.300em 0 .2em">Bağlantın koptuysa adını seç</h3>'; for (i = 0; i < W.gone.length; i++) h += '<button class="btn w f" style="text-align:left" data-a="claim" data-v="' + W.gone[i].id + '">' + av(W.gone[i]) + ' &nbsp;' + esc(W.gone[i].name) + '</button>' }
+  if (own) h += btn('host', 'Oynamayacağım, yalnız tahta olsun', 's w'); put('pg', h)
+}
+function levels(on, a) { var h = '', i; for (i = 0; i < 6; i++) h += '<button class="lv1 f' + (on === i ? ' on' : '') + '" data-a="' + (a || 'mylevel') + '" data-v="' + i + '" data-k="lv' + i + '">' + lev(i + 1) + '<b>' + CFN[i] + '</b><small>' + CFX[i] + '</small></button>'; return '<div class="lvs">' + h + '</div><p class="dim sm lvn">' + (a ? 'Herkes için geçer. İsteyen kendi telefonunda değiştirir.' : 'İpuçları, test ve ek puan buna göre gelir, istediğin an değişir.') + '</p>' }
 function ago(t) { var d = Math.max(0, Date.now() - t) / 60000; return d < 60 ? Math.round(d) + ' dk önce' : d < 1440 ? Math.round(d / 60) + ' saat önce' : Math.round(d / 1440) + ' gün önce' }
 function shelf() {
   var h = '', i; for (i = 0; i < V.saved.length && i < 5; i++) { var s = V.saved[i]; h += '<div class="sv row"><div class="grow"><b>' + s.n + ' hamle' + (s.over ? ', bitti' : '') + '</b><small class="cut">' + esc(s.names.join(', ')) + ' · ' + ago(s.at) + '</small></div>' + (s.over ? '' : btn('load', 'Sürdür', 's p', 'data-v="' + s.id + '"')) + ' &nbsp;' + btn('del', 'Sil', 's bad', 'data-v="' + s.id + '"') + '</div>' }
@@ -104,7 +125,7 @@ function shelf() {
 function how() {
   var l = [['Amaç', '7 taşınla tahtada kelime kurup en çok puanı toplamak. Taşın köşesindeki sayı onun puanıdır.'], ['İlk kelime', 'Ortadaki yıldızdan geçer. Sonraki her kelime tahtadaki taşlara değer; soldan sağa ya da yukarıdan aşağı okunur.'], ['Sıra sende', 'Taşı tahtaya sürükle ya da önce kareye, sonra taşlara dokun. Puanın oynamadan önce görünür, beğenince "Oyna"ya bas.'], ['Renkli kareler', 'H×2 ve H×3 harfin, K×2 ve K×3 kelimenin puanını katlar. Yalnız üstüne yeni taş konduğunda sayılır.'], ["7'de 7", 'Yedi taşını birden oynarsan 50 puan daha.'], ['Boş taş', 'İki boş taş her harfin yerine geçer, puanı sıfırdır.']]
   if (EN) l.push(['Öğren', 'Her kelimenin Türkçesi, okunuşu ve örnek cümlesi ekrana gelir. Tahtadaki taşa dokununca sen de açarsın.'], ['Seviyen', 'Telefonunda A1\'den C2\'ye seçersin. Kendi seviyenden kelime 5, üstünden kelime 10 puan daha getirir.'], ['Mini test', 'Oyun sonunda çıkan kelimelerden sorulur, doğru başına 5 puan. Bilemediklerin defterine girer ve sonraki oyunda ipucu olarak döner.'])
-  l.push(['Kolay oyun', 'Açıkken ipucu bedavadır, "Yerleştir" kelimeyi yerine koyar. Kapalıyken ipucu 2, 3 ve 5 puandır.'], ['Televizyonsuz', 'Uygulamada "Bu telefonda oyna"yı seç: tek başına bilgisayara karşı ya da QR okutan arkadaşlarınla.']); return l
+  l.push(['Kolay oyun', 'Açıkken ipucu bedavadır, "Yerleştir" kelimeyi yerine koyar. Kapalıyken ipucu 2, 3 ve 5 puandır.'], ['Televizyonsuz', 'Uygulamada "Oyuncu + tahta"yı seçersen sen de oynarsın: tek başına bilgisayara karşı ya da QR okutan arkadaşlarınla. "Sadece tahta"da ekran ortada durur.'], ['Tahtayı büyüt', 'İki parmakla ya da çift dokunarak yakınlaş, köşedeki düğmeyle tamamına dön. Taş sürüklerken tahta kendiliğinden yakınlaşır.']); return l
 }
 function allr() {
   var l = [['Taşlar', '100 taş vardır, ikisi boştur. Hamleden sonra elin torbadan yediye tamamlanır. Orta ve kısa oyunda torba daha küçüktür.'], ['Değiştir ve pas', 'Sıranı vererek istediğin taşları torbadan değiştirebilirsin, torbada 7 taştan az kalınca değişim olmaz. İstersen pas geçersin.'], ['Sözlük', 'Kelimeyi oyun denetler. Sözlükte olmayan kelimeyi "Masaya sor" ile sorabilirsin: çoğunluk kabul ederse kelime bu cihazın sözlüğüne girer.'], ['İtiraz', 'Açıksa sözlük uyarmaz, kelimeyi rakipler denetler. İtiraz haklıysa taşlar geri döner ve sıra geçer, boşa çıkarsa itiraz eden 10 puan kaybeder.']]
@@ -144,9 +165,9 @@ function table() {
   put('lh1', logo())
   for (i = 0; i < l.length; i++) { var p = l[i], on = !g.over && g.cur == p.at && !V.check; s += '<div class="st pn' + (on ? ' on2' : '') + (p.on ? '' : ' off') + '" id="s' + p.at + '" style="border-left-color:' + col(p) + '"><div class="row">' + pic(p) + '<div class="grow"><b class="cut">' + esc(p.name) + '</b><small class="cut">' + (p.crew ? p.crew.map(function (q) { return esc(q.name) }).join(', ') : !p.on ? 'Telefonu koptu' : on ? p.bot ? 'Düşünüyor' : 'Sıra onda' : p.n + ' taş') + '</small></div><u class="ac">' + sg(p.score) + '</u></div>' + (on ? '<div class="tb1"><i id="tb"></i><span id="tm"></span></div>' : '') + '</div>' }
   put('se', s)
-  put('ct1', '<div class="row bagr pn"><div class="bag">' + BAG + '<b>' + g.bag + '</b></div><small class="dim">torbada<br>kalan taş</small><div class="grow"></div>' + btn('hold', V.held ? 'Devam et' : 'Duraklat', 's') + '</div>')
+  put('ct1', '<div class="row bagr pn"><div class="bag">' + BAG + '<b>' + g.bag + '</b></div><small class="dim">torbada<br>kalan taş</small><div class="grow"></div>' + (App.tab ? btn('hand1', 'Taşlarım', 's p') : btn('hold', V.held ? 'Devam et' : 'Duraklat', 's')) + '</div>')
   put('wc', panel()); l = g.log.slice(nar ? -3 : -5).reverse(); if (g.log.length && !V.check && !V.vote) l = l.slice(1); for (i = 0; i < l.length; i++) lo += '<div class="lg1"><i style="background:' + col(seat(l[i].p)) + '"></i><b class="grow cut">' + l[i].w + '</b><u>' + l[i].s + '</u></div>'
-  put('lo', (bub ? '<div class="bub">' + bub + '</div>' : '') + lo); put('q1', V.url ? '<div class="row q1 pn"><div class="qrb">' + QR.svg(V.url) + '</div><div class="grow"><b>Sen de katıl</b><small class="dim">Kamerayla okut</small></div></div>' : '')
+  put('lo', (board && roles() && bots() ? btn('own', 'Ben de oynayayım', 's p jn') : '') + (bub ? '<div class="bub">' + bub + '</div>' : '') + lo); put('q1', V.url ? '<div class="row q1 pn"><div class="qrb">' + QR.svg(V.url) + '</div><div class="grow"><b>Sen de katıl</b><small class="dim">Kamerayla okut</small></div></div>' : '')
   put('hp1', V.paused ? '<div class="hp pn">' + (V.held ? 'Oyun duraklatıldı' : 'Telefonların bağlanması bekleniyor') + '</div>' : '')
 }
 var BAG = '<svg viewBox="0 0 48 52"><path d="M15 12c-9 9-13 18-12 27 1 8 7 11 21 11s20-3 21-11c1-9-3-18-12-27z" fill="#C9632F"/><path d="M15 12c-9 9-13 18-12 27 1 8 7 11 21 11C12 46 11 24 21 12z" fill="#A84C1F"/><path d="M13 3l5 4 6-5 6 5 5-4-3 10H16z" fill="#E08A4F"/><rect x="13" y="10" width="22" height="5" rx="2.500" fill="#FFD166"/></svg>'
@@ -159,7 +180,7 @@ function panel() {
   var k = g.cards.filter(function (x) { return x.w == l.w[0] })[0]
   return '<div class="wc1 pn"><div class="row"><small class="ac grow cut">' + nm(l.p) + '</small><b class="ps">+' + l.s + '</b></div>' + word(l.w[0], fit(l.w[0])) + (k ? body(k) : '') + (l.w.length > 1 ? '<p class="dim sm">Ayrıca: ' + l.w.slice(1).join(', ') + '</p>' : '') + '</div>'
 }
-function fit(w) { return Math.min(2.100, (board ? small() ? 13 : 11.200 : 14) / w.length) }
+function fit(w) { return Math.min(2.100, (brd() ? small() ? 13 : 11.200 : 14) / w.length) }
 /** Kelime kartının içi: seviye, okunuş, anlam, örnek. */
 function body(k, f) {
   if (!EN) return k.m ? '<p class="mn">' + esc(k.m) + '</p>' : ''
@@ -177,7 +198,7 @@ function el(cls, html, css, ms, box) { var d = document.createElement('div'); d.
 function tf(d, x, y, r, s) { d.style.webkitTransform = d.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)' + (r ? ' rotate(' + r + 'deg)' : '') + (s != null && s != 1 ? ' scale(' + s.toFixed(3) + ')' : '') }
 function box(e) { e = typeof e == 'string' ? $(e) : e; if (!e) return null; var r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2, r.width] : null }
 function mineAt() { var p = V && !board && me(); return p && p.at >= 0 ? p.at : -2 }
-function seatBox(p) { return p === mineAt() ? box('rkz') : box('s' + p) }
+function seatBox(p) { return p === mineAt() && $('rkz') ? box('rkz') : box('s' + p) }
 function fly(html, a, b, ms, wait) { if (!a || !b) return; var s = b[2] * .92, d = el('fc', html, 'font-size:' + s + 'px;opacity:0', ms + wait + 60); tf(d, a[0] - s / 2, a[1] - s / 2, -40, 1.500); setTimeout(function () { d.style.opacity = 1; d.style.webkitTransition = '-webkit-transform ' + ms + 'ms cubic-bezier(.25,.75,.35,1)'; d.style.transition = 'transform ' + ms + 'ms cubic-bezier(.25,.75,.35,1)'; d.offsetWidth; tf(d, b[0] - s / 2, b[1] - s / 2, 0, 1) }, wait + 10) }
 function banner(x, cls, ms) { el('bn ' + (cls || ''), '<div>' + x + '</div>', '', ms || 2200) }
 function sparks(a, n, r0) { if (!a) return; if (weak) n = Math.ceil(n / 3); for (var i = 0; i < n; i++) (function (i) { var t = Math.random() * 6.300, r = (50 + Math.random() * 130) * (r0 || 1) * (board ? U / 14 : .7), d = el('sk', '', at(a[0], a[1]) + 'background:' + hue(i * 3) + ';transition:all .9s cubic-bezier(.1,.7,.3,1);-webkit-transition:all .9s cubic-bezier(.1,.7,.3,1)', 1050); setTimeout(function () { tf(d, Math.cos(t) * r, Math.sin(t) * r, 300, .2); d.style.opacity = 0 }, 20) })(i) }
@@ -235,6 +256,8 @@ function overTv() {
 
 // Telefon. pl[hücre] = {t taş, l harf}; ord = ıstakadaki taşlar (tahtaya konanın yeri -1)
 var pl = {}, ord = [], sel = -1, cur = null, swp = null, seq = 0, wasTurn = false, G = null, els = {}, zm = 1, zx = .5, zy = .5, D = null, shapeKey = '', lastExam = '', shownWas = 0
+// azm: taş sürüklenirken kendiliğinden yakınlaştı, hamleden sonra geri açılır. noz: bu turda kendiliğinden yakınlaşma yok. hv: parmağın altındaki taşın düşeceği kare
+var azm = false, noz = false, hv = null, okw = false
 function act(a) { send({ t: 'act', a: a }) }
 function isB(t) { return t >= 98 }
 function face1(t) { if (isB(t)) return Tema.tile('', 0); var i = V.hand.indexOf(t), l = V.tiles[i]; return Tema.tile(L(l), V.abc.v[l]) }
@@ -288,17 +311,34 @@ function box2(id, q) { var s = $(id).style; s.left = q[0].toFixed(1) + 'px'; s.t
 function play(p) {
   if (frame('hand', '<div class="ply"><div id="hd"></div><div id="ss"></div><div id="vp">' + bdHtml() + '</div><button id="zb" data-a="zoom"></button><div id="inf"></div><div id="rkz" class="rkb"></div><div id="ac1"></div><div id="ac2"></div><div id="hl"></div></div>')) { els = {}; bind() }
   var g = V.g, my = V.turn && !V.paused, s = seat(p.at), t, h, i; V.turn1 = V.turn
-  G = geo();[['hd', G.hd], ['ss', G.ss], ['vp', G.bd], ['inf', G.inf], ['rkz', G.rk], ['ac1', G.ac1], ['ac2', G.ac2]].forEach(function (x) { box2(x[0], x[1]) }); box2('zb', [G.bd[0] + G.bd[2] - 2.500 * G.e, G.bd[1] + G.bd[3] - 2.500 * G.e, 2.300 * G.e, 2.300 * G.e]); put('zb', ico('zoom'))
+  G = geo();[['hd', G.hd], ['ss', G.ss], ['vp', G.bd], ['inf', G.inf], ['rkz', G.rk], ['ac1', G.ac1], ['ac2', G.ac2]].forEach(function (x) { box2(x[0], x[1]) }); box2('zb', [G.bd[0] + G.bd[2] - 2.500 * G.e, G.bd[1] + G.bd[3] - 2.500 * G.e, 2.300 * G.e, 2.300 * G.e]); put('zb', ico(zm > 1 ? 'fit' : 'zoom'))
   sync(); if (!V.turn) swp = null; layBoard()
   document.body.classList[my ? 'add' : 'remove']('mine')
   t = V.paused ? V.held ? 'Durdu' : 'Masa bekleniyor' : V.vote ? 'Oylama' : V.check ? 'İtiraz?' : g.over ? 'Bitti' : my ? 'Sıra sende' : 'Sıra: ' + nm(g.cur)
-  put('hd', face(p) + '<div class="nme"><b class="cut">' + esc(p.name) + (EN ? ' ' + lev(V.level + 1) : '') + '</b><small class="ac">' + sg(s.score) + ' puan</small></div><div class="tu' + (my ? ' hot1' : ' pn') + '">' + t + '<span id="tm"></span></div>')
-  h = sts().map(function (q) { return '<div class="cp pn' + (!g.over && g.cur == q.at ? ' on2' : '') + (q.on ? '' : ' off') + '" id="s' + q.at + '">' + pic(q) + '<b class="cut">' + (q.at == p.at && !V.teams ? 'Sen' : esc(q.name)) + '</b><u class="ac">' + sg(q.score) + '</u></div>' }).join('') + '<div class="cp pn bg0">' + BAG + '<u>' + g.bag + '</u></div>'; $('ss').className = sts().length > 3 && !G.wide ? 'slm' : ''; put('ss', h)
-  info(); acts(); hand()
+  put('hd', face(p) + '<div class="nme"><b class="cut">' + esc(p.name) + (EN ? ' ' + lev(V.level + 1) : '') + '</b><small class="ac">' + sg(s.score) + ' puan</small></div><button class="tbb pn" data-a="board1">' + ico('board') + '<b>Tahta</b></button><div class="tu' + (my ? ' hot1' : ' pn') + '">' + t + '<span id="tm"></span></div>')
+  h = sts().map(function (q) { return '<div class="cp pn' + (!g.over && g.cur == q.at ? ' on2' : '') + (q.on ? '' : ' off') + '" id="s' + q.at + '">' + pic(q) + '<b class="cut">' + (q.at == p.at && !V.teams ? 'Sen' : esc(q.name)) + '</b><u class="ac">' + sg(q.score) + '</u></div>' }).join('') + (own && V.url && bots() ? '<button class="cp cl0" data-a="invite">' + ico('plus') + 'Çağır</button>' : '') + '<div class="cp pn bg0">' + BAG + '<u>' + g.bag + '</u></div>'; $('ss').className = sts().length + (own && V.url && bots() ? 1 : 0) > 3 && !G.wide ? 'slm' : ''; put('ss', h)
+  info(); acts(); hand(); preview()
   if (my && !wasTurn) { snd('turn', .9); pulse(); flash(); clearTimeout(play.t); play.t = setTimeout(function () { if (V && V.turn && !V.paused && V.step == 'PLAY') sample('k_sira', 1) }, 15000) } wasTurn = my
+  if (my && G.k < 34 && zm == 1 && !store.get('zt')) { store.set('zt', 1); toast('İki parmakla tahtayı büyüt') }
   if (V.vote || V.check) { if (!play.v) { play.v = true; if (V.vote ? V.vote.p !== p.at : V.check.p !== p.at) { tone(700, 0, .12); tone(520, .13, .16); tick1() } } } else play.v = false
 }
-function layBoard() { var pad = G.bd[2] * .016, c = (G.bd[2] - 2 * pad) / 15 * zm, bs = c * 15, W1 = G.bd[2] - 2 * pad, ox = -(bs - W1) * zx, oy = -(bs - W1) * zy; $('bd1').style.padding = pad.toFixed(1) + 'px'; G.pad = pad; G.c = c; G.ox = G.bd[0] + pad + ox; G.oy = G.bd[1] + pad + oy; drawBoard(c); var s = $('bi').style; s.marginLeft = ox.toFixed(1) + 'px'; s.marginTop = oy.toFixed(1) + 'px'; $('vp').className = zm > 1 ? 'zz' : ''; G.k = c }
+function layBoard() { var pad = G.bd[2] * .016, c = (G.bd[2] - 2 * pad) / 15 * zm, bs = c * 15, W1 = G.bd[2] - 2 * pad, ox = -(bs - W1) * zx, oy = -(bs - W1) * zy; $('bd1').style.padding = pad.toFixed(1) + 'px'; G.pad = pad; G.c = c; G.ox = G.bd[0] + pad + ox; G.oy = G.bd[1] + pad + oy; drawBoard(c); var s = $('bi').style; s.marginLeft = ox.toFixed(1) + 'px'; s.marginTop = oy.toFixed(1) + 'px'; s.webkitTransform = s.transform = ''; G.mx = ox; G.my = oy; $('vp').className = zm > 1 ? 'zz' : ''; G.k = c }
+function lim(x, a, b) { return Math.max(a, Math.min(b, x)) }
+/** Tahtanın (cx, cy) noktası, kare cinsinden, ekranın (px, py) noktasında kalacak biçimde z kat yakınlaşır. */
+function view1(z, cx, cy, px, py) { zm = z = lim(z, 1, 3); var W1 = G.bd[2] - 2 * G.pad, k = W1 / 15 * z, o = k * 15 - W1; zx = o > 1 ? lim((cx * k - px + G.bd[0] + G.pad) / o, 0, 1) : .5; zy = o > 1 ? lim((cy * k - py + G.bd[1] + G.pad) / o, 0, 1) : .5 }
+/** Parmak hareket ederken tahta yeniden dizilmez, yalnız büyütülüp kaydırılır; parmak kalkınca commit() keskin hâlini çizer. */
+function live() {
+  if (live.w) return; live.w = true; (window.requestAnimationFrame || setTimeout)(function () {
+    live.w = false; if (!G || !$('bi') || !$('hl') || App.tab) return; var W1 = G.bd[2] - 2 * G.pad, k = W1 / 15 * zm, o = k * 15 - W1, s = $('bi').style; G.k = k; G.ox = G.bd[0] + G.pad - o * zx; G.oy = G.bd[1] + G.pad - o * zy
+    s.webkitTransformOrigin = s.transformOrigin = '0 0'; s.webkitTransform = s.transform = 'translate(' + (-o * zx - G.mx).toFixed(1) + 'px,' + (-o * zy - G.my).toFixed(1) + 'px) scale(' + (k / cell).toFixed(4) + ')'
+    $('hl').className = 'lv'; hand(); preview()
+  })
+}
+function commit() { if (!$('hl')) return; if (zm < 1.080) zm = 1; $('hl').className = ''; put('zb', ico(zm > 1 ? 'fit' : 'zoom')); layBoard(); hand(); preview() }
+function zoomTo(z, px, py) {
+  var a = zm, cx = (px - G.ox) / G.k, cy = (py - G.oy) / G.k, t0 = Date.now(), id = zoomTo.id = (zoomTo.id || 0) + 1
+  ;(function f() { if (id != zoomTo.id || !$('hl')) return; var t = Math.min(1, (Date.now() - t0) / 220), e = 1 - Math.pow(1 - t, 3); view1(a + (z - a) * e, cx, cy, px, py); if (t < 1) { live(); (window.requestAnimationFrame || setTimeout)(f) } else commit() })()
+}
 /** Eldeki taşları sunucudan gelenle eşitler; tahtaya dizilenler yerinde kalır. */
 function sync() {
   var i, m = {}, c, b = {}, k = V.id; if (ord.k != k) { ord = []; try { var s = JSON.parse(store.get('rack')); if (s && s.k == k) ord = s.o } catch (e) { } ord.k = k; pl = {} }
@@ -321,17 +361,24 @@ function hand() {
     if (!d) { d = els[t] = document.createElement('div'); d.className = 'ht'; d.setAttribute('data-id', t); hl.appendChild(d); var b = box(qs('.bg0')); if (b && V.g.last) { tf(d, b[0], b[1], 0, .3); d.offsetWidth } }
     if (d.h != html) { d.innerHTML = html; d.h = html } d.style.fontSize = G.tw.toFixed(1) + 'px'; if (!D || !D.on || D.id !== t) { tf(d, q[0], q[1], 0, q[2]); d.style.zIndex = c >= 0 ? 3 : 4 }
     var hid = c >= 0 && zm > 1 && (q[0] < G.bd[0] - 2 || q[1] < G.bd[1] - 2 || q[0] + G.k * .9 > G.bd[0] + G.bd[2] + 2 || q[1] + G.k * .9 > G.bd[1] + G.bd[3] + 2); d.style.visibility = hid ? 'hidden' : ''
-    cls(d, 'sl1', sel === t || swp && swp.indexOf(t) >= 0); cls(d, 'db', !!swp && swp.indexOf(t) < 0)
+    cls(d, 'sl1', sel === t || swp && swp.indexOf(t) >= 0); cls(d, 'db', !!swp && swp.indexOf(t) < 0); cls(d, 'ok1', c >= 0 && okw === 1); cls(d, 'bad1', c >= 0 && okw === -1)
   }
   for (i in seen) { if (els[i].parentNode) hl.removeChild(els[i]); delete els[i] }
 }
 function cls(d, c, on) { d.classList[on ? 'add' : 'remove'](c) }
 function redraw() { if (V && V.step == 'PLAY' && $('hl') && me() && me().at >= 0) play(me()) }
+/** Dizilen kelime geçerliyse taşların çevresi yeşil, sözlükte yoksa kırmızı olur. */
+function rate() { var o = !pv || pv.err || !pv.w || !pv.w.length || pv.w.some(function (w) { return w.ok == null }) ? 0 : pv.w.every(function (w) { return w.ok }) ? 1 : -1; if (o == 1 && okw !== 1) { tone(988, 0, .08, .08); tone(1319, .07, .12, .08) } okw = o; if ($('hl')) hand() }
+/** Taş henüz bırakılmadan, düşeceği karedeki puan sorulur. */
+function hover(c) {
+  var t = D.id, o = onBoard(t), l = o >= 0 ? pl[o].l : V.tiles[V.hand.indexOf(t)], a = [], k; if (isB(t) && o < 0) return; hv = { c: c, t: t }; D.hv = true
+  for (k in pl) if (pl[k].t !== t) a.push(+k, pl[k].t, pl[k].l); a.push(c, t, l); seq++; send({ t: 'dr', k: seq, p: a })
+}
 /** Diziliş değişti: puanı sunucuya sorulur, ötekiler yerleri görür. */
-function changed() { seq++; pv = null; send({ t: 'dr', k: seq, p: flat() }); redraw() }
+function changed() { seq++; pv = null; hv = null; okw = 0; send({ t: 'dr', k: seq, p: flat() }); redraw() }
 
 function info() {
-  var h, t = V.tip, a = me().at, v = V.vote, c = V.check, n = Object.keys(pl).length, l = V.g.last
+  var h, t = V.tip, a = me().at, v = V.vote, c = V.check, n = Object.keys(pl).length || (hv ? 1 : 0), l = V.g.last
   if (v && v.p !== a) h = '<div class="grow"><b>' + esc(v.who) + ': ' + v.w.join(', ') + '</b><small>Sözlükte yok, kabul ediyor musun?</small></div>'
   else if (v) h = '<div class="grow"><b>Masa oyluyor: ' + v.w.join(', ') + '</b><small>' + v.yes.length + ' evet, ' + v.no.length + ' hayır</small></div>'
   else if (c && c.p !== a) h = '<div class="grow"><b>' + nm(c.p) + ': ' + c.w.join(', ') + '</b><small>Kelime yoksa itiraz et. Boşa çıkarsa −10 puan.</small></div>'
@@ -355,7 +402,7 @@ function acts() {
   put('ac2', h)
 }
 /** Tahtadaki son taşın köşesinde canlı puan. */
-function preview() { var o = qs('.pvs'); if (o) o.parentNode.removeChild(o); if (!pv || pv.err || !Object.keys(pl).length) return; var m = 0, c; for (c in pl) m = Math.max(m, +c); var q = cspot(m), d = document.createElement('div'); d.className = 'pvs hot1' + (pv.w.some(function (w) { return w.ok === false }) ? ' bad' : ''); d.innerHTML = pv.s + pv.x; d.style.cssText = at(Math.min(q[0] + G.k * .75, G.bd[0] + G.bd[2] - 30), q[1] - 9); $('hl').appendChild(d) }
+function preview() { var o = qs('.pvs'); if (o) o.parentNode.removeChild(o); if (!pv || pv.err || !hv && !Object.keys(pl).length) return; var m = 0, c; for (c in pl) if (!hv || pl[c].t !== hv.t) m = Math.max(m, +c); if (hv) m = Math.max(m, hv.c); var q = cspot(m), d = document.createElement('div'); d.className = 'pvs hot1' + (pv.w.some(function (w) { return w.ok === false }) ? ' bad' : ''); d.innerHTML = pv.s + pv.x; d.style.cssText = at(lim(q[0] + G.k * .75, G.bd[0], G.bd[0] + G.bd[2] - 34), lim(q[1] - 9, G.bd[1], G.bd[1] + G.bd[3] - 24)); $('hl').appendChild(d) }
 
 function free(c) { return c >= 0 && c < 225 && !pl[c] && !taken(c) }
 function taken(c) { for (var i = 0; i < V.g.board.length; i += 3) if (V.g.board[i] === c) return true; return false }
@@ -381,29 +428,51 @@ function bind() {
   function idOf(n) { while (n && n !== rt) { if (n.getAttribute && n.getAttribute('data-id') != null) return n; n = n.parentNode } return null }
   function cellAt(x, y) { if (x < G.bd[0] || y < G.bd[1] || x > G.bd[0] + G.bd[2] || y > G.bd[1] + G.bd[3]) return -1; var c = Math.floor((x - G.ox) / G.k), r = Math.floor((y - G.oy) / G.k); return c < 0 || r < 0 || c > 14 || r > 14 ? -1 : r * 15 + c }
   function near(c) { if (c < 0 || free(c) || D && pl[c] && pl[c].t === D.id) return c; return -1 }
-  function hov(c) { var o = $('hov'); if (!o) { o = document.createElement('div'); o.id = 'hov' } if (c < 0) { if (o.parentNode) o.parentNode.removeChild(o); return } if (o.parentNode !== $('bi')) $('bi').appendChild(o); o.style.left = c % 15 + 'em'; o.style.top = Math.floor(c / 15) + 'em' }
+  function hov(c) { var o = $('hov'); if (!o) { o = document.createElement('div'); o.id = 'hov' } if (c < 0) { if (o.parentNode) o.parentNode.removeChild(o); return } if (o.parentNode !== $('bi')) $('bi').appendChild(o); var th = D && D.el ? D.el.innerHTML : ''; if (o.h !== th) { o.innerHTML = th; o.h = th } o.style.left = c % 15 + 'em'; o.style.top = Math.floor(c / 15) + 'em' }
   function slot(x) { return Math.max(0, Math.min(6, Math.floor((x - G.rk[0]) / (G.tw + G.gap)))) }
+  var P = null, lt = null, tw = 0
+  function two(e) { var a = e.touches[0], b = e.touches[1]; return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.max(20, Math.sqrt(Math.pow(a.clientX - b.clientX, 2) + Math.pow(a.clientY - b.clientY, 2))) } }
+  function inVp(x, y) { return x > G.bd[0] && y > G.bd[1] && x < G.bd[0] + G.bd[2] && y < G.bd[1] + G.bd[3] }
+  /** İki parmak: tahta parmakların arasındaki yerden büyür ve birlikte kayar. */
+  function pinch(e) { if (sheet || !V || V.step != 'PLAY' || D && D.id >= 0 && D.on) return; var q = two(e); if (!inVp(q.x, q.y)) return; if (D && D.el) D.el.classList.remove('dg'); D = null; lt = null; clearTimeout(tw); zoomTo.id = (zoomTo.id || 0) + 1; P = { d: q.d, z: zm, cx: (q.x - G.ox) / G.k, cy: (q.y - G.oy) / G.k } }
+  /** Yakınken taş kenara götürülünce tahta o yana kayar. */
+  function edge() {
+    if (!D || !D.on || D.id < 0 || zm < 1.200 || !inVp(D.px, D.py)) { if (D) D.e = 0; return } var m = G.k * .7, x = D.px < G.bd[0] + m ? -1 : D.px > G.bd[0] + G.bd[2] - m ? 1 : 0, y = D.py < G.bd[1] + m ? -1 : D.py > G.bd[1] + G.bd[3] - m ? 1 : 0, o = G.k * 15 - G.bd[2] + 2 * G.pad
+    if (!x && !y) { D.e = 0; return } if (++D.e < 7) return; zx = lim(zx + x * G.k * .2 / o, 0, 1); zy = lim(zy + y * G.k * .2 / o, 0, 1); live(); aim()
+  }
+  /** Dolu karenin üstündeyken en yakın boş kareyi seçer. */
+  function snap(x, y) { var c = cellAt(x, y), b = near(c), m = G.k * 1.050; if (b >= 0 || c < 0) return b; [-1, 1, -15, 15].forEach(function (d) { var n = c + d; if (n < 0 || n > 224 || d * d == 1 && Math.floor(n / 15) != Math.floor(c / 15) || near(n) < 0) return; var q = Math.sqrt(Math.pow(G.ox + (n % 15 + .5) * G.k - x, 2) + Math.pow(G.oy + (Math.floor(n / 15) + .5) * G.k - y, 2)); if (q < m) { m = q; b = n } }); return b }
+  function aim() { var c = snap(D.px, D.py); if (c === D.c && D.set) return; D.set = true; D.c = c; hov(c); clearTimeout(hover.t); if (c >= 0) hover.t = setTimeout(function () { if (D && D.on && D.c === c) hover(c) }, 70); else if (hv) { hv = null; pv = null; okw = 0; info(); preview() } }
+  if (!bind.e) bind.e = setInterval(function () { bind.edge() }, 40); bind.edge = edge
   function down(e) {
+    if (e.touches && e.touches.length > 1) return pinch(e)
     if (D || sheet || !V || V.step != 'PLAY' || !V.hand) return; var z = e.target; while (z && z !== rt) { if (z.tagName == 'BUTTON') return; z = z.parentNode } ctx(); var p = pt(e), n = idOf(e.target), c = n ? -1 : cellAt(p[0], p[1])
-    if (e.touches && e.touches.length > 1) return
     if (n) { var t = +n.getAttribute('data-id'), o = onBoard(t); D = { id: t, el: n, x: p[0], y: p[1], s: o >= 0 ? cspot(o) : spot(ord.indexOf(t)), k: o >= 0, c: -1 } }
     else if (c >= 0) D = { id: -1, x: p[0], y: p[1], cell: c, zx: zx, zy: zy }
   }
   function move(e) {
+    if (P) { e.preventDefault(); if (e.touches && e.touches.length > 1) { var q = two(e); view1(P.z * q.d / P.d, P.cx, P.cy, q.x, q.y); azm = false; live() } return }
     if (!D) return; var p = pt(e), dx = p[0] - D.x, dy = p[1] - D.y; if (!D.on && Math.abs(dx) + Math.abs(dy) < 8) return; e.preventDefault(); D.on = true
-    if (D.id < 0) { if (zm > 1) { var r = G.k * 15 - G.bd[2] + 2 * G.pad; zx = Math.max(0, Math.min(1, D.zx - dx / r)); zy = Math.max(0, Math.min(1, D.zy - dy / r)); layBoard(); hand(); preview() } return }
-    if (swp) return; D.el.classList.add('dg'); D.el.style.zIndex = 50; D.el.style.visibility = ''; D.px = p[0]; D.py = p[1] - G.tw * .85; tf(D.el, D.px - G.tw / 2, D.py - G.tw / 2, 0, 1.080)
-    D.c = near(cellAt(D.px, D.py)); hov(D.c)
+    if (D.id < 0) { if (zm > 1) { var r = G.k * 15 - G.bd[2] + 2 * G.pad; zx = Math.max(0, Math.min(1, D.zx - dx / r)); zy = Math.max(0, Math.min(1, D.zy - dy / r)); live() } return }
+    if (swp) return; D.el.classList.add('dg'); D.el.style.zIndex = 50; D.el.style.visibility = ''; D.px = p[0]; D.py = p[1] - G.tw * .85; D.tl = (D.tl || 0) * .7 + lim((p[0] - (D.lx == null ? p[0] : D.lx)) * 1.500, -16, 16) * .3; D.lx = p[0]; tf(D.el, D.px - G.tw / 2, D.py - G.tw / 2, Math.round(D.tl), 1.080)
+    var i = ord.indexOf(D.id), j = slot(p[0]); if (!D.k && p[1] > G.rk[1] - 4 && i !== j) { ord.splice(i, 1); ord.splice(j, 0, D.id); clack(.15); hand() }
+    aim(); if (inVp(D.px, D.py) && zm == 1 && !noz && G.k < 34) { if (!D.az || Math.abs(D.px - D.ax) + Math.abs(D.py - D.ay) > 10) { clearTimeout(D.az); D.ax = D.px; D.ay = D.py; D.az = setTimeout(function () { if (D && D.on && inVp(D.px, D.py) && zm == 1) { azm = true; zoomTo(1.900, D.px, D.py) } }, 150) } } else if (D.az && zm == 1) { clearTimeout(D.az); D.az = 0 }
   }
   function up1(e) {
-    if (!D) return; var d = D, p = pt(e); D = null; hov(-1); if (e.cancelable !== false && e.type != 'mouseup') e.preventDefault()
-    if (d.id < 0) { if (!d.on) tapCell(d.cell); return }
+    if (P) { if (!e.touches || e.touches.length < 2) { P = null; commit() } return } if (e.touches && e.touches.length) return
+    if (!D) return; clearTimeout(D.az); clearTimeout(hover.t); var d = D, p = pt(e); D = null; hov(-1); if (e.cancelable !== false && e.type != 'mouseup') e.preventDefault()
+    if (d.id < 0) { if (d.on) commit(); else tap(d, p); return } if (zm > 1 && d.on) commit()
     if (!d.on || swp) return tapTile(d.id)
     d.el.classList.remove('dg'); if (d.c >= 0) return lay(d.id, d.c)
     var o = onBoard(d.id), i, j; if (o >= 0) { delete pl[o]; clack(.5) }
-    if (p[1] > G.rk[1] - G.tw * .6 && p[1] < G.rk[1] + G.rk[3] + 30 && p[0] > G.rk[0] - 10) { i = ord.indexOf(d.id); j = slot(p[0]); ord.splice(i, 1); ord.splice(j, 0, d.id); keep(); clack(.4) } if (o >= 0) changed(); else redraw()
+    if (p[1] > G.rk[1] - G.tw * .6 && p[1] < G.rk[1] + G.rk[3] + 30 && p[0] > G.rk[0] - 10) { i = ord.indexOf(d.id); j = slot(p[0]); ord.splice(i, 1); ord.splice(j, 0, d.id); keep(); clack(.4) } if (o >= 0 || d.hv) changed(); else redraw()
   }
-  function off() { if (!D) return; if (D.el) D.el.classList.remove('dg'); D = null; hov(-1); redraw() }
+  /** Tek dokunuş kareyi seçer, çift dokunuş oraya yakınlaşır ya da tahtanın tamamına döner. */
+  function tap(d, p) {
+    var t = Date.now(); clearTimeout(tw); if (lt && t - lt.t < 300 && Math.abs(p[0] - lt.x) + Math.abs(p[1] - lt.y) < 40) { cur = lt.cur; lt = null; ghosts(); flip(p[0], p[1]); return }
+    if (sel >= 0) { lt = null; return tapCell(d.cell) } lt = { t: t, x: p[0], y: p[1], cur: cur }; if (taken(d.cell)) tw = setTimeout(function () { if (V && V.g && !sheet) tapCell(d.cell) }, 300); else tapCell(d.cell)
+  }
+  function off() { if (P) { P = null; commit() } if (!D) return; clearTimeout(D.az); if (D.el) D.el.classList.remove('dg'); var h1 = D.hv; D = null; hov(-1); if (h1) changed(); else redraw() }
   if (touch) { rt.addEventListener('touchstart', function (e) { bind.t = Date.now(); down(e) }, false); rt.addEventListener('touchmove', move, false); rt.addEventListener('touchend', up1, false); rt.addEventListener('touchcancel', off, false) }
   rt.addEventListener('mousedown', function (e) { if (Date.now() - (bind.t || 0) > 900) down(e) }, false); bind.m = move; bind.u = up1; if (!bind.w) { bind.w = true; window.addEventListener('mousemove', function (e) { if (D && Date.now() - (bind.t || 0) > 900) bind.m(e) }, false); window.addEventListener('mouseup', function (e) { if (D && Date.now() - (bind.t || 0) > 900) bind.u(e) }, false) }
   rt.addEventListener('contextmenu', function (e) { e.preventDefault() }, false)
@@ -423,7 +492,7 @@ function tapCell(c) {
 // Süre
 function time() {
   if (!V) return; var t = $('tm'), b = $('tb'), l = Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()), s = V.left < 0 ? '' : Math.ceil(l / 1000), g = V.g, bot = V.step == 'PLAY' && g && !V.check && !V.vote && seat(g.cur).bot, full = V.check ? 12000 : V.vote ? 25000 : (V.rules.limit || 15) * 1000
-  if (V.step == 'PLAY' && bot) s = ''; if (t) { var x = s === '' ? '' : V.step == 'QUIZ' ? s + ' sn' : board ? s : ' · ' + s; if (t.textContent != x) t.textContent = x }
+  if (V.step == 'PLAY' && bot) s = ''; if (t) { var x = s === '' ? '' : V.step == 'QUIZ' ? s + ' sn' : brd() ? s : ' · ' + s; if (t.textContent != x) t.textContent = x }
   if (b) { b.style.width = (s === '' ? 100 : Math.min(100, l / full * 100)) + '%'; b.className = bot ? 'thk' : s !== '' && l < 11000 ? 'hot' : '' }
   if (s !== '' && s <= 5 && s > 0 && V.step == 'PLAY' && !V.paused && !V.check && time.s != s && (board || V.turn)) tone(s == 1 ? 990 : 740, 0, .09, .12, 'square'); time.s = s
 }
@@ -432,14 +501,24 @@ setInterval(time, 200)
 // Düğmeler
 var A = App.act
 function rule(k, v) { var o = {}; o[k] = v; send({ t: 'rules', v: o }) }
-A.preset = function (v) { if (+v >= 0) rule('preset', +v) }; A.sw = function (k) { rule(k, !V.rules[k]) };['limit', 'level', 'length', 'teams', 'size'].forEach(function (k) { A[k] = function (v) { rule(k, +v) } }); A.theme = function (v) { send({ t: 'theme', v: +v }); if (sheet == 'themes') setTimeout(themes, 250) }; A.move = function (v) { send({ t: 'move', id: +v }) }; A.mylevel = function (v) { send({ t: 'level', v: +v }) }
+A.preset = function (v) { if (+v >= 0) rule('preset', +v) }; A.sw = function (k) { rule(k, !V.rules[k]) };['limit', 'level', 'length', 'teams', 'size'].forEach(function (k) { A[k] = function (v) { rule(k, +v) } }); A.theme = function (v) { send({ t: 'theme', v: +v }); if (sheet == 'themes') setTimeout(themes, 250) }; A.move = function (v) { send({ t: 'move', id: +v }) }; A.mylevel = function (v) { form.level = +v; store.set('level', v); if (V) send({ t: 'level', v: +v }); else draw() }
 var TH = ['Neon', 'Ahşap', 'Boğaz', 'Uzay', 'Şeker', 'Kutup']
 function themes() { box0('Tema', '', '<div class="tms">' + TH.map(function (n, i) { return themeBtn(i, V.rules.theme, n) }).join('') + '</div>' + btn('shut', 'Tamam', 'p')); sheet = 'themes' }
 A.themes = themes; A.how = function () { rules(how(), App.title + ' nasıl oynanır?') }; A.rule = function () { rules(allr(), App.title + ' kuralları') }
 A.shelf = shelf; A.load = function (v) { closeSheet(); send({ t: 'open', id: v }) }; A.del = function (v) { openSheet('Oyun silinsin mi?', 'Kayıtlı oyun silinir, geri alınamaz.', btn('shelf', 'Vazgeç', 'p') + btn('delok', 'Evet, sil', 'bad', 'data-v="' + v + '"')) }; A.delok = function (v) { send({ t: 'del', id: v }); closeSheet() }
 A.park = function () { heldBy = false; closeSheet(); send({ t: 'park' }) }
 A.say = function (v) { speak(v) }; A.ans = function (v) { send({ t: 'ans', i: V.exam.i, v: +v }) }
-A.zoom = function () { zm = zm > 1 ? 1 : 1.700; var k = Object.keys(pl), c = k.length ? +k[0] : cur ? cur.c : V.tip && V.tip.c ? V.tip.c[0] : V.g.last ? V.g.last.c[0] : 112; zx = Math.max(0, Math.min(1, (c % 15 - 3.500) / 7)); zy = Math.max(0, Math.min(1, (Math.floor(c / 15) - 3.500) / 7)); redraw(); preview() }
+/** Yakınsa tahtanın tamamına döner, değilse verilen yere yakınlaşır. */
+function flip(x, y) { azm = false; if (zm > 1) { noz = true; zoomTo(1, x, y) } else zoomTo(2, x, y) }
+A.zoom = function () { var k = Object.keys(pl), c = k.length ? +k[0] : cur ? cur.c : V.tip && V.tip.c ? V.tip.c[0] : V.g.last ? V.g.last.c[0] : 112, q = cbox(c) || [0, 0]; flip(q[0], q[1]) }
+A.board1 = function () { App.tab = true; D = null; size(); draw() }; A.hand1 = function () { App.tab = false; size(); draw() }
+/** Kuran telefonun rolü: oyuncu ya da yalnız tahta. Kurulumda yer boşalır, oyun sürerken bilgisayarın yerine oturulur. */
+function role(p) { if (ask || p != own) { if (own && V && V.step == 'LOBBY') send({ t: 'leave' }); auto = p && !ask && !!form.name; ask = false; own = p; board = !p; App.tab = false; V = W = null; closeSheet(); size(); connect(); draw() } }
+var auto = false; A.own = function () { role(true) }; A.host = function () { role(false) }
+form.level = store.get('level') == null ? null : +store.get('level')
+function lvNow() { return form.level == null ? W && W.level || 0 : form.level }
+A.join = function () { if ($('nm')) form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } store.set('name', form.name); ctx(); var m = { t: 'join', name: form.name }; if (EN) m.level = lvNow(); send(m) }
+A.cefr = function (v) { form.level = +v; store.set('level', v); rule('cefr', +v) }
 A.mix = function () { var i, j, t; for (i = 6; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = ord[i]; ord[i] = ord[j]; ord[j] = t } for (i = 0; i < 4; i++) clack(.4, i * .05); keep(); redraw() }
 A.recall = function () { if (!Object.keys(pl).length) return; pl = {}; cur = null; clack(.5); changed(); preview() }
 A.go = function () { if (!V.turn) return toast('Sıra sende değil, dizdiğin taşlar yerinde kalır'); if (!Object.keys(pl).length) return toast('Önce tahtaya taş diz'); if (pv && pv.err) return toast(pv.err); act({ t: 'play', p: flat() }) }
@@ -461,11 +540,11 @@ var shut0 = A.shut; A.shut = function () { var m = /^pick:(\d+)/.exec(sheet || '
 document.addEventListener('keydown', function (e) { if (e.keyCode == 13 && e.target.id == 'lk') { e.preventDefault(); A.look() } })
 window.appBack = function () {
   if (sheet) { A.shut(); return true }
-  if (swp) { swp = null; redraw(); return true } if (sel >= 0 || cur) { sel = -1; cur = null; redraw(); return true }
+  if (App.tab) { A.hand1(); return true } if (swp) { swp = null; redraw(); return true } if (sel >= 0 || cur) { sel = -1; cur = null; redraw(); return true }
   if (ask) return false
   if ((board || own) && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
   var tab = board || own, on = tab && (V.step == 'PLAY' || V.step == 'QUIZ')
-  openSheet('Çıkmak istiyor musunuz?', tab ? on ? 'Oyun kaldığı yerde durur, geri dönünce aynı yerden sürer.' : 'Sonuçlar kapanır.' : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (tab ? btn('themes', 'Temayı değiştir', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', V.step == 'QUIZ' ? 'Testi bitir' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  openSheet('Çıkmak istiyor musunuz?', tab ? on ? 'Oyun kaldığı yerde durur, geri dönünce aynı yerden sürer.' : 'Sonuçlar kapanır.' : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (board && roles() && bots() ? btn('own', 'Ben de oynayayım', '') : '') + (tab ? btn('themes', 'Temayı değiştir', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', V.step == 'QUIZ' ? 'Testi bitir' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 Sohbet.turn = function () { return V && V.step == 'PLAY' && V.turn && !V.paused }
 Sohbet.start()
