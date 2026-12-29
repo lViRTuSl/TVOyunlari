@@ -1,0 +1,19 @@
+TAMAM dokun /^Okey$/
+TAMAM ad kutusu
+TAMAM kod ekranda
+TAMAM dokun /^Davet gönder$/
+TAMAM onay kartı uygulamada
+TAMAM dokun /^Al$/
+TAMAM uzaktaki girdi
+TAMAM dokun /başla(t)?$/i
+TAMAM oyun başladı
+TAMAM dokun /^Tombala$/
+TAMAM tombala daveti
+TAMAM kod ekranda
+TAMAM tombala kapıda bekletti
+TAMAM dokun /^İçeri al$/
+TAMAM tombala izleyen girdi
+TAMAM dokun /^Oyuna katıl$/
+7541
+ 
+0 HATA
