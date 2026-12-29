@@ -123,6 +123,8 @@ function focusMain() { if (TV) setTimeout(function () { var l = spots(), b = nul
 document.addEventListener('keydown', function (e) {
   var d = { 37: [-1, 0], 39: [1, 0], 38: [0, -1], 40: [0, 1] }[e.keyCode]
   if (e.keyCode == 13 && (e.target.id == 'nm' || e.target.id == 'dnm')) { e.preventDefault(); return App.act[e.target.id == 'nm' ? 'join' : 'dsave']() }
+  // Kumandada seçili düğme yoksa Tamam önce seçer
+  if (TV && e.keyCode == 13 && spots().indexOf(document.activeElement) < 0 && e.target.tagName != 'INPUT') { e.preventDefault(); return focusMain() }
   if (!d || e.target.tagName == 'INPUT' && d[0]) return
   var l = spots(), f = document.activeElement, best = null, bs = 1e9; if (!l.length) return; e.preventDefault(); if (l.indexOf(f) < 0) return focusMain()
   var a = f.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2

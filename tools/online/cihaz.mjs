@@ -10,7 +10,8 @@ const tap = async re => { const f = await find(re); if (f) { sh(`input tap ${f.x
 const code = async () => { const f = await find(/\b\d{3} \d{3}\b/, 10); ok(f, 'kod ekranda'); return f && /(\d{3}) (\d{3})/.exec(f.t).slice(1).join('') }
 const b = await chromium.launch({ channel: 'chrome' }), guest = async (kod, ad) => { const p = await (await b.newContext({ locale: 'tr-TR', viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); await p.goto(`${S}/k/${kod}`); const i = p.locator('#nm, #pname').first(); await i.waitFor({ timeout: 15000 }); await i.fill(ad); await p.click('[data-a=dav][data-v="6"]'); await p.click('[data-a=join]'); await sleep(2500); return p }
 const open = async () => { sh(`am force-stop ${P}`); adb('shell', 'am', 'start', '-W', '-n', P + '/.MainActivity'); await find(/^Oyuna katıl$/, 25) }
-sh('settings put secure immersive_mode_confirmations confirmed'); adb('install', '-r', '-g', apk); adb('logcat', '-c')
+sh('settings put secure immersive_mode_confirmations confirmed'); if (!tv) await sleep(25000); // açılış yükü dinsin
+ adb('install', '-r', '-g', apk); adb('logcat', '-c')
 try {
   await open(); await sleep(1500); shot('1-secim'); if (tv) await key(22, 22, 22, 23); else await tap(/^Okey$/); await sleep(6000)
   if (!tv) { shot('2-ad'); const e = tree().find(x => /ismin|adın/i.test(x.t)); console.log('ad alanı', JSON.stringify(e)); const f = /<node [^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(sh('cat /sdcard/u.xml')); if (ok(f, 'ad kutusu')) { sh(`input tap ${(+f[1] + +f[3]) >> 1} ${(+f[2] + +f[4]) >> 1}`); await sleep(1500); sh('input text Ayse'); await sleep(500); shot('2-yazi'); await key(66) } await sleep(1500); if (!await find(/\b\d{3} \d{3}\b/, 4)) await tap(/^(Tamam|Devam|Katıl)/) }

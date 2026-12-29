@@ -113,12 +113,14 @@ var Davet = (function () {
   function watch(on) { if (GUEST && D.host.board()) { if (on) document.documentElement.setAttribute('data-izle', '1'); else document.documentElement.removeAttribute('data-izle') } }
 
   // Kuranın ekranında: "Ahmet girmek istiyor". Oyun durmaz
-  var shownAt = 0, shownId = -1, keep = null
+  var shownAt = 0, shownId = -1, keep = null, drawn = ''
   function door() {
     var e = el('kap'), w = D.waits[0]
     if (!w) { if (e.className) { e.className = ''; e.innerHTML = ''; shownId = -1; if (TV && keep && document.body.contains(keep)) keep.focus(); keep = null } return }
     var h = '<div><span class="kav">' + (w.board ? '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2" fill="#fff"/><path d="M8 20h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' : D.pic(w) || '<b>' + E(w.name.charAt(0)) + '</b>') + '</span><p><b>' + (w.board ? 'Başka bir televizyon' : E(w.name)) + '</b> ' + (w.board ? 'masayı göstermek istiyor' : 'girmek istiyor') + '<small>' + (w.far ? 'İnternetten bağlanıyor' : 'Aynı ağdan bağlanıyor') + (D.waits.length > 1 ? ', ' + (D.waits.length - 1) + ' kişi daha bekliyor' : '') + '</small></p><button type="button" class="f p" data-i="1">Al</button><button type="button" class="f" data-i="0">Alma</button></div>'
-    if (e.innerHTML != h) e.innerHTML = h
+    // Yalnız değişince çizilir, seçili düğme kaybolmaz
+    if (drawn != h || !e.innerHTML) { var no = e.contains(document.activeElement) && document.activeElement.getAttribute('data-i') == '0'; drawn = h; e.innerHTML = h; if (TV && no) e.querySelector('button[data-i="0"]').focus() }
+    if (TV && shownId == w.id && D.top() == e && !e.contains(document.activeElement)) e.querySelector('.p').focus()
     if (shownId != w.id) { shownId = w.id; shownAt = Date.now(); if (!e.className) keep = document.activeElement; e.className = 'on'; if (D.host.tone) D.host.tone(); if (N && N.buzz && !TV) N.buzz(); if (TV) setTimeout(function () { var b = e.querySelector('.p'); if (b) b.focus() }, 30) }
     e.onclick = function (v) { var i = v.target.getAttribute && v.target.getAttribute('data-i'); v.stopPropagation(); if (i == null || Date.now() - shownAt < 500) return; D.host.send({ t: 'let', id: w.id, ok: i == '1' }); D.waits = D.waits.slice(1); door() }
   }
