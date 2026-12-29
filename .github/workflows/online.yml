@@ -26,6 +26,7 @@ jobs:
           (WRANGLER_SEND_METRICS=false npx wrangler deploy --dry-run > /tmp/o/kurulum.txt 2>&1; WRANGLER_SEND_METRICS=false npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/o/sunucu.txt 2>&1) &
           S=http://127.0.0.1:8787; if [ -n "$CANLI" ]; then S=$(grep -o '"online") ?: "[^"]*' app/build.gradle.kts | sed 's/.*"//'); fi
           for i in $(seq 240); do curl -sf $S/api/odalar > /dev/null && break; sleep 1; done
+          [ -z "$CANLI" ] || { curl -s $S/oyun/uno/davet.js | cmp - app/src/main/assets/bilgi/davet.js && curl -s $S/oyun/uno/ortak.js | cmp - app/src/main/assets/bilgi/ortak.js && echo 'sunucudaki sayfalar güncel'; } > /tmp/o/guncel.txt 2>&1; cat /tmp/o/guncel.txt
           node tools/online/kapi.mjs java -cp /tmp/on.jar | grep -v '^TAMAM' | tee /tmp/o/kapi.txt
           timeout -k 5 210 node tools/online/dene.mjs /tmp/o $S java -cp /tmp/on.jar 2>&1 | tee /tmp/o/sonuc.txt; exit ${PIPESTATUS[0]}
       - if: always()
