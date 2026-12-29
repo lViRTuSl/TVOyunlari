@@ -76,7 +76,7 @@ licenses/                Yazı tipi, ses, sözlük ve soru paketi lisansları
 3. İki dosya yüklenir: `TVOyunlari-X.apk` ve sabit adlı `TVOyunlari.apk` (ana ekrandaki indirme kodu hep bunu indirir; adını değiştirme).
 4. Kurulu uygulamalar yeni sürümü GitHub'dan kendisi bulur, televizyonda yalnız kurulum onaylanır.
 
-**Cloudflare:** depo Cloudflare'a bağlıdır; `main`'e **her** gönderimde (yalnız belge olsa bile) online sunucu yeniden kurulur, öteki dallara gönderimde de bir derleme dener ve bu dal derlemeleri hep başarısız görünür (canlıyı etkilemez). `[skip ci]`'nin Cloudflare'ı durdurduğu doğrulanmadı. Oynayan varken `main`'e gönderme; kısa kopma olabilir.
+**Cloudflare:** depo Cloudflare'a bağlıdır; `main`'e her gönderimde online sunucu yeniden kurulur, öteki dallara gönderimde de bir derleme dener ve bu dal derlemeleri hep başarısız görünür (canlıyı etkilemez). Commit mesajındaki `[skip ci]` Cloudflare'ı da durdurur (2026-12-30'da görüldü: "skipped"). Kod gönderirken oynayan varsa kısa kopma olabilir.
 
 ## 7. İmza
 
@@ -114,7 +114,7 @@ Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı es
 
 En yeni kayıt en üstte: tarih · istek · yapılan ve neden · deneme · denenmeyen · sürüm ve commit.
 
-- **2026-12-30** · Sahibi her projede eksiksiz devir belgesi istedi. Bu belge, `AGENTS.md` ve `CLAUDE.md` onun onayıyla ana dala eklendi (online sunucu aynı kodla yeniden kuruldu); kod, ayar ve iş akışı değişmedi, sürüm çıkmadı.
+- **2026-12-30** · Sahibi her projede eksiksiz devir belgesi istedi. Bu belge, `AGENTS.md` ve `CLAUDE.md` onun onayıyla ana dala eklendi; `[skip ci]` ile online sunucu yeniden kurulmadı. Kod, ayar ve iş akışı değişmedi, sürüm çıkmadı.
 - **2026-12-29 · 2.0.0** · "Online giriş kafa karıştırıcı" geri bildirimi üzerine bütün oyunların girişi tek düzene alındı: kod, davet, QR, kuran onayı, avatar, bot sayısı. Bekleme ekranı kumandada seçimi kaybediyordu, düzeltildi.
 - **2026-12-27 · 1.22.0** · Online oyun, aktarma sunucusu, sohbet. **1.21.0-1.21.1** scrubTV ve scrubTV English, telefonda kuranın da oynaması, yakınlaştırma.
 - **2026-12-26 · 1.19.0-1.20.0** · Okey, TabuTV (500 kart), tek başına oyun ve bilgisayar rakipler.

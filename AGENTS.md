@@ -4,7 +4,7 @@ Bu depoda çalışan her yapay zekâ (Claude ya da başkası) ve geliştirici i�
 
 ## Bu depoya özel kurallar
 
-- **`main` birden çok yerde canlıdır:** `kartlar/` dosyalarını kurulu uygulamalar doğrudan okur; her gönderim online sunucuyu Cloudflare'da yeniden kurar. Yarım iş `main`'e girmez.
+- **`main` birden çok yerde canlıdır:** `kartlar/` dosyalarını kurulu uygulamalar doğrudan okur; `[skip ci]`'siz her gönderim online sunucuyu Cloudflare'da yeniden kurar. Yarım iş `main`'e girmez.
 - Yayın yalnız `main`'de `build.yml` + `yayinla=true` ile ve sahibinin isteğiyle çıkar. Tek anahtarla imzalı APK asla yayınlanmaz; `tools/imzala.sh` ve `app/imza/parmakizi.txt` denetimini gevşetme.
 - Paket adı `com.virtus.tombala`, sabit adlı `TVOyunlari.apk` ve `Update.kt`'deki adresler değişmez; depo silinip yeniden açılmaz.
 - Çok Bilmiş sorularının düz metnini ve kaynak dosyalarını depoya, günlüğe ya da belgeye koyma.
