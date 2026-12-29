@@ -19,7 +19,7 @@ const shot = (p, ad) => p.screenshot({ path: `${out}/${ad}.png` })
 const until = async (p, f, ms, ad) => { try { await p.waitForFunction(f, null, { timeout: ms }); return ok(true, ad) } catch (e) { ok(false, ad + ' olmadı'); await shot(p, 'takildi-' + ad.replace(/[^\wçğıöşü]+/gi, '-')).catch(() => { }); return false } }
 const name = async (p, ad, av, ek) => { const i = p.locator('#nm, #pname').first(); await i.waitFor({ timeout: 9000 }); await i.fill(ad); await p.click(`[data-a=dav][data-v="${av}"]`); if (ek) await shot(p, ek); await p.click('[data-a=join]') }
 const al = async (h, yes = 1) => { await h.waitForSelector('#kap.on', { timeout: 6000 }); await sleep(700); await h.click(`#kap button[data-i="${yes}"]`) }
-const PORT = { uno: 8800, okey: 8810, scrub: 8830, bilgi: 8790, tabu: 8820, poly: 8770 }, people = () => (V && (V.players || V.seats) || []).filter(p => !p.bot).length == 2
+const PORT = { uno: 8800, okey: 8810, scrub: 8830, bilgi: 8790, tabu: 8820, poly: 8770 }, people1 = () => (V.seats || []).length == 1, people = () => (V && (V.players || V.seats) || []).filter(p => !p.bot).length == 2
 async function game(g) {
   const tv = g == 'tabu', kod = new RegExp(g + '=(\\d{6})').exec(txt)[1], h = await page(`http://127.0.0.1:${PORT[g]}/`, tv ? T : D, tv ? 'tv' : 'telefon', 'ab'.repeat(16))
   if (!tv) await name(h, 'Kuran', 3, g == 'uno' && '01-ad-avatar')
@@ -27,7 +27,7 @@ async function game(g) {
   await sleep(400); await shot(h, g + '-kurulum'); ok((await h.evaluate(() => Davet.info.link)).endsWith('/k/' + kod), g + ' davet bağlantısı')
   if (!tv) { await h.click(`[data-a=dbot][data-k="bot${g == 'okey' ? '-' : '+'}"]`); await until(h, () => (V.bots || (V.seats || []).filter(p => p.bot).length) >= 1, 3000, g + ' bilgisayar eklendi'); await h.click('[data-a=dshare]'); ok((await h.evaluate(() => window.paylas || '')).includes('/k/' + kod), g + ' paylaşma metni') }
   const z = await page(`${S}/k/${kod}`, D, null, null, g == 'poly' ? () => localStorage.setItem('mp.eski', '1') : null); await name(z, 'Zeynep', 2); await until(z, () => /onayı bekleniyor/.test(document.body.textContent), 5000, g + ' uzaktaki kapıda'); await h.waitForSelector('#kap.on').catch(() => { }); await sleep(200)
-  if (g == 'uno') await shot(z, '02-kapida'); await shot(h, g + '-onay'); await al(h); await until(z, people, 5000, g + ' onaylanınca girdi'); await sleep(500); await shot(z, g + '-hazir')
+  if (g == 'uno') await shot(z, '02-kapida'); await shot(h, g + '-onay'); await al(h); await until(z, tv ? () => V && V.me != null : people, 5000, g + ' onaylanınca girdi'); await sleep(500); await shot(z, g + '-hazir')
   if (tv) { const y = await page(`http://${LAN}:8820/`); await name(y, 'Can', 6); await al(h); const x = await page(`http://${LAN}:8820/`); await name(x, 'Ece', 0); await al(h); await sleep(600); await shot(h, 'tabu-dolu'); return z }
   await h.click('[data-a=start]'); await until(z, () => V && (V.g || V.step != 'LOBBY'), 6000, g + ' başladı'); await sleep(2500); await shot(h, g + '-kuran'); await shot(z, g + '-uzak')
   // Wi-Fi'ye bağlandı: aynı kişi ev adresinden sorulmadan aynı yere döner
@@ -40,7 +40,7 @@ try {
   // 1.22 uygulaması parolayla kurmayı sürdürür
   const E = await api('/api/kur', { game: 'okey', name: 'Eski ev', ver: '1.22.0', pin: '4821', q: '' }); ok(E.id && E.key, '1.22 oyun kurabiliyor'); const ew = new WebSocket(S.replace('http', 'ws') + `/kuran?id=${E.id}&key=${E.key}`); await sleep(700)
   ok((await api('/api/gir', { id: E.id, pin: '1111' })).code == 403 && (await api('/api/gir', { id: E.id, pin: '4821' })).k, '1.22 parolası çalışıyor'); ok((await api('/api/kod?k=000000')).code == 404, 'olmayan kod')
-  const poly = game('poly'), tvs = (async () => { await poly; const h = await page('http://127.0.0.1:8770/', T, 'tv', 'cd'.repeat(16)); await sleep(2500); await shot(h, 'poly-tv-liste'); await h.close() })()
+  const poly = game('poly'), tvs = (async () => { await poly; const h = await page('http://127.0.0.1:8770/', T, 'tv', 'cd'.repeat(16)); await sleep(2500); await shot(h, 'poly-tv-liste'); await h.click('[data-a=new]'); await until(h, () => V && !V.g && document.querySelector('.dqr'), 5000, 'poly televizyonda kuruldu'); const z = await page(`http://${LAN}:8770/?s=` + await h.evaluate(() => V.id)); await name(z, 'Nil', 9); await al(h); await until(h, people1, 4000, 'poly televizyondan onay'); await sleep(500); await shot(h, 'poly-tv-kurulum'); await h.close() })()
   const [u] = await Promise.all(['uno', 'okey', 'scrub'].map(game)); await Promise.all([...['bilgi', 'tabu'].map(game), tvs])
   const list = (await api('/api/odalar')).rooms; ok(list.some(r => r.game == 'uno' && r.name == 'Kuran') && !list.some(r => r.game == 'tabu'), 'açık oyunlar: ' + list.map(r => r.game + '/' + r.name + '/' + r.n))
   const salon = await page(S + '/'); await salon.waitForSelector('.r'); await shot(salon, '03-salon'); await u.setViewportSize(Y); await sleep(600); await shot(u, 'uno-yatay')

@@ -1,5 +1,5 @@
 name: online
-# Online oyun: aktarma sunucusu (yerel Cloudflare benzetimi) ile iki evin kısa tarayıcı denemesi, sonra APK. [web] yalnız tarayıcı, [apk] yalnız APK, [canli] tarayıcı denemesi build.gradle.kts'deki gerçek sunucuyla.
+# Online oyun: aktarma sunucusu (yerel Cloudflare benzetimi) ile iki evin kısa tarayıcı denemesi, sonra APK. [web] yalnız tarayıcı, [apk] yalnız APK, [canli] tarayıcı denemesi build.gradle.kts'deki gerçek sunucuyla, [tv] yalnız son APK'yı sanal televizyon ve telefonda gerçek sunucuyla dener.
 on:
   push:
     branches: [online]
@@ -7,7 +7,7 @@ permissions: { contents: write }
 concurrency: { group: online, cancel-in-progress: true }
 jobs:
   web:
-    if: ${{ !contains(github.event.head_commit.message, '[apk]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[apk]') && !contains(github.event.head_commit.message, '[tv]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -33,7 +33,7 @@ jobs:
           cd /tmp/o && git init -q -b online-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" online-out
   uygulama:
-    if: ${{ !contains(github.event.head_commit.message, '[web]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[web]') && !contains(github.event.head_commit.message, '[tv]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -46,9 +46,29 @@ jobs:
         with: { path: ~/.m2/repository, key: robolectric-14 }
       - run: |
           chmod +x gradlew; mkdir -p /tmp/o
-          ./gradlew --continue testDebugUnitTest --tests '*GuideTest*' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
+          ./gradlew --continue testDebugUnitTest --tests '*GuideTest*' --tests '*tombala.*.*Test' --tests '*tombala.EngineTest' --tests '*FlowTest' --tests '*LayoutTest' --tests '*ScreenshotTest.picker*' --tests '*ScreenshotTest.online*' assembleRelease > build.log 2>&1 || true
           grep -E "^e: |FAILED|error:|Exception|AssertionError|BUILD|\.kt:[0-9]+\)" build.log | head -60 > /tmp/o/errors.txt; cat /tmp/o/errors.txt
           cp app/build/shots/*.png app/build/outputs/apk/release/app-release.apk /tmp/o/ 2>/dev/null || true
           cd /tmp/o && git init -q -b online-apk && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" online-apk
           grep -q "BUILD SUCCESSFUL" /tmp/o/errors.txt
+  cihaz:
+    if: ${{ contains(github.event.head_commit.message, '[tv]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { include: [ { k: tv, api: 30, t: android-tv, abi: x86, pro: tv_1080p }, { k: telefon, api: 34, t: google_apis, abi: x86_64, pro: pixel_6 } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; sudo chmod 666 /dev/kvm; mkdir -p /tmp/o
+          git clone -q --depth 1 -b online-apk "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/pa
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0; ln -s /tmp/pw/node_modules $GITHUB_WORKSPACE/node_modules
+      - run: |
+          S=$(grep -o '"online") ?: "[^"]*' app/build.gradle.kts | sed 's/.*"//')
+          timeout 900 bash tools/emu/emu.sh ${{ matrix.api }} ${{ matrix.t }} ${{ matrix.abi }} 2048 swiftshader_indirect ${{ matrix.pro }} -- bash -c "timeout 480 node tools/online/cihaz.mjs ${{ matrix.k }} /tmp/pa/app-release.apk $S > /tmp/o/sonuc.txt 2>&1"; cat /tmp/o/sonuc.txt
+      - if: always()
+        run: |
+          cd /tmp/o && rm -f logcat.txt && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/online-${{ matrix.k }}
