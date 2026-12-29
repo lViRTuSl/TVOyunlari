@@ -1,0 +1,11 @@
+
+ ⛅️ wrangler 4.177.0
+────────────────────
+Your Worker has access to the following bindings:
+Binding                Resource            Mode
+env.LISTE (Liste)      Durable Object      local
+env.ODA (Oda)          Durable Object      local
+env.SAYFA              Assets              local
+
+⎔ Starting local server...
+[wrangler:info] Ready on http://127.0.0.1:8787

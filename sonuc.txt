@@ -1,0 +1,63 @@
+TAMAM 1.22 oyun kurabiliyor
+TAMAM 1.22 parolası çalışıyor
+TAMAM olmayan kod
+TAMAM poly oyun hemen kuruldu, QR ekranda
+TAMAM scrub oyun hemen kuruldu, QR ekranda
+TAMAM okey oyun hemen kuruldu, QR ekranda
+TAMAM uno oyun hemen kuruldu, QR ekranda
+TAMAM poly davet bağlantısı
+TAMAM okey davet bağlantısı
+TAMAM scrub davet bağlantısı
+TAMAM uno davet bağlantısı
+TAMAM scrub bilgisayar eklendi
+TAMAM okey bilgisayar eklendi
+TAMAM uno bilgisayar eklendi
+TAMAM poly bilgisayar eklendi
+TAMAM poly paylaşma metni
+TAMAM scrub paylaşma metni
+TAMAM okey paylaşma metni
+TAMAM uno paylaşma metni
+TAMAM okey uzaktaki kapıda
+TAMAM uno uzaktaki kapıda
+TAMAM poly uzaktaki kapıda
+TAMAM scrub uzaktaki kapıda
+TAMAM okey onaylanınca girdi
+TAMAM scrub onaylanınca girdi
+TAMAM poly onaylanınca girdi
+TAMAM uno onaylanınca girdi
+TAMAM okey başladı
+TAMAM scrub başladı
+TAMAM poly başladı
+TAMAM uno başladı
+TAMAM okey ağ değişince aynı yerde
+TAMAM scrub ağ değişince aynı yerde
+TAMAM poly ağ değişince aynı yerde
+TAMAM uno ağ değişince aynı yerde
+TAMAM okey oyun sürerken gelen girdi
+TAMAM scrub oyun sürerken gelen girdi
+TAMAM uno oyun sürerken gelen girdi
+TAMAM poly oyun sürerken gelen girdi
+TAMAM tabu oyun hemen kuruldu, QR ekranda
+TAMAM bilgi oyun hemen kuruldu, QR ekranda
+TAMAM tabu davet bağlantısı
+TAMAM bilgi davet bağlantısı
+TAMAM bilgi bilgisayar eklendi
+TAMAM bilgi paylaşma metni
+TAMAM tabu uzaktaki kapıda
+TAMAM bilgi uzaktaki kapıda
+TAMAM tabu onaylanınca girdi
+TAMAM bilgi onaylanınca girdi
+TAMAM poly televizyonda kuruldu
+TAMAM bilgi başladı
+TAMAM poly televizyondan onay
+TAMAM bilgi ağ değişince aynı yerde
+TAMAM bilgi oyun sürerken gelen girdi
+TAMAM açık oyunlar: poly/Nil/1,okey/Eski ev/0,okey/Kuran/1,bilgi/Kuran/2,scrub/Kuran/1,uno/Kuran/1
+TAMAM kumanda onay düğmesinde
+TAMAM televizyondan onay
+TAMAM şifre sorulur
+TAMAM doğru şifre ad sayfasını açar
+TAMAM internetsiz ev adresi QR oldu
+TAMAM liste boşaldı
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM
