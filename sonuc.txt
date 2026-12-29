@@ -1,0 +1,11 @@
+TAMAM kod ekranda
+TAMAM onay kartı uygulamada
+TAMAM uzaktaki girdi
+TAMAM oyun başladı
+TAMAM tombala daveti
+TAMAM kod ekranda
+TAMAM tombala kapıda bekletti
+TAMAM tombala izleyen girdi
+5405
+ 
+0 HATA

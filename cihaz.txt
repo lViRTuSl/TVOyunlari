@@ -1,0 +1,10 @@
+Physical size: 1920x1080 Physical density: 320 Android 11 api 30 ram 2048 gpu swiftshader_indirect
+MemTotal:        2028200 kB
+MemFree:           44452 kB
+MemAvailable:    1169948 kB
+
+192m
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 90.0.4430.91)
+    versionName=90.0.4430.91
+    versionName=90.0.4430.91
