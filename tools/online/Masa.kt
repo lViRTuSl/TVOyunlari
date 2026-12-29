@@ -18,7 +18,7 @@ fun main(a: Array<String>) {
         "scrub" to serve(Table(dir("scrub"), Dict(Lang.TR, { File(page, "scrub/tr.$it").readBytes() }, own), own, rnd = Random(5)), SCRUB_PORT, "scrub", "scrub", "bilgi", "poly", "uno", "okey", "tabu"),
         "bilgi" to serve(Quiz(dir("bilgi"), { Bank.open(File(page, "bilgi/sorular.bin").readBytes()) }, rnd = Random(5)), QUIZ_PORT, "bilgi", "bilgi", "poly"),
         "tabu" to serve(com.virtus.tombala.tabu.Table(dir("tabu"), com.virtus.tombala.tabu.Cards(dir("tabu"), { File("kartlar/tabu.txt").readText() }) { null }), com.virtus.tombala.tabu.TABU_PORT, "tabu", "tabu", "bilgi", "poly", "uno"))
-    val n = Node(dir("poly"), "a".repeat(32), "Kuran", true, { f -> listOf("poly", "bilgi").map { File(page, "$it/$f") }.firstOrNull { it.isFile }?.readBytes() }, targets = { emptyList() }, selfAddress = { if (a[0] == "-") "127.0.0.1" else lan })
+    val n = Node(dir("poly"), "a".repeat(32), "Kuran", true, { f -> listOf("poly", "bilgi").map { File(page, "$it/$f") }.firstOrNull { it.isFile }?.readBytes() }, targets = { emptyList() }, selfAddress = { "127.0.0.1" })
     fun up() { if (a[0] != "-") { l.forEach { (g, s) -> s.goOnline(OnlineSpec(a[0], g, "deneme")) }; n.goOnline(OnlineSpec(a[0], "poly", "deneme")) } }
     up(); println("hazir $lan " + (l.map { it.first to it.second.code.text } + ("poly" to n.code.text)).joinToString(" ") { "${it.first}=${it.second}" })
     while (true) { val s = readLine() ?: break; if (s == "kapat") { l.forEach { it.second.goOnline(null) }; n.goOnline(null) } else if (s == "ac") up()

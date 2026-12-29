@@ -25,7 +25,7 @@ async function game(g) {
   if (!tv) await name(h, 'Kuran', 3, g == 'uno' && '01-ad-avatar')
   if (!await until(h, () => V && document.querySelector('.dqr') && Davet.info && Davet.info.link, 12000, g + ' oyun hemen kuruldu, QR ekranda')) return
   await sleep(400); await shot(h, g + '-kurulum'); ok((await h.evaluate(() => Davet.info.link)).endsWith('/k/' + kod), g + ' davet bağlantısı')
-  if (!tv) { await h.click('[data-a=dbot][data-k="bot+"]'); await until(h, () => (V.bots || (V.seats || []).filter(p => p.bot).length) >= 1, 3000, g + ' bilgisayar eklendi'); await h.click('[data-a=dshare]'); ok((await h.evaluate(() => window.paylas || '')).includes('/k/' + kod), g + ' paylaşma metni') }
+  if (!tv) { await h.click(`[data-a=dbot][data-k="bot${g == 'okey' ? '-' : '+'}"]`); await until(h, () => (V.bots || (V.seats || []).filter(p => p.bot).length) >= 1, 3000, g + ' bilgisayar eklendi'); await h.click('[data-a=dshare]'); ok((await h.evaluate(() => window.paylas || '')).includes('/k/' + kod), g + ' paylaşma metni') }
   const z = await page(`${S}/k/${kod}`, D, null, null, g == 'poly' ? () => localStorage.setItem('mp.eski', '1') : null); await name(z, 'Zeynep', 2); await until(z, () => /onayı bekleniyor/.test(document.body.textContent), 5000, g + ' uzaktaki kapıda'); await h.waitForSelector('#kap.on').catch(() => { }); await sleep(200)
   if (g == 'uno') await shot(z, '02-kapida'); await shot(h, g + '-onay'); await al(h); await until(z, people, 5000, g + ' onaylanınca girdi'); await sleep(500); await shot(z, g + '-hazir')
   if (tv) { const y = await page(`http://${LAN}:8820/`); await name(y, 'Can', 6); await al(h); const x = await page(`http://${LAN}:8820/`); await name(x, 'Ece', 0); await al(h); await sleep(600); await shot(h, 'tabu-dolu'); return z }

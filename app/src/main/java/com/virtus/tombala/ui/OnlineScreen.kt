@@ -107,7 +107,7 @@ fun OnlineView(w: Float, h: Float, rooms: List<OnlineRoom>?, error: String?, act
 @Composable
 fun PinPad(title: String, info: String, error: String?, busy: Boolean, start: String = "", /** Kesin uzunluk; 0 ise 4 ile 8 arası. */ len: Int = 0, onDone: (String) -> Unit) {
     val t = LocalTheme.current; var pin by remember(title) { mutableStateOf(start) }; val f = rememberFocus(Unit); val fresh = remember(title) { mutableStateOf(start.isNotEmpty()) }
-    fun digit(d: String) { if (fresh.value) { pin = ""; fresh.value = false }; if (pin.length < (if (len > 0) len else 8)) pin += d; if (len > 0 && pin.length == len && !busy) onDone(pin) }
+    fun digit(d: String) { if (fresh.value) { pin = ""; fresh.value = false }; if ((if (len > 0) len else 8) > pin.length) pin += d; if (len > 0 && pin.length == len && !busy) onDone(pin) }
     LaunchedEffect(error) { if (error != null) pin = "" }
     Box(Modifier.onPreviewKeyEvent { e -> val ch = e.utf16CodePoint.toChar(); if (e.type != KeyEventType.KeyDown) false else if (ch in '0'..'9') { digit(ch.toString()); true } else if (e.key == Key.Backspace) { fresh.value = false; pin = pin.dropLast(1); true } else false }) {
         Dialog(title, 780f) {

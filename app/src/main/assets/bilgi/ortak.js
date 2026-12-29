@@ -88,7 +88,7 @@ function role(p) { if (p == own) return; if (own && V && V.step == 'LOBBY') send
 function invite() { return Davet.side(own && me()) + (roles() ? '<div class="seg rls"><button class="f' + (own ? ' on' : '') + '" data-a="own" data-k="own">Ben de oynuyorum</button><button class="f' + (own ? '' : ' on') + '" data-a="host" data-k="host">Yalnız masa</button></div>' : '') }
 function botRow(t) { return V.botMax == null ? '' : Davet.bots(V.bots || 0, V.botMax, t) }
 /** Hazır bekleyen oyuncunun telefonunda: adı, avatarı ve davet. */
-function ready(p) { return '<div>' + Davet.meRow(p) + '</div>' + btn('invite', 'Arkadaşını çağır', 'w') }
+function ready(p) { return '<div>' + Davet.meRow(p) + '</div>' + btn('invite', 'Arkadaşını çağır', 'w') + '<div style="height:.7em"></div>' }
 /** Adını yazma ekranı; [extra] oyunun kendi sorusu. Kapıdayken bekleme, şifre ya da ret ekranı. */
 function drawWho(extra) {
   frame('page', '<div class="page"><div class="in" id="pg"></div></div>'); if (Davet.W) return put('pg', Davet.gate(App.logo))

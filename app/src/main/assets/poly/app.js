@@ -91,7 +91,7 @@ function onView(v) {
   if (v.market) useMarket(v.market)
   hosts = v.hosts.length ? v.hosts : hosts; pin = v.pin; if (v.g && v.g.au) deadline = Date.now() + v.g.au.left; turnEnd = v.g && v.g.turnLeft != null ? Date.now() + v.g.turnLeft : 0; gatherEnd = v.gatherLeft != null ? Date.now() + v.gatherLeft : 0
   if (N && !GUEST) N.joined(v.id, location.origin, v.pin, v.me || 0)
-  if (scr != 'game') { scr = 'game'; seen = v.g ? Math.max(0, ...v.g.log.map(e => e.n)) : 0; seenNote = Math.max(0, ...v.notes.map(n => n.n)); V = null; if (v.g) resetPos(v); page = role == 'board' || !v.g ? 'bd' : 'pl' }
+  if (scr != 'game') { scr = 'game'; seen = v.g ? Math.max(0, ...v.g.log.map(e => e.n)) : 0; seenNote = Math.max(0, ...v.notes.map(n => n.n)); V = null; if (v.g) resetPos(v); page = role == 'board' ? 'bd' : 'pl' }
   for (const n of v.notes) if (n.n > seenNote) { seenNote = n.n; toast(n.x) }
   latest = v; if (!pumping) pump()
 }

@@ -868,7 +868,7 @@ function onView(v) {
         V = null;
         if (v.g)
             resetPos(v);
-        page = role == 'board' || !v.g ? 'bd' : 'pl';
+        page = role == 'board' ? 'bd' : 'pl';
     }
     try {
         for (var _b = __values(v.notes), _c = _b.next(); !_c.done; _c = _b.next()) {
