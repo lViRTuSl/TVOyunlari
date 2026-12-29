@@ -45,7 +45,7 @@ class ScanActivity : ComponentActivity(), SurfaceHolder.Callback {
         super.onCreate(b)
         val d = resources.displayMetrics.density
         view = SurfaceView(this); view.holder.addCallback(this)
-        note = TextView(this).apply { text = "Televizyondaki QR kodu çerçeveye al"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding((24 * d).toInt(), (56 * d).toInt(), (24 * d).toInt(), (24 * d).toInt()); setBackgroundColor(0x99071827.toInt()) }
+        note = TextView(this).apply { text = "Oyunun QR kodunu çerçeveye al"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding((24 * d).toInt(), (56 * d).toInt(), (24 * d).toInt(), (24 * d).toInt()); setBackgroundColor(0x99071827.toInt()) }
         val frame = View(this).apply { background = GradientDrawable().apply { cornerRadius = 28 * d; setStroke((4 * d).toInt(), Color.rgb(62, 208, 198)) } }
         val s = (240 * d).toInt()
         setContentView(FrameLayout(this).apply {

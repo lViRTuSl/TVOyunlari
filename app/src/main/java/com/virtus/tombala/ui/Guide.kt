@@ -42,14 +42,14 @@ object Guides {
 
     val MULTIPOLY = Guide("MultiPoly", listOf(
         GuidePage("Nasıl oynanır?", "1-8 kişi, televizyonla ya da yalnız telefonla", steps = true, tips = listOf(
-            Tip(Icon.TV, "Oyunu kur", "Televizyonda ya da telefonda \"Yeni oyun kur\"u seç, sonra \"Oyunu kur\"a bas."),
-            Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını yaz, piyonunu seç. Herkes gelince \"Oyunu başlat\"a basılır."),
+            Tip(Icon.TV, "Oyunu kur", "MultiPoly'yi televizyonda ya da telefonda aç, oyun hemen kurulur. Kurallar istersen değişir."),
+            Tip(Icon.QR, "Telefonla katıl", "QR kodu okut, adını ve avatarını seç. Herkes gelince \"Oyunu başlat\"a basılır."),
             Tip(Icon.DICE, "Zar at, yer al", "Zarı telefonundan at. Sahipsiz yeri satın al, almazsan açık artırmaya çıkar."),
             Tip(Icon.CUP, "Kira topla, kazan", "Senin yerine gelen kira öder. Parası biten iflas eder, son kalan kazanır."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Bu telefonda oyna", "\"Yeni oyun kur\"da \"Oyuncu + tahta\"yı seç. Tahta da tapuların da telefonunda."),
-            Tip(Icon.PEOPLE, "Bilgisayar rakip", "Kurarken 1, 2, 3 ya da 5 rakip seç. Gücü kolay, orta ya da zor olur."),
+            Tip(Icon.PHONE, "Telefonda aç", "Tahta da tapuların da telefonunda. \"Yalnız masa\"yı seçersen telefon ortada tahta olur."),
+            Tip(Icon.PEOPLE, "Bilgisayar rakip", "Bekleme ekranında artı ve eksiyle kaç rakip istediğini seç. Gücü kolay, orta ya da zor olur."),
             Tip(Icon.SWAP, "Pazarlık et", "Rakiplere teklif ver: kabul eder, geri çevirir ya da karşı teklif yazarlar. Onlar da sana teklif verir."),
             Tip(Icon.MONEY, "Artırma", "Açık artırmaya onlar da girer. İstemiyorsan \"Çekil\"e bas, beklemezsin."),
             Tip(Icon.QR, "Arkadaşlarınla karışık", "QR kodu okutan katılır. Boş kalan yerlere yine bilgisayar ekleyebilirsin."),
@@ -73,8 +73,8 @@ object Guides {
             Tip(Icon.CUP, "Hızlı ol, kazan", "Doğru cevap en çok 1000 puan, geciktikçe azalır. Sonunda en çok puanı olan kazanır."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda Çok Bilmiş'i aç, \"Bu telefonda oyna\"yı seç, adını yaz."),
-            Tip(Icon.PEOPLE, "Tek başına", "\"Tek başına başla\"ya bas. Soru da şıklar da telefonunda, sonunda kaç doğru yaptığın yazar."),
+            Tip(Icon.PHONE, "Telefonda aç", "Çok Bilmiş'i telefonunda aç, oyun hemen kurulur. Sorular da şıklar da telefonunda."),
+            Tip(Icon.PEOPLE, "Tek başına", "\"Tek başına başla\"ya bas. İstersen artıyla bilgisayar rakip ekle. Sonunda kaç doğru yaptığın yazar."),
             Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır, soru herkesin kendi telefonunda açılır."),
             Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır ya da oyunu bitir."),
         )),
@@ -88,9 +88,9 @@ object Guides {
             Tip(Icon.CUP, "Kazan", "Kartını ilk bitiren eli kazanır, ötekilerin elindeki kartlardan puan alır. 500 puana ilk ulaşan birincidir."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda TVuno'yu aç, \"Bu telefonda oyna\"yı seç, adını yaz. Masa da kartların da telefonunda."),
+            Tip(Icon.PHONE, "Telefonda aç", "TVuno'yu telefonunda aç, oyun hemen kurulur. Masa da kartların da telefonunda."),
             Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Üç rakip oturur, süre işlemez, internet gerekmez."),
-            Tip(Icon.CARDS, "Rakip sayısı ve gücü", "Kurulumda \"Bilgisayar\"dan 1, 2, 3 ya da 5 rakip ve kolay, orta, zor seçilir."),
+            Tip(Icon.CARDS, "Rakip sayısı ve gücü", "Bekleme ekranında artı ve eksiyle rakip sayısı, altında kolay, orta, zor seçilir."),
             Tip(Icon.BELL, "Onlar da unutur", "Bilgisayar TVUNO demeyi unutursa yakala. Sen unutursan o da seni yakalayabilir."),
             Tip(Icon.QR, "Arkadaşlarınla", "QR kodu okutan katılır. Oyun sürerken gelen, sıradaki elde bir bilgisayarın yerine oturur."),
             Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, kaydet ya da bitir."),
@@ -120,9 +120,9 @@ object Guides {
             Tip(Icon.CUP, "Kazan", "Okeyde elini ilk dizen, 101'de taşlarını yere indirip en az ceza alan kazanır."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Bu telefonda oyna", "Telefonda Okey'i aç, \"Bu telefonda oyna\"yı seç, adını yaz. Masa da taşların da telefonunda."),
+            Tip(Icon.PHONE, "Telefonda aç", "Okey'i telefonunda aç, oyun hemen kurulur. Masa da taşların da telefonunda."),
             Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Üç rakibi bilgisayar oynar, süre işlemez, internet gerekmez."),
-            Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.QR, "Arkadaşlarınla", "Kurulumdaki QR kodu okutan katılır. Onlara uygulama gerekmez, uzaktan da gelebilirler."),
             Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, kaydet ya da bitir."),
         )),
         GuidePage("Istaka ve kolay oyun", tips = listOf(
@@ -192,10 +192,10 @@ object Guides {
             Tip(Icon.CUP, "Kazan", "Taşlar bitince en çok puanı toplayan kazanır. Elde kalan taşların puanı düşülür."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Oyuncu + tahta", "Telefonda oyunu aç, bunu seç, adını yaz. Tahta da taşların da telefonunda. \"Tahta\" düğmesi büyük masayı açar."),
-            Tip(Icon.EYE, "Sadece tahta", "Ekran ortada durur, herkes kendi telefonundan oynar. \"Ben de oynayayım\" dersen sen de oturursun."),
+            Tip(Icon.PHONE, "Telefonda aç", "Oyun hemen kurulur. Tahta da taşların da telefonunda. \"Tahta\" düğmesi büyük masayı açar."),
+            Tip(Icon.EYE, "Yalnız masa", "Bunu seçersen ekran ortada durur, herkes kendi telefonundan oynar. \"Ben de oynayayım\" dersen sen de oturursun."),
             Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Rakibin gücü Kolay, Orta ya da Zor. İnternet gerekmez."),
-            Tip(Icon.QR, "Arkadaşlarınla", "\"Arkadaşını çağır\"a bas, QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.QR, "Arkadaşlarınla", "\"Arkadaşını çağır\"a bas, QR kodu okutan katılır. Onlara uygulama gerekmez, uzaktan da gelebilirler."),
             Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, tema değiştir, kaydet ya da bitir."),
         )),
         GuidePage("Telefonda taş dizmek", tips = listOf(
@@ -237,10 +237,10 @@ object Guides {
             Tip(Icon.CUP, "Kazan", "Taşlar bitince en çok puanı toplayan kazanır. Elde kalan taşların puanı düşülür."),
         )),
         GuidePage("Televizyonsuz ve tek başına", "Uygulama yüklü bir Android telefon yeter", listOf(
-            Tip(Icon.PHONE, "Oyuncu + tahta", "Telefonda oyunu aç, bunu seç, adını yaz. Tahta da taşların da telefonunda. \"Tahta\" düğmesi büyük masayı açar."),
-            Tip(Icon.EYE, "Sadece tahta", "Ekran ortada durur, herkes kendi telefonundan oynar. \"Ben de oynayayım\" dersen sen de oturursun."),
+            Tip(Icon.PHONE, "Telefonda aç", "Oyun hemen kurulur. Tahta da taşların da telefonunda. \"Tahta\" düğmesi büyük masayı açar."),
+            Tip(Icon.EYE, "Yalnız masa", "Bunu seçersen ekran ortada durur, herkes kendi telefonundan oynar. \"Ben de oynayayım\" dersen sen de oturursun."),
             Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Rakibin gücü Kolay, Orta ya da Zor. İnternet gerekmez."),
-            Tip(Icon.QR, "Arkadaşlarınla", "\"Arkadaşını çağır\"a bas, QR kodu okutan katılır. Onlara uygulama gerekmez, aynı Wi-Fi yeter."),
+            Tip(Icon.QR, "Arkadaşlarınla", "\"Arkadaşını çağır\"a bas, QR kodu okutan katılır. Onlara uygulama gerekmez, uzaktan da gelebilirler."),
             Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, tema değiştir, kaydet ya da bitir."),
         )),
         GuidePage("Telefonda taş dizmek", tips = listOf(
@@ -286,7 +286,7 @@ object Guides {
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
-            Tip(Icon.WIFI, "Telefonla katıl", "Televizyonla aynı ev ağına bağlan. Oyundaki QR kodu kamerayla okut, uygulama gerekmez."),
+            Tip(Icon.WIFI, "Telefonla katıl", "Oyundaki QR kodu kamerayla okut, uygulama gerekmez. Adını ve avatarını bir kez seçersin."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
             Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey, scrubTV ve takımlarla TabuTV."),
             Tip(Icon.PHONE, "Televizyon yoksa", "Tombala ve TabuTV dışındakiler yalnız telefonla, tek başına da oynanır."),
@@ -294,13 +294,13 @@ object Guides {
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
             Tip(Icon.DOWN, "Güncelleme", "Yeni sürüm çıkınca uygulama açılışta sorar. Elle bakmak için: Tombala, Ayarlar, Güncelleme."),
         )),
-        GuidePage("Online oyna", "İki ev aynı masada, biri kurar öteki parolayla girer", tips = listOf(
-            Tip(Icon.TV, "Oyunu kur", "Ana ekranda \"Online oyna\", sonra \"Online oyun kur\". Oyunu seç, ad ve parola ver."),
-            Tip(Icon.PEOPLE, "Öteki ev", "\"Online oyna\" listesinde oyunu seçer, parolayı yazar. Televizyonları masayı gösterir."),
-            Tip(Icon.QR, "Telefonlar", "Herkes kendi televizyonundaki kodu okutur. Televizyonsuz ev listeye telefondan da girer."),
-            Tip(Icon.REMOTE, "Yönetim", "Oyunu kuran ev başlatır ve duraklatır. O ev oyundan çıkarsa online oyun kapanır."),
-            Tip(Icon.PHONE, "Sohbet", "Telefonda mor balona ya da Sohbet sekmesine dokun. Oyun sürer, sıran gelince telefon titrer."),
-            Tip(Icon.WIFI, "Hangi oyunlar?", "TabuTV dışında hepsi. Tombalada öteki ev yalnız izler. 24 saat boş duran oyun kapanır."),
+        GuidePage("Birlikte oynamak", "Aynı evden ya da uzaktan, hep aynı yolla", tips = listOf(
+            Tip(Icon.QR, "Davet et", "Bekleme ekranında QR ve 6 haneli kod durur. Telefonda \"Davet gönder\" SMS dahil her yoldan yollar."),
+            Tip(Icon.PEOPLE, "Oyuna katıl", "Ana ekrandaki düğme: kodu yaz, QR okut ya da açık oyunlar listesinden seç."),
+            Tip(Icon.BELL, "İçeri alma", "Girmek isteyeni oyunu kuran \"Al\" ya da \"Alma\" ile cevaplar. Oyun durmaz, kopan yeniden sorulmaz."),
+            Tip(Icon.REMOTE, "Şifre", "İstersen \"Şifre koy\"a bas. Koymazsan şifre sorulmaz, yine sen onaylarsın."),
+            Tip(Icon.WIFI, "Bağlantı değişirse", "Wi-Fi'yi kapatsan da açsan da aynı yerden sürer. İnternet yoksa evdekiler oynamaya devam eder."),
+            Tip(Icon.PHONE, "Sohbet", "Telefonda mor balona ya da Sohbet sekmesine dokun. Tombalada uzaktakiler yalnız izler."),
         )),
     ))
 

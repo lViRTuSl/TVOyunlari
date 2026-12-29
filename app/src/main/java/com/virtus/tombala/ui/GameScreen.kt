@@ -76,7 +76,7 @@ fun GameScreen(m: AppModel, w: Float, h: Float) {
     var exit by remember { mutableStateOf<Boolean?>(null) }
     var exitJoke by remember { mutableStateOf<String?>(null) }
     val asked = exit != null && !partyOn
-    val main = rememberFocus(menu, auto, asked, partyOn, m.results)
+    val main = rememberFocus(menu, auto, asked, partyOn, m.results, m.knocks.isEmpty())
     fun stay() { if (exit == true && !m.running) m.mainButton(); exit = null }
     LaunchedEffect(m.results) { if (m.results) { menu = false; auto = false } }
     // Çekiliş saati: top kartlara konduktan sonra kısa bir an daha işler, sonra kare istemeyi bırakır.

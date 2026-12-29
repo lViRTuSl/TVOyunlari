@@ -51,7 +51,7 @@ class GuideTest {
         for ((i, g) in Guides.ALL.withIndex()) {
             // Her seferinde kılavuz iki kez açılır: ikincisi odağın düğmede kaldığını gösterir
             // Oyunlar iki sıradır; uygulama kılavuzu üstte, indirme kodunun solundadır
-            if (i == 0) key(Key.DirectionDown) else if (i == Guides.ALL.lastIndex) { repeat(4) { key(Key.DirectionUp) }; repeat(3) { key(Key.DirectionLeft) }; if (com.virtus.tombala.poly.Online.ready) key(Key.DirectionRight) } else if (i == cols) { key(Key.DirectionDown); key(Key.DirectionDown); repeat(cols - 1) { key(Key.DirectionLeft) } } else key(Key.DirectionRight)
+            if (i == 0) key(Key.DirectionDown) else if (i == Guides.ALL.lastIndex) { repeat(4) { key(Key.DirectionUp) }; repeat(3) { key(Key.DirectionLeft) }; key(Key.DirectionRight) } else if (i == cols) { key(Key.DirectionDown); key(Key.DirectionDown); repeat(cols - 1) { key(Key.DirectionLeft) } } else key(Key.DirectionRight)
             repeat(2) {
                 val before = focus(); key(Key.DirectionCenter); assertTrue("$i açılmadı, odak: $before", texts().contains("Önceki") || texts().contains("Anladım")); seen(g.name)
                 for (p in g.pages) { seen(p.title); key(Key.DirectionCenter) }

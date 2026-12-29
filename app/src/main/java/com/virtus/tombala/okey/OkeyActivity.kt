@@ -9,6 +9,7 @@ import java.io.File
 
 /** Okey ekranı: ortak sayfa kabuğunu kendi sunucusuyla kullanır. Oyun ekran açıkken yürür, kapanınca kaldığı yerde saklanır. */
 class OkeyActivity : PolyActivity() {
+    override val game = "okey"
     override val home get() = "http://127.0.0.1:${OkeyHost.server(this).port}/"
     override fun begin() { OkeyHost.server(this) }
     override fun front(on: Boolean) { if (on) OkeyHost.server(this).refresh() }

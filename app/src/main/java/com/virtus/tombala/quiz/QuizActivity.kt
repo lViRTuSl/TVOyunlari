@@ -7,6 +7,7 @@ import java.io.File
 
 /** Çok Bilmiş ekranı: MultiPoly'nin sayfa kabuğunu kendi sunucusuyla kullanır. Oyun ekran açıkken yürür, kapanınca kaldığı yerde saklanır. */
 class QuizActivity : PolyActivity() {
+    override val game = "bilgi"
     override val home get() = "http://127.0.0.1:${QuizHost.server(this).port}/"
     override fun begin() { QuizHost.server(this) }
     override fun front(on: Boolean) { if (on) QuizHost.server(this).refresh() }

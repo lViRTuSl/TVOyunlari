@@ -39,6 +39,8 @@ import com.virtus.tombala.UpdateState
 import com.virtus.tombala.engine.MAX_PLAYERS
 import com.virtus.tombala.engine.Mode
 import com.virtus.tombala.engine.Roster
+import com.virtus.tombala.poly.isTv
+import com.virtus.tombala.poly.shareText
 import kotlin.math.sin
 
 @Composable
@@ -53,6 +55,8 @@ fun App(m: AppModel, onExit: () -> Unit) {
                     Screen.ROSTER -> RosterScreen(m, w, h)
                     Screen.GAME -> GameScreen(m, w, h)
                 }
+                // Kadro yazılırken klavye bölünmez, istek oyun açılınca çıkar
+                if (m.watching == null && m.screen != Screen.ROSTER && !curtain) m.knocks.firstOrNull()?.let { (id, name) -> KnockBar(id, name, m.knocks.size - 1) { m.answer(id, it) } }
                 if (curtain) {
                     val clock = rememberClock(Unit)
                     LaunchedEffect(Unit) {
@@ -75,7 +79,43 @@ private fun WatchScreen(m: AppModel, w: Float, h: Float, onExit: () -> Unit) {
     if (m.game == null || note != null) Box(Modifier.fillMaxSize(), if (m.game == null) Alignment.Center else Alignment.BottomCenter) {
         Column(Modifier.padding(bottom = 30.dp).panel(t.bgTop, t.panelLine, 36f, 3f).padding(horizontal = 50.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Label(m.watching.orEmpty(), 50f, t.accent2); Label(note ?: "Bekleniyor", 38f, t.text, Modifier.padding(top = 8.dp, bottom = 20.dp), bold = false)
-            TvButton("Çık", onExit, Modifier.width(300.dp), true, height = 84.dp, size = 38f, requester = rememberFocus(Unit))
+            TvButton("Çık", onExit, Modifier.width(300.dp), true, height = 84.dp, size = 38f, requester = rememberFocus(m.watchPin == null))
+        }
+    }
+    m.watchPin?.let { x -> PinPad("Bu oyun şifreli", x, null, false) { m.sendPin(it) } }
+}
+
+/** Birisi izlemek istiyor: oyun durmaz, cevap kumandayla ya da dokunarak verilir. */
+@Composable
+private fun KnockBar(id: Int, name: String, more: Int, onAnswer: (Boolean) -> Unit) {
+    val t = LocalTheme.current; val f = rememberFocus(id)
+    Box(Modifier.fillMaxSize().padding(top = 26.dp), Alignment.TopCenter) {
+        Row(Modifier.panel(t.bgTop, t.gold, 36f, 4f).padding(horizontal = 34.dp, vertical = 20.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
+            Column { Label("$name izlemek istiyor", 42f, t.text); if (more > 0) Label("$more kişi daha bekliyor", 28f, t.textDim, bold = false) }
+            TvButton("İçeri al", { onAnswer(true) }, Modifier.width(250.dp), true, height = 82.dp, size = 38f, requester = f)
+            TvButton("Alma", { onAnswer(false) }, Modifier.width(190.dp), height = 82.dp, size = 38f)
+        }
+    }
+}
+
+/** "482913" → "482 913" */
+fun codeText(k: String) = k.take(3) + " " + k.drop(3)
+
+/** Tombalanın daveti: karekod, kod, paylaşma ve isteğe bağlı şifre. */
+@Composable
+private fun InviteDialog(m: AppModel, v: AppModel.Invite, onClose: () -> Unit) {
+    val c = LocalContext.current; val tv = remember { isTv(c) }; var lock by remember { mutableStateOf(false) }; BackHandler { if (lock) lock = false else onClose() }
+    if (lock) return PinPad("Şifre koy", "4 ile 8 rakam. İzlemek isteyen önce bunu yazar.", null, false) { m.lock(it); lock = false }
+    Dialog("Arkadaşını çağır", 1250f) {
+        Row(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (v.link != null) QrCode(v.link, Modifier.size(430.dp))
+            Column(Modifier.width(620.dp), Arrangement.spacedBy(18.dp)) {
+                Label(if (v.link != null) "Başka evden televizyon ya da telefon, kodu okutup oyununu canlı izler." else "İnternet bağlantısı yok. Bağlanınca kod burada çıkar.", 34f, LocalTheme.current.textDim, bold = false, lines = 3)
+                if (v.link != null) Label("Kod ${codeText(v.code)}", 54f, LocalTheme.current.gold)
+                if (!tv && v.link != null) TvButton("Davet gönder", { shareText(c, "Tombala oynuyoruz, sen de izle!\nKod: ${codeText(v.code)}\n${v.link}") }, Modifier.width(560.dp), true, height = 84.dp, size = 38f)
+                TvButton(if (v.lock.isEmpty()) "Şifre koy" else "Şifreyi kaldır (${v.lock})", { if (v.lock.isEmpty()) lock = true else m.lock("") }, Modifier.width(560.dp), height = 84.dp, size = 38f)
+                TvButton("Kapat", onClose, Modifier.width(560.dp), height = 84.dp, size = 38f, requester = rememberFocus(Unit))
+            }
         }
     }
 }
@@ -93,35 +133,41 @@ private fun Home(m: AppModel, w: Float, h: Float, live: Boolean, onExit: () -> U
     var looks by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
     var rules by remember { mutableStateOf(false) }
+    var invite by remember { mutableStateOf(false) }
     if (rules) { GuideScreen(Guides.TOMBALA, w, h) { rules = false }; return }
     if (stats) { StatsScreen(m, w, h) { stats = false }; return }
     if (looks) { LooksScreen(m, w, h) { looks = false }; return }
     val clock = rememberClock(Unit)
     var exit by remember { mutableStateOf(false) }
-    val update = if (settings || exit) null else m.updater.state
-    val first = rememberFocus(settings, exit, update == null)
+    val update = if (settings || exit || invite) null else m.updater.state
+    val first = rememberFocus(settings, exit, update == null, invite, m.knocks.isEmpty())
     BackHandler { exit = !exit }
     val t = LocalTheme.current
     Backdrop(clock, m.concept.home)
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Logo("TOMBALA", clock, Modifier.size(1500.dp, if (m.canResume) 270.dp else 310.dp))
-        Label(m.online ?: "20 kişiye kadar, tek ekranda", 38f, if (m.online != null) t.accent2 else t.textDim, bold = m.online != null)
+        Label("20 kişiye kadar, tek ekranda", 38f, t.textDim, bold = false)
         Spacer(Modifier.height(40.dp))
         val b = Modifier.width(942.dp)
         if (m.canResume) {
-            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings && !exit && update == null, height = 96.dp, size = 42f, requester = first)
+            TvButton("Kaldığın yerden devam et", m::resume, b, primary = true, active = !settings && !exit && !invite && update == null, height = 96.dp, size = 42f, requester = first)
             Spacer(Modifier.height(24.dp))
         }
-        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit && update == null, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
+        TvButton("Oyunu başlat", { if (live) onStart() }, b, primary = !m.canResume, active = !settings && !exit && !invite && update == null, height = 96.dp, size = 42f, requester = if (m.canResume) null else first)
         Spacer(Modifier.height(24.dp))
-        TvButton("Nasıl oynanır", { rules = true }, b, active = !settings && !exit && update == null, height = 96.dp, size = 42f)
+        TvButton("Nasıl oynanır", { rules = true }, b, active = !settings && !exit && !invite && update == null, height = 96.dp, size = 42f)
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            TvButton("İstatistik", { stats = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
-            TvButton("Temalar", { looks = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
-            TvButton("Ayarlar", { settings = true }, Modifier.width(298.dp), active = !settings && !exit && update == null, height = 96.dp, size = 42f)
+            TvButton("İstatistik", { stats = true }, Modifier.width((if (m.invite != null) 217 else 298).dp), active = !settings && !exit && !invite && update == null, height = 96.dp, size = if (m.invite != null) 36f else 42f)
+            TvButton("Temalar", { looks = true }, Modifier.width((if (m.invite != null) 217 else 298).dp), active = !settings && !exit && !invite && update == null, height = 96.dp, size = if (m.invite != null) 36f else 42f)
+            if (m.invite != null) TvButton("Davet et", { invite = true }, Modifier.width(217.dp), active = !settings && !exit && !invite && update == null, height = 96.dp, size = 36f)
+            TvButton("Ayarlar", { settings = true }, Modifier.width((if (m.invite != null) 217 else 298).dp), active = !settings && !exit && !invite && update == null, height = 96.dp, size = if (m.invite != null) 36f else 42f)
         }
     }
+    // Kuranın ekranında kod hep görünür
+    val v = m.invite
+    if (v?.link != null && w > 1650f) Column(Modifier.fillMaxSize().padding(end = 44.dp, bottom = 40.dp), Arrangement.Bottom, Alignment.End) { Column(horizontalAlignment = Alignment.CenterHorizontally) { QrCode(v.link, Modifier.size(260.dp)); Label("Uzaktan izle", 28f, t.textDim, Modifier.padding(top = 8.dp), bold = false); Label(codeText(v.code), 44f, t.gold) } }
+    if (invite && v != null) InviteDialog(m, v) { invite = false }
     if (settings) SettingsPanel(m) { settings = false }
     if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
     if (exit) ExitQuestion("Oyun seçimine dönülecek.", "Hayır, kal", first, { exit = false }) { exit = false; onExit() }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -27,12 +28,13 @@ import com.virtus.tombala.BuildConfig
 import kotlin.math.floor
 
 /** Uygulamayı indiren adresin karekodu; oyuna katılma kodu değildir, onu oyunların sayfası çizer. */
-private val DOWNLOAD by lazy { Encoder.encode(BuildConfig.DOWNLOAD_URL, ErrorCorrectionLevel.L).matrix }
+@Composable
+fun DownloadQr(modifier: Modifier) = QrCode(BuildConfig.DOWNLOAD_URL, modifier)
 
 /** Beyaz zemin ve kenar boşluğuyla kod. Kareler tam piksele oturur, uzaktan okuyan kamera bulanık kenar görmez. */
 @Composable
-fun DownloadQr(modifier: Modifier) = Spacer(modifier.drawBehind {
-    val m = DOWNLOAD; val n = m.width
+fun QrCode(text: String, modifier: Modifier) { val m = remember(text) { Encoder.encode(text, ErrorCorrectionLevel.L).matrix }; Spacer(modifier.drawBehind {
+    val n = m.width
     drawRoundRect(Color.White, cornerRadius = CornerRadius(size.minDimension * 0.05f))
     val u = floor(size.minDimension / (n + 6)).coerceAtLeast(1f)
     val x0 = floor((size.width - n * u) / 2); val y0 = floor((size.height - n * u) / 2)
@@ -44,7 +46,7 @@ fun DownloadQr(modifier: Modifier) = Spacer(modifier.drawBehind {
             drawRect(Color.Black, Offset(x0 + s * u, y0 + y * u), Size((x - s) * u, u))
         }
     }
-})
+}) }
 
 /** Kodun büyüğü ve ne yapılacağı. */
 @Composable

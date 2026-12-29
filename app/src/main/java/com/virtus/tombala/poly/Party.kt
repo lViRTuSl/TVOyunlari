@@ -54,9 +54,10 @@ open class PartyServer(private val game: PartyGame, private val asset: (String) 
     fun refresh() { game.url = relay?.link ?: address()?.let { "http://$it:$port/" } }
     fun close() { stop = true; Beacon.remove(beacon); relay?.close(); http.close(); game.close() }
 
+    /** TabuTV aynı odada oynanır: koduyla uzaktan da girilir ama herkese açık listede görünmez. */
     private fun tellList() {
         val r = relay ?: return; val (n, s) = game.info(); if (n > 1) crowd = true else if (s == "LOBBY") crowd = false
-        r.info(n, s, game.host(), door.lock.isNotEmpty(), s != "LOBBY" && !crowd && !invited)
+        r.info(n, s, game.host(), door.lock.isNotEmpty(), kind == "tabu" || s != "LOBBY" && !crowd && !invited)
     }
 
     /** Masayı [s] sunucusuyla internete de açar; null ise yalnız ev ağında sürer. */

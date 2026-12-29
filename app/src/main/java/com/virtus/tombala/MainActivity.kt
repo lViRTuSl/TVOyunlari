@@ -29,8 +29,13 @@ class MainActivity : ComponentActivity() {
         }
         val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo") else null
         if (savedInstanceState == null && demo == null) model.updater.check()
+        if (savedInstanceState == null) called(intent)
         if (demo != null) setContent { com.virtus.tombala.ui.Demo(demo) } else open()
     }
+
+    /** Davet: tvoyunlari://k/<6 rakam> */
+    private fun called(i: android.content.Intent?) { i?.data?.takeIf { it.scheme == "tvoyunlari" }?.lastPathSegment?.takeIf(com.virtus.tombala.poly.Code::valid)?.let { model.call = it } }
+    override fun onNewIntent(i: android.content.Intent) { super.onNewIntent(i); called(i) }
 
     /** 4K ekranda ek çizim katmanı, değilse ya da açılamazsa olağan pencere. */
     private var sharp: Sharp? = null

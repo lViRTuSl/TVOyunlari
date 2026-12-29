@@ -10,7 +10,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import salon from './salon.html'
 
-const AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English' }, GAMES = Object.keys(AD)
+const AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English', tabu: 'TabuTV' }, GAMES = Object.keys(AD)
 const DAY = 86400e3, MIN = 60e3, MAX_ROOMS = 300, MAX_PER_IP = 12, MAX_GUESTS = 24
 /** Sayfanın nabzı: sunucuyu uyandırmadan cevaplanır, bu yüzden boş duran oyun ücretsiz süreyi harcamaz. */
 const BEAT = '{"t":"p"}'

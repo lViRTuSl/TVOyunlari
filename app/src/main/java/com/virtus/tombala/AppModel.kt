@@ -9,6 +9,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.virtus.tombala.engine.*
+import com.virtus.tombala.poly.Code
+import com.virtus.tombala.poly.Door
+import com.virtus.tombala.poly.Json
+import com.virtus.tombala.poly.Obj
+import com.virtus.tombala.poly.OnlineSpec
+import com.virtus.tombala.poly.Relay
+import com.virtus.tombala.poly.Remote
+import com.virtus.tombala.poly.Ws
+import com.virtus.tombala.poly.s
 import com.virtus.tombala.scene.*
 import com.virtus.tombala.ui.CardLook
 import com.virtus.tombala.ui.Medal
@@ -66,24 +75,43 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // Online: kuran evin televizyonu oyunu yürütür, öteki evde aynı masa canlı izlenir
 
-    private var relay: com.virtus.tombala.poly.Relay? = null
+    private var relay: Relay? = null
     private var castJob: Job? = null
-    /** Online kurulduysa ana ekranda görünen durum. */
-    var online by mutableStateOf<String?>(null); private set
+    private val code by lazy { Code(java.io.File(app.filesDir, "tombala-kod.txt")) }
+    /** İçeri girmek isteyenler; her zaman bu ekrandan onaylanır. Kilit olarak kendisi kullanılır. */
+    private val door: Door = Door { viewModelScope.launch { tellDoor() } }
+    private fun tellDoor() { knocks = synchronized(door) { door.names().map { it.first to it.second } }; invite() }
+    /** Davet: kod, bağlantı (internet yoksa null) ve şifre. Oyun kapalıyken null. */
+    class Invite(val code: String, val link: String?, val lock: String)
+    var invite by mutableStateOf<Invite?>(null); private set
+    /** Kapıda bekleyenler: numara ve ad. */
+    var knocks by mutableStateOf<List<Pair<Int, String>>>(emptyList()); private set
+    private fun invite() { invite = relay?.let { Invite(code.text, it.link, door.lock) } }
+    fun answer(id: Int, yes: Boolean) = synchronized(door) { door.answer(id, yes) }
+    fun lock(pin: String) { synchronized(door) { door.setLock(pin) } }
 
-    fun goOnline(s: com.virtus.tombala.poly.OnlineSpec) {
-        offline(); val far = java.util.concurrent.CopyOnWriteArraySet<com.virtus.tombala.poly.Remote>(); var last = ""
-        lateinit var r: com.virtus.tombala.poly.Relay
-        r = com.virtus.tombala.poly.Relay(s, { x -> far += x; if (last.isNotEmpty()) x.send(last) }, { _, _ -> }, { i -> far.removeAll { it.id == i } }) {
-            viewModelScope.launch { if (relay === r) online = "${s.name} · " + if (r.on) "Online, parola ${s.pin}" else r.error ?: "Bağlanılıyor" }
+    /** Tombala açıkken başka evler kodla girip izleyebilir. */
+    fun goOnline(s: OnlineSpec, name: String) {
+        if (relay != null || watching != null) return
+        val far = java.util.concurrent.ConcurrentHashMap<Int, Remote>(); val inside = java.util.concurrent.CopyOnWriteArraySet<Remote>(); val met = java.util.concurrent.CopyOnWriteArraySet<Int>(); var last = ""
+        fun hello(x: Remote, m: Obj) = synchronized(door) {
+            if (x in inside) return@synchronized; met += x.id; val dev = m.s("dev").ifEmpty { "eski${x.id}" }
+            fun come() { inside += x; if (last.isNotEmpty()) x.send(last) }
+            if (door.known(dev)) come() else if (door.open(m.s("pin"), x::send)) door.knock(x, dev, m.s("name").ifEmpty { "Bir televizyon" }, -1, false, true, x::send) { come() }
         }
-        relay = r; online = "${s.name} · Bağlanılıyor"
+        val r = Relay(s, code, { x -> far[x.id] = x; // 1.22 ve öncesi kendini tanıtmaz
+            viewModelScope.launch { delay(2500); if (far[x.id] === x && x.id !in met) hello(x, emptyMap()) } },
+            { i, t -> far[i]?.let { x -> runCatching { Json.obj(t).let { if (it.s("t") == "hello") hello(x, it) } } } }, { i -> far.remove(i)?.let { x -> inside -= x; synchronized(door) { door.gone(x) } } }) { viewModelScope.launch { invite() } }
+        relay = r; invite()
         castJob = viewModelScope.launch {
-            launch { while (true) { r.info(roster.players.size, if (screen != Screen.GAME) "LOBBY" else if (results) "OVER" else "PLAY"); delay(3000) } }
-            androidx.compose.runtime.snapshotFlow { cast() }.collect { last = it; far.forEach { f -> f.send(it) } }
+            launch { while (true) { r.info(roster.players.size, if (screen != Screen.GAME) "LOBBY" else if (results) "OVER" else "PLAY", name, door.lock.isNotEmpty(), false); invite(); delay(3000) } }
+            androidx.compose.runtime.snapshotFlow { cast() }.collect { last = it; inside.forEach { f -> f.send(it) } }
         }
     }
-    fun offline() { castJob?.cancel(); relay?.close(); relay = null; online = null }
+    fun offline() { castJob?.cancel(); relay?.close(); relay = null; invite = null; knocks = emptyList() }
+
+    /** Davet bağlantısıyla gelen kod; ana ekran alınca boşalır. */
+    var call by mutableStateOf<String?>(null)
 
     /** Uzak televizyonun masayı çizmesi için gereken her şey. Çekilmemiş sayıların sırası gönderilmez. */
     private fun cast(): String {
@@ -99,19 +127,25 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var watching by mutableStateOf<String?>(null); private set
     var watchNote by mutableStateOf<String?>(null); private set
     private var kept: (() -> Unit)? = null
-    @Volatile private var line: com.virtus.tombala.poly.Ws? = null
+    @Volatile private var line: Ws? = null
 
-    fun watch(name: String, connect: () -> com.virtus.tombala.poly.Ws) {
+    /** Oyun şifreliyse sorulan söz; boş değilse ekranda rakamlar açılır. */
+    var watchPin by mutableStateOf<String?>(null); private set
+    private var hello: (String) -> String = { "" }
+    fun sendPin(pin: String) { watchPin = null; watchNote = "Bekleniyor"; val l = line; val t = hello(pin); kotlin.concurrent.thread(isDaemon = true) { runCatching { l?.send(t) } } }
+
+    /** [hello]: verilen şifreyle kendini tanıtma mesajı; [connect] her denemede yeniden çağrılır. */
+    fun watch(name: String, hello: (String) -> String, connect: () -> Ws) {
         if (watching != null) return
         val s = settings; val r = roster; val g = game; val v = screen; val e = results
         kept = { settings = s; roster = r; game = g; screen = v; results = e; anim = null; party = null; busy = false; joke = null; endJoke = null; applySound() }
-        watching = name; watchNote = "Bağlanılıyor"; game = null; rosterText = ""
+        this.hello = hello; watchPin = null; watching = name; watchNote = "Bağlanılıyor"; game = null; rosterText = ""
         kotlin.concurrent.thread(isDaemon = true, name = "tombala-izle") {
             while (watching === name) {
                 try {
-                    val w = connect(); line = w
-                    val beat = kotlin.concurrent.thread(isDaemon = true) { runCatching { while (!w.closed) { Thread.sleep(5000); w.send(com.virtus.tombala.poly.Remote.BEAT); if (System.nanoTime() / 1_000_000 - w.lastHeard > 20_000) w.close() } } }
-                    w.loop { t -> if (t != com.virtus.tombala.poly.Remote.BEAT) viewModelScope.launch { if (watching === name) runCatching { mirror(JSONObject(t)) }.onFailure { it.printStackTrace() } } }
+                    val w = connect(); line = w; w.send(hello(""))
+                    val beat = kotlin.concurrent.thread(isDaemon = true) { runCatching { while (!w.closed) { Thread.sleep(5000); w.send(Remote.BEAT); if (System.nanoTime() / 1_000_000 - w.lastHeard > 20_000) w.close() } } }
+                    w.loop { t -> if (t != Remote.BEAT) viewModelScope.launch { if (watching === name) runCatching { mirror(JSONObject(t)) }.onFailure { it.printStackTrace() } } }
                     beat.interrupt()
                 } catch (_: Exception) { }
                 viewModelScope.launch { if (watching === name && watchNote != ENDED) watchNote = "Oyunu kuran evin bağlantısı bekleniyor" }
@@ -119,12 +153,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
-    fun unwatch() { watching = null; watchNote = null; line?.close(); line = null; watchJob?.cancel(); sound?.hush(); kept?.invoke(); kept = null }
+    fun unwatch() { watching = null; watchNote = null; watchPin = null; line?.close(); line = null; watchJob?.cancel(); sound?.hush(); kept?.invoke(); kept = null }
 
     private var watchJob: Job? = null
     private var rosterText = ""
     private fun mirror(o: JSONObject) {
         if (o.getString("t") == "closed") { watchNote = ENDED; game = null; anim = null; return }
+        when (o.getString("t")) { "wait" -> { watchNote = "Kuranın onayı bekleniyor"; return }; "no" -> { watchNote = o.str("x") ?: "İçeri alınmadın"; return }; "pin" -> { watchPin = o.str("x") ?: if (o.optBoolean("bad")) "Şifre yanlış, yeniden dene" else "Şifreyi oyunu kurandan iste"; watchNote = "Bu oyun şifreli"; return }; "tombala" -> watchPin = null; else -> return }
         settings = settings.copy(theme = o.getString("theme"), concept = o.getString("concept"), heat = o.getString("heat")); applySound()
         // Kadro değişmedikçe aynı nesne kalır, kartlar boşuna yeniden çizilmez
         val r = o.optString("roster").takeIf { it.isNotEmpty() }?.let { x -> if (x == rosterText) roster else Store.decode(x)?.also { rosterText = x } }
@@ -424,7 +459,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun look(i: Int, g: Game? = game): CardLook = lookOf(roster, g, i)
 
     companion object {
-        const val ENDED = "Oyunu kuran kişi online oyunu kapattı"
+        const val ENDED = "Oyunu kuran kişi oyunu kapattı"
         fun lookOf(roster: Roster, g: Game?, i: Int): CardLook {
             val p = roster.players[i]
             val medals = g?.awards.orEmpty().filter { i in it.winners }.map {

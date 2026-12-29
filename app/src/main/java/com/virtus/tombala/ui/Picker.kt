@@ -45,8 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
 import com.virtus.tombala.okey.OkeyActivity
+import com.virtus.tombala.poly.Json
 import com.virtus.tombala.poly.Online
+import com.virtus.tombala.poly.OnlineRoom
 import com.virtus.tombala.poly.PolyActivity
+import com.virtus.tombala.poly.PolyHost
 import com.virtus.tombala.poly.isTv
 import com.virtus.tombala.quiz.QuizActivity
 import com.virtus.tombala.scrub.ScrubActivity
@@ -54,6 +57,15 @@ import com.virtus.tombala.scrub.ScrubEnglishActivity
 import com.virtus.tombala.tabu.TabuActivity
 import com.virtus.tombala.uno.UnoActivity
 import kotlin.math.sin
+
+/** Başka evin tombalasını izler; kopunca oyun koduyla yeniden bulunur. */
+private fun watchTombala(m: AppModel, c: android.content.Context, r: OnlineRoom, first: String) {
+    var q = first; var n = 0
+    m.watch("Tombala, " + r.name.ifEmpty { "televizyon" }, { pin -> Json.write(mapOf("t" to "hello", "dev" to PolyHost.dev(c), "name" to Online.name(c), "pin" to pin)) }) {
+        if (n++ > 0 && r.kod.isNotEmpty()) runCatching { kotlinx.coroutines.runBlocking { Online.byCode(c, r.kod) } }.getOrNull()?.let { if (it.second.isNotEmpty()) q = it.second }
+        Online.watch(c, q)
+    }
+}
 
 /** Uygulamanın girişi: önce oyun seçilir. Tombala bu ekranda, ötekiler kendi ekranında açılır. */
 @Composable
@@ -63,6 +75,10 @@ fun Root(m: AppModel) {
     var tombala by rememberSaveable { mutableStateOf(false) }; var online by rememberSaveable { mutableStateOf(false) }
     // Tombala yatay oynanır; seçim ekranı telefonda dik de durabilir
     LaunchedEffect(tombala) { activity.requestedOrientation = if (tombala || tv) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    // Davet bağlantısıyla açıldı
+    LaunchedEffect(m.call) { if (m.call != null && !tombala) online = true }
+    // Tombala açıkken başka evden kodla izlenebilir
+    LaunchedEffect(tombala) { if (tombala && Online.ready) m.goOnline(Online.spec(activity, "tombala"), Online.name(activity)) }
     if (tombala) return App(m) { m.onStop(); if (m.watching != null) m.unwatch(); m.offline(); tombala = false }
     CompositionLocalProvider(LocalTheme provides Themes.NEON) {
         VirtualScreen(portrait = true) { w, h ->
@@ -70,15 +86,15 @@ fun Root(m: AppModel) {
             var guide by rememberSaveable { mutableIntStateOf(-1) }; var last by remember { mutableIntStateOf(-1) }
             if (guide == DOWNLOAD_APP) return@VirtualScreen DownloadScreen(w, h) { last = guide; guide = -1 }
             if (guide >= 0) return@VirtualScreen GuideScreen(Guides.ALL[guide], w, h) { last = guide; guide = -1 }
-            // Online: liste ve kurulum. Oyun bitince bu listeye dönülür
-            if (online) return@VirtualScreen OnlineScreen(w, h, { online = false }, { game, name, pin ->
-                val e = GAMES.first { it.online == game }; if (e.screen == null) { m.goOnline(Online.spec(activity, game, name, pin)); tombala = true } else activity.startActivity(Online.host(Intent(activity, e.screen), game, name, pin))
-            }) { r, q -> if (r.game == "tombala") { m.watch(r.name) { Online.watch(activity.applicationContext, q) }; tombala = true } else activity.startActivity(Online.guest(activity, r, q)) }
+            // Oyuna katılma: kod, karekod ve açık oyunlar. Oyun bitince bu listeye dönülür
+            if (online) return@VirtualScreen OnlineScreen(w, h, m.call, { m.call = null }, { online = false }, { activity.startActivity(it) }) { r, q ->
+                if (r.game == "tombala") { watchTombala(m, activity.applicationContext, r, q); tombala = true } else activity.startActivity(Online.open(activity, r, q))
+            }
             BackHandler { exit = !exit }
             val first = rememberFocus(update == null, exit)
             // Kılavuz kapanınca kumanda açıldığı düğmeye döner
             val back = remember { FocusRequester() }; LaunchedEffect(Unit) { if (last >= 0) runCatching { back.requestFocus() } }
-            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back, if (Online.ready) ({ online = true }) else null) { i ->
+            PickerView(w, h, rememberClock(Unit), m.canResume, update == null && !exit, first, { guide = it }, last, back, { online = true }) { i ->
                 val screen = GAMES[i].screen; if (screen == null) tombala = true else activity.startActivity(Intent(activity, screen))
             }
             if (update != null) UpdateDialog(update, m.updater::start, m.updater::later)
@@ -88,14 +104,14 @@ fun Root(m: AppModel) {
 }
 
 /** Seçim ekranındaki oyun; sırası [Guides.ALL] ile aynıdır. [screen] null ise tombaladır, bu ekranda açılır. Yeni oyun buraya ve Guides.ALL'a eklenir, dizilim kendiliğinden uyar. */
-internal class GameEntry(val title: String, val info: String, val screen: Class<out Activity>?, /** Online sunucudaki adı; null ise yalnız evde oynanır. */ val online: String?, val art: DrawScope.(Pens, LongState) -> Unit)
+internal class GameEntry(val title: String, val info: String, val screen: Class<out Activity>?, /** Ağdaki ve sunucudaki adı. */ val online: String?, val art: DrawScope.(Pens, LongState) -> Unit)
 internal val GAMES = listOf(
     GameEntry("Tombala", "20 kişiye kadar, tek ekranda", null, "tombala") { p, c -> tombalaArt(p, c) },
     GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java, "poly") { p, c -> polyArt(p, c) },
     GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java, "bilgi") { p, c -> quizArt(p, c) },
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java, "uno") { p, c -> unoArt(p, c) },
     GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java, "okey") { p, c -> okeyArt(p, c) },
-    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java, null) { p, c -> tabuArt(p, c) },
+    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java, "tabu") { p, c -> tabuArt(p, c) },
     GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java, "scrub") { p, c -> scrubArt(p, c, false) },
     GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java, "scrub-en") { p, c -> scrubArt(p, c, true) },
 )
@@ -114,9 +130,9 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
         if (tall) {
             Label("TV Oyunları", 46f, t.accent2, align = TextAlign.Center)
             Label("Hangi oyunu oynayalım?", 76f, t.text, align = TextAlign.Center)
-            if (onOnline != null) { Spacer(Modifier.height(20.dp)); TvButton("Online oyna", onOnline, Modifier.width(minOf(w - 130f, 1040f).dp), true, active = active, height = 92.dp, size = 42f) }
+            if (onOnline != null) { Spacer(Modifier.height(20.dp)); TvButton("Oyuna katıl", onOnline, Modifier.width(minOf(w - 130f, 1040f).dp), true, active = active, height = 92.dp, size = 42f) }
         } else Row(Modifier.width((w - 100f).dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { if (onOnline != null) TvButton("Online oyna", onOnline, Modifier.width(420.dp), true, active = active, height = 80.dp, size = 40f); guide(420f) } }
+            Column(Modifier.weight(1f)) { Label("TV Oyunları", 42f, t.accent2); Label("Hangi oyunu oynayalım?", 80f, t.text); Spacer(Modifier.height(16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { if (onOnline != null) TvButton("Oyuna katıl", onOnline, Modifier.width(420.dp), true, active = active, height = 80.dp, size = 40f); guide(420f) } }
             DownloadCard(236f, active, if (last == DOWNLOAD_APP) back else null) { onGuide(DOWNLOAD_APP) }
         }
         Spacer(Modifier.height((if (tall) 30 else 24).dp))

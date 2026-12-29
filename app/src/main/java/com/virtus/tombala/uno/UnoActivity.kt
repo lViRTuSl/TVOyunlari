@@ -9,6 +9,7 @@ import java.io.File
 
 /** TVuno ekranı: ortak sayfa kabuğunu kendi sunucusuyla kullanır. Oyun ekran açıkken yürür, kapanınca kaldığı yerde saklanır. */
 class UnoActivity : PolyActivity() {
+    override val game = "uno"
     override val home get() = "http://127.0.0.1:${UnoHost.server(this).port}/"
     override fun begin() { UnoHost.server(this) }
     override fun front(on: Boolean) { if (on) UnoHost.server(this).refresh() }

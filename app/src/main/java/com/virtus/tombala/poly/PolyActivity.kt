@@ -9,6 +9,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -39,7 +40,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.virtus.tombala.Quality
 import com.virtus.tombala.Sharp
 
-/** MultiPoly ekranı: oyunu yürüten cihazın sayfasını gösterir ve sayfaya uygulamanın yaptıklarını açar (kopya tutma, bildirim, QR okuma). */
+/** Daveti paylaşma menüsüyle gönderir. */
+fun shareText(c: Context, text: String) { runCatching { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Daveti gönder")) } }
+
+/** MultiPoly ekranı: oyunu yürüten cihazın sayfasını gösterir ve sayfaya uygulamanın yaptıklarını açar (kopya tutma, bildirim, paylaşma). */
 open class PolyActivity : ComponentActivity() {
     private var web: WebView? = null
     private val tv by lazy { isTv(this) }
@@ -47,17 +51,27 @@ open class PolyActivity : ComponentActivity() {
     protected open val home get() = "http://127.0.0.1:${PolyHost.node(this).port}/"
     protected open fun begin() { PolyHost.visible = true; PolyHost.node(this); PolyService.start(this) }
     protected open fun front(on: Boolean) { PolyHost.visible = on }
-    /** Online kurulacaksa oyunu yürüten sunucu listeye konur. */
+    /** Oyunun sunucudaki adı; null ise bu ekran oyun yürütmez. */
+    protected open val game: String? = "poly"
+    /** Kurulan her oyun internetten de ulaşılabilir olur; internet yoksa ev ağında sürer. */
     protected open fun online(s: OnlineSpec) { PolyHost.node(this).goOnline(s) }
-    private var hosting = false
+    /** Ev ağındaki aramaların bu cihaza ulaşması için. */
+    private var ear: WifiManager.MulticastLock? = null
+    /** Başka cihazdaki oyunun kodu: bağlantı kopunca oyun bununla yeniden bulunur. */
+    @Volatile private var code = ""; private var roaming = false
+    private fun mine(u: String) = u.startsWith("http://127.")
+    private fun roam(k: String) {
+        if (roaming || k.length != 6 || mine(at)) return; roaming = true
+        kotlin.concurrent.thread(isDaemon = true, name = "oyunu-bul") {
+            val u = Online.again(applicationContext, k); fun key(x: String) = Regex("""^http://[^/]+|[?&]o=[a-z0-9]+""").find(x)?.value
+            runOnUiThread { roaming = false; if (u != null && !isFinishing && key(u) != key(at)) web?.loadUrl(u) }
+        }
+    }
     private var asked = false
     /** Açık olan sayfa: sistem bellek için sayfayı ya da uygulamayı kapatırsa aynı oyuna dönülür. */
     private var at = ""
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("adres", at) }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        r.data?.getStringExtra("kod")?.let { web?.evaluateJavascript("scanned(${Json.write(it)})", null) }
-    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -66,7 +80,7 @@ open class PolyActivity : ComponentActivity() {
         if (tv || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) hideBars()
         // Telefonun döndürme kilidi açık olsa da oyun ekranı telefonla birlikte döner
         requestedOrientation = if (tv) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-        begin(); Online.hostOf(this, intent)?.let { hosting = true; online(it) }
+        begin(); if (Online.ready) game?.let { online(Online.spec(this, it)) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {
             val w = web ?: return finish()
             w.evaluateJavascript("window.appBack ? appBack() : false") { if (it != "true") finish() }
@@ -110,7 +124,7 @@ open class PolyActivity : ComponentActivity() {
         w.webViewClient = object : WebViewClient() {
             // Yalnız yerel ağdaki oyun sayfaları açılır
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !local(r.url.toString())
-            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) v.postDelayed({ if (r.url.toString() != home) v.loadUrl(home) else v.reload() }, 800) }
+            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) { val u = r.url.toString(); if (!mine(u) && u != home) roam(code); v.postDelayed({ if (mine(u) && u != home) v.loadUrl(home) else v.loadUrl(u) }, if (mine(u)) 800 else 2500) } }
             override fun doUpdateVisitedHistory(v: WebView, u: String, r: Boolean) { at = u }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
                 android.util.Log.w("MultiPoly", "Sayfa süreci gitti, çökme: ${Build.VERSION.SDK_INT >= 26 && d.didCrash()}")
@@ -134,10 +148,10 @@ open class PolyActivity : ComponentActivity() {
     private fun local(u: String) = Online.page(u) || Regex("""http://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(:\d+)?/.*""").matches(u)
 
     private var shown = false
-    override fun onStart() { super.onStart(); shown = true; Quality.visible(this, true); front(true); androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
+    override fun onStart() { super.onStart(); shown = true; if (game != null && ear == null) ear = runCatching { (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager).createMulticastLock("oyun").apply { setReferenceCounted(false); acquire() } }.getOrNull(); Quality.visible(this, true); front(true); androidx.core.app.NotificationManagerCompat.from(this).let { m -> last?.let { m.cancel(it.hashCode()) } } }
     override fun onResume() { super.onResume(); web?.onResume() }
-    override fun onStop() { shown = false; Quality.visible(this, false); front(false); super.onStop() }
-    override fun onDestroy() { runCatching { voice?.shutdown() }; voice = null; sharp?.close(); sharp = null; web?.destroy(); web = null; if (hosting && isFinishing) PolyHost.offline(); super.onDestroy() }
+    override fun onStop() { shown = false; runCatching { ear?.release() }; ear = null; Quality.visible(this, false); front(false); super.onStop() }
+    override fun onDestroy() { runCatching { voice?.shutdown() }; voice = null; sharp?.close(); sharp = null; web?.destroy(); web = null; if (game == "poly" && isFinishing) PolyHost.offline(); super.onDestroy() }
     private var last: String? = null
 
     private var voice: TextToSpeech? = null; private var ready = false
@@ -162,8 +176,12 @@ open class PolyActivity : ComponentActivity() {
             if (!url.startsWith("http://127.") && seat > 0) PolyHost.node(this@PolyActivity).follow(id, url, pin = pin)
         }
         @JavascriptInterface fun left(id: String) { last = null; PolyHost.node(this@PolyActivity).unfollow(id) }
-        @JavascriptInterface fun canScan() = !tv && !hosting && packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
-        @JavascriptInterface fun scan() = runOnUiThread { scanner.launch(Intent(this@PolyActivity, ScanActivity::class.java)) }
+        @JavascriptInterface fun prof() = Online.prof(this@PolyActivity)
+        @JavascriptInterface fun setProf(name: String, av: Int) = Online.setProf(this@PolyActivity, name, av)
+        /** Davet: Android'in paylaşma menüsü açılır; SMS, WhatsApp, e-posta, ne varsa. */
+        @JavascriptInterface fun share(text: String) = runOnUiThread { shareText(this@PolyActivity, text) }
+        @JavascriptInterface fun room(k: String) { code = k.take(6) }
+        @JavascriptInterface fun roam(k: String) = runOnUiThread { this@PolyActivity.roam(k) }
         @JavascriptInterface fun exit() = runOnUiThread { finish() }
         /** Kelimeyi cihazın kendi okuyucusuyla söyler; okuyucu ya da dil yoksa sessiz geçer. */
         @JavascriptInterface fun say(text: String, lang: String) = runOnUiThread { speak(text.take(60), lang) }

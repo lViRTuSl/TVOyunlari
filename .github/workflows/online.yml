@@ -18,7 +18,7 @@ jobs:
         with: { node-version: 22 }
       - run: |
           K=app/src/main/java/com/virtus/tombala
-          kotlinc $K/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party,Relay}.kt $K/uno/{Deck,Engine,Brain,Table}.kt $K/okey/{Tiles,Engine,Brain,Table}.kt $K/scrub/{Words,Suffix,Engine,Brain,Table}.kt tools/online/Masa.kt -include-runtime -d /tmp/on.jar 2>&1 | grep -A3 error: | head -30 &
+          kotlinc $K/poly/{Json,Board,Market,Rules,Engine,Brain,Http,Room,Node,Party,Relay,Door}.kt $K/uno/{Deck,Engine,Brain,Table}.kt $K/okey/{Tiles,Engine,Brain,Table}.kt $K/scrub/{Words,Suffix,Engine,Brain,Table}.kt $K/quiz/{Bank,Quiz}.kt $K/tabu/{Deck,Tabu}.kt tools/online/Masa.kt -include-runtime -d /tmp/on.jar 2>&1 | grep -A3 error: | head -30 &
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 wrangler@4; wait
       - env: { CANLI: "${{ contains(github.event.head_commit.message, '[canli]') && '1' || '' }}" }
         run: |
@@ -26,7 +26,8 @@ jobs:
           (WRANGLER_SEND_METRICS=false npx wrangler deploy --dry-run > /tmp/o/kurulum.txt 2>&1; WRANGLER_SEND_METRICS=false npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/o/sunucu.txt 2>&1) &
           S=http://127.0.0.1:8787; if [ -n "$CANLI" ]; then S=$(grep -o '"online") ?: "[^"]*' app/build.gradle.kts | sed 's/.*"//'); fi
           for i in $(seq 240); do curl -sf $S/api/odalar > /dev/null && break; sleep 1; done
-          timeout -k 5 170 node tools/online/dene.mjs /tmp/o $S java -cp /tmp/on.jar 2>&1 | tee /tmp/o/sonuc.txt; exit ${PIPESTATUS[0]}
+          node tools/online/kapi.mjs java -cp /tmp/on.jar | grep -v '^TAMAM' | tee /tmp/o/kapi.txt
+          timeout -k 5 210 node tools/online/dene.mjs /tmp/o $S java -cp /tmp/on.jar 2>&1 | tee /tmp/o/sonuc.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           cd /tmp/o && git init -q -b online-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --allow-empty -qm "$GITHUB_SHA"

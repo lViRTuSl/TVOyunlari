@@ -4,15 +4,18 @@ import android.content.Context
 import com.virtus.tombala.BuildConfig
 import com.virtus.tombala.Fetch
 import com.virtus.tombala.poly.Node
+import com.virtus.tombala.poly.OnlineSpec
 import com.virtus.tombala.poly.PartyServer
 import com.virtus.tombala.poly.PolyActivity
 import java.io.File
 
 /** TabuTV ekranı: ortak sayfa kabuğunu kendi sunucusuyla kullanır. Oyun ekran açıkken yürür, kapanınca kaldığı yerde saklanır. */
 class TabuActivity : PolyActivity() {
+    override val game = "tabu"
     override val home get() = "http://127.0.0.1:${TabuHost.server(this).port}/"
     override fun begin() { TabuHost.server(this) }
     override fun front(on: Boolean) { if (on) TabuHost.server(this).refresh() }
+    override fun online(s: OnlineSpec) = TabuHost.server(this).goOnline(s)
     override fun onDestroy() { super.onDestroy(); if (isFinishing) TabuHost.stop() }
 }
 

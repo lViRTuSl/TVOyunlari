@@ -13,6 +13,7 @@ import kotlin.concurrent.thread
 /** scrubTV ekranı: ortak sayfa kabuğunu kendi sunucusuyla kullanır. Oyun ekran açıkken yürür, kapanınca kaldığı yerde saklanır. */
 open class ScrubActivity : PolyActivity() {
     protected open val host: ScrubHost get() = ScrubHost.TR
+    override val game: String? get() = if (host === ScrubHost.EN) "scrub-en" else "scrub"
     override val home get() = "http://127.0.0.1:${host.server(this).port}/"
     override fun begin() { host.server(this) }
     override fun front(on: Boolean) { if (on) host.server(this).refresh() }
