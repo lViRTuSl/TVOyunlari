@@ -9,7 +9,7 @@ class PolyBotTest {
     private var t = 0L
     private class Screen(val r: Room, val dev: String) { var v: Obj = emptyMap(); val c = Conn(null) { s -> Json.obj(s).let { if (it.s("t") == "view") v = it } }; fun say(vararg m: Pair<String, Any?>) = r.handle(c, mapOf(*m)) }
     private fun room(rules: Obj, bots: Int) = Room("TEK234", "x", "1111", "ben", { t }, {}).also { it.rules = Rules(rules); it.setBots(bots) }
-    private fun join(r: Room, dev: String, name: String) = Screen(r, dev).also { it.say("t" to "hello", "role" to "play", "dev" to dev, "pin" to "1111"); it.say("t" to "join", "name" to name) }
+    private fun join(r: Room, dev: String, name: String) = Screen(r, dev).also { r.door.admit(dev); it.say("t" to "hello", "role" to "play", "dev" to dev, "pin" to "1111"); it.say("t" to "join", "name" to name) }
 
     @Test fun tekKisiBilgisayarlaraKarsi() {
         var trades = 0; var counters = 0; var bids = 0; var builds = 0; var done = 0; var mins = 0L; var human = 0; val wins = IntArray(3); var asked = 0

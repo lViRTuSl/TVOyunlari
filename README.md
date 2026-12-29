@@ -56,3 +56,7 @@ Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).
 - `assets/scrub/tema.js`: altı tema, taş ve tahta çizimi. `scrub.js`: ekranlar. Kural metni `scrub.js` (how, allr) ve `ui/Guide.kt` içindedir, birlikte güncellenir.
 - Sözlük dosyaları `tools/scrub/sozluk.py` ile üretilir; hammaddeyi commit mesajında `[sozluk]` olan gönderim `scrubtv-ham` dalına toplar. Kaynaklar ve lisanslar: `licenses/SOZLUK-SCRUBTV.txt`.
 - `scrubtv` dalına her gönderimde `scrubtv.yml` dener: `[web]` yalnız tarayıcı, `[tv]` sanal televizyon da.
+
+## Oyuna giriş
+
+Her oyun açılır açılmaz ekranda QR, 6 haneli kod ve "Davet gönder" durur; aynı kod evden ve uzaktan çalışır, uygulama önce Wi-Fi'yi sonra interneti dener. Girmek isteyeni kuran onaylar, isterse şifre de koyar. Boş yerlere bilgisayar oyuncusu eklenir. Kapı `poly/Door.kt`, davet ve avatar parçaları `assets/bilgi/davet.js`. İnternet yoksa evdekiler QR ile oynamayı sürdürür. Deneme: `online` dalına itmek (`[web]`, `[apk]`, `[tv]`).
