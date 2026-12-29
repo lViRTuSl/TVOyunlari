@@ -31,7 +31,7 @@ class ScrubHost private constructor(private val lang: Lang, private val port: In
         fun read(f: String) = runCatching { app.assets.open(f).use { it.readBytes() } }.getOrNull()
         val own = Own(File(dir, "bizim.txt")); val dict = Dict(lang, { read("scrub/${lang.code}.$it")!! }, own)
         // Ortak biçim ve QR Çok Bilmiş'in, yazı tipleri MultiPoly'nin, sesler öteki oyunların klasöründedir
-        PartyServer(Table(dir, dict, own), { f -> read("scrub/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: if (f.startsWith("ses/")) read("uno/$f") ?: read("okey/$f") ?: read("tabu/$f") else null }, null, port) { Node.lanAddress() }.also { server = it; fresh(app, dir, dict, it) }
+        PartyServer(Table(dir, dict, own), { f -> read("scrub/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: if (f.startsWith("ses/")) read("uno/$f") ?: read("okey/$f") ?: read("tabu/$f") else null }, null, port, if (lang.tr) "scrub" else "scrub-en", File(dir, "kod.txt")) { Node.lanAddress() }.also { server = it; fresh(app, dir, dict, it) }
     }
 
     @Synchronized fun stop() { server?.close(); server = null }

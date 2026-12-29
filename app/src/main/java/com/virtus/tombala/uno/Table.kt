@@ -13,7 +13,7 @@ private const val GRACE = 120_000L
 enum class Step { LOBBY, PLAY, ROUND, OVER }
 
 /** [dev]: telefonun gizli numarası; kopan oyuncu bununla kendi yerine döner. [at]: bu eldeki sırası, sonradan katılan sonraki ele kadar -1. [bot]: bilgisayar oyuncusu. */
-class Player(val id: Int, var name: String, var color: Int, var dev: String, val bot: Boolean = false) { var score = 0; var at = -1; var wins = 0; var last = 0; var gone = -GRACE }
+class Player(val id: Int, var name: String, var color: Int, var dev: String, val bot: Boolean = false) { var av = -1;var score = 0; var at = -1; var wins = 0; var last = 0; var gone = -GRACE }
 
 /**
  * TVuno masası: televizyon oyunu yürütür, telefonlar yerel ağdan katılır. Bir oyuncunun kartları yalnız onun telefonuna gider;
@@ -55,7 +55,11 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun hosting(l: PartyLink) = !l.guest && (l.board || l.dev in hosts)
     /** Kuran evden bağlı mı? Uzaktan katılan oyunu yönetemez. */
     private fun near(p: Player) = links.any { it.seen && !it.board && !it.guest && it.dev == p.dev }
-    override fun face(l: PartyLink): Obj? = synchronized(lock) { if (l.board) null else of(l.dev)?.let { mapOf("id" to it.id, "name" to it.name, "color" to it.color) } }
+    override fun face(l: PartyLink): Obj? = synchronized(lock) { if (l.board) null else of(l.dev)?.let { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "av" to it.av) } }
+    override fun knows(dev: String) = synchronized(lock) { of(dev) != null }
+    override fun devOf(id: Int) = synchronized(lock) { players.firstOrNull { it.id == id && !it.bot }?.dev }
+    override fun leads(l: PartyLink) = synchronized(lock) { !l.board && l.seen && boss()?.dev == l.dev }
+    override fun host() = synchronized(lock) { boss()?.name.orEmpty() }
     override fun info() = synchronized(lock) { players.count { !it.bot && online(it) } to step.name }
     private fun humans() = players.count { !it.bot }
     private fun add(name: String, dev: String, bot: Boolean): Player { val i = (players.maxOfOrNull { it.id } ?: 0) + 1; val used = players.map { it.color }; return Player(i, free(name.ifEmpty { "Oyuncu $i" }), (0..30).first { it !in used }, dev, bot).also { players += it } }
@@ -63,7 +67,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun free(n: String): String { var k = n; var i = 2; while (players.any { it.name.equals(k, true) }) k = "${n.take(11)} ${i++}"; return k }
     private fun say(l: PartyLink, x: String) = l.out(Json.write(mapOf("t" to "err", "x" to x)))
     private fun note(x: String) { val t = Json.write(mapOf("t" to "note", "x" to x)); links.forEach { it.out(t) } }
-    private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color) })))
+    private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "av" to it.av) })))
     private fun remove(p: Player, err: String?) { players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, err) }; save(); tell() }
 
     override fun drop(l: PartyLink): Unit = synchronized(lock) { if (links.remove(l)) { if (!l.board) of(l.dev)?.gone = now(); tell() } }
@@ -74,13 +78,14 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
             "hello" -> { links += l; l.board = m.b("board"); l.dev = m.s("dev"); if (m.b("host")) hosts += l.dev else hosts -= l.dev; if (l.board || of(l.dev) != null) { l.seen = true; tell() } else who(l) }
             "join" -> if (!l.board && l in links && of(l.dev) == null) {
                 if (humans() >= MAX_PLAYERS) return who(l, "Masa dolu, en çok $MAX_PLAYERS kişi oynayabilir")
-                add(clean(m.s("name")), l.dev, false); l.seen = true; save(); tell()
+                add(clean(m.s("name")), l.dev, false).av = Door.av(m); l.seen = true; save(); tell()
             }
             "claim" -> if (!l.board && l in links && of(l.dev) == null) {
                 val x = players.firstOrNull { it.id == m.i("id") && !it.bot } ?: return who(l)
                 if (online(x)) return who(l, "${x.name} şu an bağlı")
                 x.dev = l.dev; l.seen = true; save(); tell()
             }
+            "me" -> if (p != null) { val n = clean(m.s("name")); if (n.isNotEmpty() && !n.equals(p.name, true)) p.name = free(n); if (m["av"] != null) p.av = Door.av(m); save(); tell() }
             "leave" -> if (p != null && (step != Step.PLAY || p.at < 0)) remove(p, null)
             "act" -> { val g = game; val a = m.o("a")
                 if (p != null && l.seen && g != null && a != null && step == Step.PLAY && !paused && p.at >= 0) {
@@ -94,6 +99,7 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun command(l: PartyLink, m: Obj) {
         when (m.s("t")) {
             "rules" -> if (step == Step.LOBBY) { rules = rules.with(m.o("v") ?: return); runCatching { File(dir, "kurallar.json").writeText(Json.write(rules.toMap())) }; tell() }
+            "bots" -> if (step == Step.LOBBY) { rules = rules.with(mapOf("bots" to m.i("n").coerceIn(0, (rules.mode.max - humans()).coerceAtLeast(0)))); runCatching { File(dir, "kurallar.json").writeText(Json.write(rules.toMap())) }; tell() }
             "start" -> if (step == Step.LOBBY) { players.removeAll { it.bot || left(it) }; blocked()?.let { return say(l, it) }; id = newId(); round = 0; players.forEach { it.at = -1 }; fill(); players.forEach { it.score = 0; it.wins = 0; it.last = 0 }; first = rnd.nextInt(players.size); begin() }
             "next" -> if (step == Step.ROUND) { blocked()?.let { return say(l, it) }; begin() }
             "again" -> if (step == Step.OVER) lobby(true)
@@ -189,8 +195,8 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
     private fun tell(): Unit = synchronized(lock) {
         val g = if (step == Step.LOBBY) null else game; val boss = boss()?.id; if (step == Step.LOBBY) shelf()
         val base = linkedMapOf<String, Any?>("t" to "view", "step" to step.name, "round" to round, "rules" to rules.toMap(), "goal" to rules.goal, "boss" to boss, "tv" to links.any { it.board && it.seen }, "url" to url, "paused" to (paused && step != Step.LOBBY && step != Step.OVER), "held" to held, "left" to if (left == Long.MAX_VALUE) -1 else left.coerceAtLeast(0),
-            "id" to id, "players" to ranked().mapIndexed { i, p -> linkedMapOf<String, Any?>("id" to p.id, "name" to p.name, "color" to p.color, "bot" to p.bot, "on" to online(p), "score" to p.score, "last" to p.last, "wins" to p.wins, "rank" to i + 1, "at" to p.at).also { x -> if (g != null && p.at >= 0) { x["cards"] = g.hands[p.at].size; x["out"] = p.at in g.out; x["said"] = p.at in g.said; x["power"] = g.power[p.at]; x["team"] = g.team(p.at); if (g.over) x["points"] = g.points(p.at) } } })
-        if (step == Step.LOBBY) { base["spec"] = Rules.spec; base["saved"] = list; base["blocked"] = blocked(); base["bots"] = (rules.total(humans()) - humans()).coerceAtLeast(0) }
+            "id" to id, "players" to ranked().mapIndexed { i, p -> linkedMapOf<String, Any?>("id" to p.id, "name" to p.name, "color" to p.color, "av" to p.av, "bot" to p.bot, "on" to online(p), "score" to p.score, "last" to p.last, "wins" to p.wins, "rank" to i + 1, "at" to p.at).also { x -> if (g != null && p.at >= 0) { x["cards"] = g.hands[p.at].size; x["out"] = p.at in g.out; x["said"] = p.at in g.said; x["power"] = g.power[p.at]; x["team"] = g.team(p.at); if (g.over) x["points"] = g.points(p.at) } } })
+        if (step == Step.LOBBY) { base["spec"] = Rules.spec; base["saved"] = list; base["blocked"] = blocked(); base["bots"] = (rules.total(humans()) - humans()).coerceAtLeast(0); base["botMax"] = (rules.mode.max - humans()).coerceAtLeast(0) }
         if (g != null) base["g"] = linkedMapOf<String, Any?>("cur" to g.cur, "wait" to g.waiting(), "dir" to g.dir, "pen" to g.pen, "penColor" to g.penColor, "doubt" to g.doubt, "ask" to g.ask, "dark" to g.dark, "open" to g.open, "over" to g.over, "winner" to g.winner, "gained" to g.gained, "deck" to g.draw.size, "rev" to g.rev,
             "piles" to g.piles.map { mapOf("f" to g.json(it.face, it.cards.last()), "c" to it.color, "lit" to it.lit, "heat" to (if (it.cap == 0) 0 else if (it.load >= 4) 2 else if (it.load >= 2) 1 else 0), "n" to it.cards.size) }, "ev" to g.events.toList())
         for (l in links) if (l.seen) { val me = if (l.board) null else of(l.dev); l.out(Json.write(if (me == null) base else base + mine(me, g))) }
@@ -211,14 +217,14 @@ class Table(private val dir: File, private val now: () -> Long = { System.nanoTi
 
     private fun save() {
         if (id.isEmpty() || step == Step.LOBBY) return
-        val t = Json.write(mapOf("id" to id, "step" to step.name, "round" to round, "first" to first, "rules" to rules.toMap(), "game" to game?.save(), "players" to players.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "dev" to it.dev, "bot" to it.bot, "score" to it.score, "at" to it.at, "wins" to it.wins, "last" to it.last) }))
+        val t = Json.write(mapOf("id" to id, "step" to step.name, "round" to round, "first" to first, "rules" to rules.toMap(), "game" to game?.save(), "players" to players.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "av" to it.av, "dev" to it.dev, "bot" to it.bot, "score" to it.score, "at" to it.at, "wins" to it.wins, "last" to it.last) }))
         if (t == saved) return; saved = t
         runCatching { val f = File(dir, "masa-$id.json"); val n = File(dir, "masa.yeni"); n.writeText(t); if (!n.renameTo(f)) { f.delete(); n.renameTo(f) }; File(dir, "acik.txt").writeText(id) }
     }
 
     private fun open(s: String): Boolean {
         val m = Json.obj(File(dir, "masa-${s.filter { it.isLetterOrDigit() }}.json").readText()); val r = Rules(m.o("rules")!!); val g = m.o("game")!!; val e = Engine(r, g.i("n"), rnd, g)
-        players.clear(); m.objs("players").forEach { o -> players += Player(o.i("id"), o.s("name"), o.i("color"), o.s("dev"), o.b("bot")).apply { score = o.i("score"); at = o.i("at", -1); wins = o.i("wins"); last = o.i("last") } }
+        players.clear(); m.objs("players").forEach { o -> players += Player(o.i("id"), o.s("name"), o.i("color"), o.s("dev"), o.b("bot")).apply { av = o.i("av", -1); score = o.i("score"); at = o.i("at", -1); wins = o.i("wins"); last = o.i("last") } }
         id = m.s("id"); round = m.i("round"); first = m.i("first"); rules = r; game = e; step = Step.valueOf(m.s("step")); left = 30_000; key = -1; jumper = -1; seen = 0; shown = 0; fast.clear(); held = false; return true
     }
 

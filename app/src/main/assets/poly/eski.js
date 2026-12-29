@@ -617,7 +617,8 @@ usePrefs();
 var SQ = [], COST = [], ws = null, tries = 0, lastMsg = 0, wsOk = false;
 var ses = q0.get('s'), pin = q0.get('p') || '', role = q0.get('r') == 'board' ? 'board' : 'play';
 var scr = ses ? 'wait' : 'home', home = null, info = null, V = null, hosts = [], page = 'pl', sheet = null, sent = -1, deadline = 0, turnEnd = 0, gatherEnd = 0;
-var onlineAsked = false, setup = null, form = { name: store.get('name') || '', piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, pinText = '', whoTab = null, pickHome = null;
+var HERE = !GUEST && /^(127\.0\.0\.1|localhost)$/.test(location.hostname), QUIT = q0.get('liste') == '1';
+var begun = false, auto = !!N, form = { name: Davet.prof.name, piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, whoTab = null;
 var url = function (base, s, p) { return "".concat(base, "/?s=").concat(s, "&d=").concat(dev).concat(p ? '&p=' + p : '').concat(role == 'board' ? '&r=board' : '').concat(TV && !N ? '&tv=1' : ''); };
 var setUrl = function () { if (GUEST)
     return; try {
@@ -632,7 +633,7 @@ function connect() {
     var w = ws = new WebSocket(Sohbet.ws);
     wsOk = false;
     lastMsg = Date.now();
-    w.onopen = function () { tries = 0; send(ses ? { t: 'hello', s: ses, dev: dev, pin: pin, role: role, was: was } : { t: 'home', dev: dev }); };
+    w.onopen = function () { tries = 0; send(ses ? { t: 'hello', s: ses, dev: dev, pin: pin, role: role, was: was, lock: Davet.pin } : { t: 'home', dev: dev }); };
     w.onmessage = function (e) { lastMsg = Date.now(); if (!wsOk) {
         wsOk = true;
         net();
@@ -649,7 +650,8 @@ var retry = 0;
 function lost() { if (Sohbet.over)
     return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1)
     net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)); if (tries > 2 && ses && !GUEST)
-    seek(); }
+    seek(); if (!HERE && ses)
+    Davet.lost(tries); }
 var seeking = false;
 function seek() {
     return __awaiter(this, void 0, void 0, function () {
@@ -741,28 +743,33 @@ addEventListener('online', wake);
 function net() { var on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on)
     $('net').innerHTML = "<div><div class=\"spin\"></div><h2>Ba\u011Flant\u0131 aran\u0131yor</h2><p class=\"dim\" style=\"margin-top:.5em\">Yerin duruyor, ba\u011Flant\u0131 gelince kald\u0131\u011F\u0131n yerden s\u00FCrer.".concat(GUEST ? '<br>Oyunu kuran evin bağlantısı bekleniyor.' + (tries > 3 ? B('exit', 'Çık', 'p w') : '') : tries > 6 ? '<br>Televizyonla aynı ağda olduğundan emin ol ya da QR kodu yeniden okut.' : '', "</p></div>"); }
 function on(m) {
+    if (m.t == 'wait' || m.t == 'pin' || m.t == 'no') {
+        scr = 'gate';
+        V = latest = null;
+        sheet = null;
+    }
+    if (Davet.msg(m))
+        return;
     switch (m.t) {
-        case 'chat':
-        case 'online': return Sohbet.msg(m);
+        case 'chat': return Sohbet.msg(m);
         case 'tahta':
             useMarket(m.market);
             SPEC = m.spec;
             break;
-        case 'price':
-            if (scr == 'setup') {
-                useMarket(m.market);
-                draw();
-            }
-            break;
         case 'home':
             home = m;
-            if (m.online && !onlineAsked && scr == 'home') {
-                onlineAsked = true;
-                ACT.new({});
-                setup.name = m.online;
+            if (scr != 'home')
+                break;
+            if (HERE && !begun && !QUIT) {
+                begun = true;
+                var l = mineRooms(), r = l.find(function (x) { return !x.started && x.where == 'here' && x.mine; });
+                if (r)
+                    return ACT.open({ id: r.id });
+                if (!l.length)
+                    return ACT.new();
             }
-            if (scr == 'home' || scr == 'setup')
-                draw();
+            begun = true;
+            draw();
             break;
         case 'opened':
             if (m.role)
@@ -775,27 +782,19 @@ function on(m) {
         case 'go':
             location.href = url(m.url, m.s, pin);
             break;
-        case 'needpin':
-            pickHome = m.id;
-            scr = 'pin';
-            info = { bad: m.bad };
-            pinText = '';
-            draw();
-            break;
-        case 'pin':
-            scr = 'pin';
-            info = m;
-            pinText = '';
-            draw();
-            break;
         case 'who':
             scr = 'who';
             info = m;
             if (m.err)
                 toast(m.err, 'err');
+            if (auto && !m.err && form.name && Davet.prof.av >= 0 && (HERE || !m.seats.some(function (s) { return !s.on; })) && room()) {
+                auto = false;
+                return ACT.join();
+            }
+            auto = false;
             draw();
             break;
-        case 'wait':
+        case 'later':
             setTimeout(connect, 700);
             break;
         case 'none':
@@ -835,7 +834,8 @@ function on(m) {
 function enter(s) { ses = s; V = null; seen = 0; scr = 'wait'; setUrl(); connect(); draw(); }
 function leave(msg) { if (GUEST)
     return Sohbet.exit(); ses = null; V = null; sheet = null; pin = ''; if (msg)
-    store.set('msg', msg); location.href = N ? N.home() : '/'; }
+    store.set('msg', msg); if (N && !HERE)
+    return N.exit(); location.href = HERE ? '/?liste=1' : '/'; }
 function act(a, o) {
     send(__assign({ t: 'act', a: a, step: V.g.step }, o));
     if (['roll', 'buy', 'decline', 'ok', 'end', 'payjail', 'cardjail'].includes(a)) {
@@ -1338,7 +1338,7 @@ function draw() {
     document.documentElement.classList.toggle('wide', wide());
     var r = Math.min(innerWidth, innerHeight);
     document.documentElement.style.fontSize = document.body.style.fontSize = (TV ? innerHeight / 40 : wide() ? clamp(innerHeight / 27, 13, 24) : clamp(r / 24.5, 14, 22)) + 'px';
-    var f = { home: Home, setup: Setup, pin: Pin, who: Who, wait: function () { return '<div class="scroll"><div class="page" style="justify-content:center"><div class="spin"></div></div></div>'; } }[scr];
+    var f = { home: Home, gate: function () { return "<div class=\"scroll\"><div class=\"page\">".concat(Davet.gate(LOGO), "</div></div>"); }, who: Who, wait: function () { return '<div class="scroll"><div class="page" style="justify-content:center"><div class="spin"></div></div></div>'; } }[scr];
     if (f)
         put('app', f());
     else
@@ -1350,22 +1350,20 @@ function draw() {
 var LOGO = '<div class="logo">Multi<i>Poly</i></div>';
 var RBT = '<svg class="rbt" viewBox="0 0 24 24"><g fill="#9FC3D6"><rect x="3" y="7" width="18" height="13" rx="4"/><rect x="11" y="2" width="2" height="5"/><circle cx="12" cy="2.500" r="2"/></g><circle cx="8.500" cy="13" r="2" fill="#16303F"/><circle cx="15.500" cy="13" r="2" fill="#16303F"/></svg>';
 var back = function (a, t) { return "<div class=\"row\"><button class=\"iconb f\" data-a=\"".concat(a, "\" aria-label=\"Geri\">").concat(A.icon('back'), "</button><h2 class=\"grow\" style=\"font-size:1.35em\">").concat(t, "</h2></div>"); };
+var mineRooms = function () { return ((home && home.rooms) || []).filter(function (r) { return r.where != 'net' || r.mine || r.seat; }); }, room = function () { var _a; return (_a = info.room) !== null && _a !== void 0 ? _a : (!info.started && !info.full); };
 function Home() {
-    var rs = home ? home.rooms : null, msg = store.get('msg');
+    var rs = !home ? null : HERE ? mineRooms() : home.rooms, msg = store.get('msg');
     if (msg) {
         store.set('msg', '');
         setTimeout(function () { return toast(msg); }, 50);
     }
     var item = function (r) { return "<div class=\"srow\"><button class=\"sess f\" data-a=\"open\" data-id=\"".concat(r.id, "\" data-k=\"r").concat(r.id, "\"><div class=\"grow\"><div class=\"b big cut\">").concat(esc(r.name), "</div><div class=\"dim sm cut\">").concat(r.names.length ? esc(r.names.join(', ')) : 'Henüz oyuncu yok', "</div></div><span class=\"st\">").concat(r.where == 'copy' ? 'Kayıtlı' : r.over ? 'Bitti' : r.started ? (r.on ? "".concat(r.on, " ki\u015Fi oynuyor") : 'Yarım kaldı') : 'Oyuncu bekliyor', "</span></button>").concat(r.mine ? B('del', 'Sil', 's bad', "data-id=\"".concat(r.id, "\" data-k=\"x").concat(r.id, "\"")) : '', "</div>"); };
-    var list = !rs ? '<div class="spin"></div>' : rs.length ? "<h3 class=\"dim\">A\u00E7\u0131k oyunlar</h3>".concat(rs.map(item).join('')) : '<div class="card mid dim">Açık oyun yok. Yeni bir oyun kurabilirsin.</div>';
-    var btns = B('new', 'Yeni oyun kur', 'p w', 'data-k="new"') + (N && N.canScan() ? B('scan', A.icon('qr') + 'QR kod okut', 'w') : '');
-    var qr = home && home.url && (TV || (N && wide())) ? "<div class=\"col\" style=\"width:15em;flex:none\"><div class=\"qrbox\">".concat(QR.svg(home.url + '/'), "</div><div class=\"mid dim sm\">Telefonunla okut, oyunu telefondan da kurabilirsin</div></div>") : '';
+    var list = !rs ? '<div class="spin"></div>' : rs.length ? "<h3 class=\"dim\">Yar\u0131m kalan oyunlar</h3>".concat(rs.map(item).join('')) : '<div class="card mid dim">Yarım kalan oyun yok.</div>';
+    var btns = B('new', 'Yeni oyun kur', 'p w', 'data-k="new"');
     var body = "<div>".concat(LOGO, "<div class=\"dim\">\u0130stanbul'da al, sat, kirala</div></div>");
-    return "<div class=\"scroll\"><div class=\"page\" style=\"".concat(TV ? 'max-width:62em;justify-content:center' : '', "\">").concat(body).concat(qr ? "<div class=\"row\" style=\"gap:3em;align-items:flex-start;margin-top:1.5em\">".concat("<div class=\"col grow\">".concat(btns).concat(list, "</div>")).concat(qr, "</div>") : "<div class=\"col\" style=\"margin-top:.8em\">".concat(btns, "</div><div class=\"col\">").concat(list, "</div>"), "<div class=\"row\" style=\"justify-content:center;margin-top:auto\">").concat(B('prefs', 'Ayarlar', 's')).concat(B('help', 'Nasıl oynanır', 's')).concat(N ? B('exit', 'Oyun seçimi', 's') : '', "</div></div></div>");
+    return "<div class=\"scroll\"><div class=\"page\" style=\"".concat(TV ? 'max-width:62em;justify-content:center' : '', "\">").concat(body, "<div class=\"col\" style=\"margin-top:.8em\">").concat(btns, "</div><div class=\"col\">").concat(list, "</div><div class=\"row\" style=\"justify-content:center;margin-top:auto\">").concat(B('prefs', 'Ayarlar', 's')).concat(B('help', 'Nasıl oynanır', 's')).concat(N ? B('exit', 'Oyun seçimi', 's') : '', "</div></div></div>");
 }
 var power = function (v, a, dis) { var r = home0().find(function (x) { return x.key == 'botLevel'; }); return r ? seg(a, r.key, r.choices.map(function (c) { return [c.v, c.t]; }), v.botLevel, dis) : ''; };
-var MODES = [['classic', 'Klasik'], ['timed', 'Süreli'], ['custom', 'Özel']];
-function newSetup() { var d = {}; home.spec.forEach(function (r) { return d[r.key] = r.def; }); return { role: TV ? 'board' : 'play', mode: 'classic', bots: 0, v: d, pin: String(1000 + Math.floor(Math.random() * 9000)), name: "".concat(new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), " oyunu") }; }
 var changed = function (v) { return home0().some(function (r) { return r.key != 'botLevel' && v[r.key] != r.def; }); }, home0 = function () { return (home && home.spec) || SPEC; };
 var seg = function (a, k, choices, v, dis) { return "<div class=\"seg\">".concat(choices.map(function (c) { return "<button class=\"f ".concat(c[0] == v ? 'on' : '', "\" ").concat(dis ? 'disabled' : '', " data-a=\"").concat(a, "\" data-k=\"").concat(a).concat(k).concat(c[0], "\" data-key=\"").concat(k, "\" data-v=\"").concat(c[0], "\">").concat(c[1], "</button>"); }).join(''), "</div>"); };
 var MKEYS = [['mMin', 'En ucuz yer'], ['mMax', 'En pahalı yer'], ['mStart', 'Başlangıç parası']], spec = function (k) { return home0().find(function (r) { return r.key == k; }); };
@@ -1389,31 +1387,17 @@ function market(v, dis) {
     }) ? B('mreset', 'Piyasaya dön', 's') : '', "</div>");
 }
 var ruleList = function (v, a, dis, skip) { return home0().filter(function (r) { return r.info && !(v.money && r.key == 'startCash'); }).map(function (r) { return "<div class=\"rule ".concat(v[r.key] != r.def ? 'chg' : '', "\"><h3>").concat(r.title, "</h3><p class=\"dim sm\">").concat(r.info, "</p>").concat(seg(a, r.key, r.choices.map(function (c) { return [c.v, r.key == 'startCash' ? tl(c.v, 0) : r.money ? tl(amt(c.v)) : c.t]; }), v[r.key], dis), "</div>"); }).join(''); };
-function Setup() {
-    var s = setup;
-    return "<div class=\"scroll\" id=\"su\"><div class=\"page\">".concat(back('home', 'Yeni oyun kur'), "\n  <div class=\"pick2\"><button class=\"opt f ").concat(s.role == 'board' ? 'on' : '', "\" data-a=\"srole\" data-v=\"board\">").concat(A.icon('board'), "<b>Sadece tahta</b><span class=\"dim sm\">Bu ekran yaln\u0131z tahtay\u0131 g\u00F6sterir. Herkes kendi telefonundan oynar.</span></button><button class=\"opt f ").concat(s.role == 'play' ? 'on' : '', "\" data-a=\"srole\" data-v=\"play\">").concat(A.icon('me'), "<b>Oyuncu + tahta</b><span class=\"dim sm\">Sen de bu cihazdan oynars\u0131n, tahta \u00F6teki sayfada durur.</span></button></div>\n  <div class=\"card col\"><div class=\"row\">").concat(RBT, "<h3 class=\"grow\">Bilgisayar rakip</h3></div><p class=\"dim sm\">Tek ba\u015F\u0131na oynamak ya da masay\u0131 kalabal\u0131kla\u015Ft\u0131rmak i\u00E7in. Zar atar, yer al\u0131r, art\u0131rmaya girer, teklif verir.</p>").concat(seg('sbots', 'b', [[0, 'Yok'], [1, '1'], [2, '2'], [3, '3'], [5, '5']], s.bots)).concat(s.bots ? power(s.v, 'srule') : '', "</div>\n  ").concat(home && home.online ? "<div class=\"card\"><h3>Online oyun: ".concat(esc(home.online), "</h3><p class=\"dim sm\">Kurunca online listede g\u00F6r\u00FCn\u00FCr. Ba\u015Fka evden, belirledi\u011Fin parolayla girilir.</p></div>") : '', "<div class=\"card col\" ").concat(home && home.online ? 'style="display:none"' : '', "><label class=\"col\" style=\"gap:.3em\"><span class=\"dim sm\">Oyunun ad\u0131</span><input class=\"inp f\" id=\"sname\" data-k=\"sname\" maxlength=\"24\" value=\"").concat(esc(s.name), "\"></label>\n  <div class=\"row\"><div class=\"grow\"><div class=\"dim sm\">\u015Eifre (4 rakam)</div><div class=\"pinline\">").concat(s.pin, "</div></div>").concat(B('spin', 'Değiştir', 's')).concat(B('spinr', 'Rastgele', 's'), "</div></div>\n  <div><h3 class=\"dim\" style=\"margin-bottom:.4em\">Kurallar</h3>").concat(seg('smode', 'm', MODES, s.mode), "<p class=\"dim sm\" style=\"margin:.5em .2em 0\">").concat({ classic: 'Orijinal kurallar. Son kalan oyuncu kazanır.', timed: 'Orijinal kurallar, süre dolunca en zengin oyuncu kazanır.', custom: 'Her ayarı kendin seçersin. Klasikten farklı olanlar sarı görünür.' }[s.mode], "</p></div>\n  ").concat(s.mode == 'timed' ? "<div class=\"card\">".concat(seg('srule', 'minutes', [[60, '60 dakika'], [90, '90 dakika'], [120, '120 dakika']], s.v.minutes), "</div>") : '', "\n  ").concat(s.mode == 'custom' ? "<div class=\"card\">".concat(ruleList(s.v, 'srule')).concat(changed(s.v) ? B('sclassic', 'Klasiğe dön', 's w') : '', "</div>") : '', "\n  ").concat(market(s.v), "\n  ").concat(B('create', 'Oyunu kur', 'p w'), "</div></div>");
-}
-function keypad() { return "<div class=\"keys\">".concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 'Sil', 0, 'Tamam'].map(function (k) { return "<button class=\"btn f ".concat(k == 'Tamam' ? 'p' : '', "\" data-a=\"key\" data-k=\"key").concat(k, "\" data-v=\"").concat(k, "\" ").concat(k == 'Tamam' && pinText.length != 4 ? 'disabled' : '', ">").concat(k, "</button>"); }).join(''), "</div>"); }
-var dots = function () { return "<div class=\"mid pinline\" style=\"font-size:2.4em\">".concat((pinText + '••••').slice(0, 4), "</div>"); };
-var Pin = function () { return "<div class=\"scroll\"><div class=\"page\" style=\"justify-content:center\">".concat(LOGO, "<div class=\"card col mid\"><h2>").concat(esc(info.name || 'Oyunun şifresi'), "</h2><p class=\"").concat(info.bad ? 'badc' : 'dim', "\">").concat(info.bad ? 'Şifre yanlış, yeniden dene.' : 'Televizyonda ya da kuran kişinin telefonunda yazan 4 haneli şifreyi gir.', "</p>").concat(dots()).concat(keypad(), "</div>").concat(B('list', 'Oyun listesi', 's'), "</div></div>"); };
 var pieces = function (sel, used) { return "<div class=\"pcs\">".concat(A.P.map(function (p, i) { return "<button class=\"f ".concat(sel == i ? 'on' : '', "\" ").concat(used.includes(i) ? 'disabled' : '', " data-a=\"piece\" data-k=\"pc").concat(i, "\" data-v=\"").concat(i, "\">").concat(A.piece(i, form.color)).concat(p[0], "</button>"); }).join(''), "</div>"); };
 var colors = function (sel, used) { return "<div class=\"pcs cols\">".concat(A.COLORS.map(function (c, i) { return "<button class=\"f ".concat(sel == i ? 'on' : '', "\" ").concat(used.includes(i) ? 'disabled' : '', " data-a=\"color\" data-k=\"cl").concat(i, "\" data-v=\"").concat(i, "\" aria-label=\"Renk\"><i style=\"background:").concat(c, "\"></i></button>"); }).join(''), "</div>"); };
 function free(list) { var up = list.map(function (s) { return s.piece; }), uc = list.map(function (s) { return s.color; }); if (up.includes(form.piece))
     form.piece = A.P.findIndex(function (_, i) { return !up.includes(i); }); if (uc.includes(form.color))
     form.color = A.COLORS.findIndex(function (_, i) { return !uc.includes(i); }); return [up, uc]; }
 function Who() {
-    var gone = info.seats.filter(function (s) { return !s.on; }), can = !info.started && !info.full, tab = whoTab || (info.seats.length && !can ? 'old' : gone.length ? null : 'new');
+    var gone = info.seats.filter(function (s) { return !s.on; }), can = room(), tab = whoTab || (info.seats.length && !can ? 'old' : 'new');
     var old = "<div class=\"col\">".concat(info.seats.map(function (s) { return "<button class=\"sess f\" data-a=\"claim\" data-id=\"".concat(s.id, "\" ").concat(s.on ? 'disabled style="opacity:.4"' : '', ">").concat(A.piece(s.piece, s.color), "<b class=\"grow big cut\">").concat(esc(s.name), "</b><span class=\"st\">").concat(s.on ? 'Bağlı' : 'Bu benim', "</span></button>"); }).join(''), "</div>");
-    var b;
-    if (tab == null)
-        b = "<h2 class=\"mid\">Yeni oyuncu musun, geri mi d\u00F6n\u00FCyorsun?</h2>".concat(B('wtab', 'Yeni oyuncuyum', 'p w', 'data-v="new"')).concat(B('wtab', 'Geri dönüyorum', 'g w', 'data-v="old"'));
-    else if (tab == 'old')
-        b = "<h2>Hangisi sensin?</h2>".concat(info.seats.length ? old : '').concat(info.started && !gone.length ? '<p class="dim">Oyun başladı ve bütün oyuncular bağlı. Yalnız tahtayı izleyebilirsin.</p>' : '').concat(can ? B('wtab', 'Yeni oyuncuyum', 's', 'data-v="new"') : '');
-    else {
-        var _a = __read(free(info.seats), 2), up = _a[0], uc = _a[1];
-        b = "<input class=\"inp f\" id=\"pname\" data-k=\"pname\" maxlength=\"14\" placeholder=\"Ad\u0131n\u0131 yaz\" value=\"".concat(esc(form.name), "\" autocomplete=\"off\"><h3 class=\"dim\">Piyonun</h3>").concat(pieces(form.piece, up), "<h3 class=\"dim\">Rengin</h3>").concat(colors(form.color, uc)).concat(B('join', 'Oyuna katıl', 'p w')).concat(gone.length ? B('wtab', 'Geri dönüyorum', 's', 'data-v="old"') : '');
-    }
-    return "<div class=\"scroll\"><div class=\"page\"><div class=\"mid\">".concat(LOGO, "<div class=\"dim\">").concat(esc(info.name), "</div></div><div class=\"card col\">").concat(b, "</div>").concat(B('watch', A.icon('board') + 'Yalnız tahtayı göster', 's'), "</div></div>");
+    var b = tab == 'old' ? "<h2>Hangisi sensin?</h2>".concat(old).concat(!gone.length ? '<p class="dim">Bütün yerler dolu. Yalnız tahtayı izleyebilirsin.</p>' : '').concat(can ? B('wtab', 'Yeni oyuncuyum', 's', 'data-v="new"') : '')
+        : "<h2>Ad\u0131n ne?</h2><input class=\"inp f\" id=\"pname\" data-k=\"pname\" maxlength=\"14\" placeholder=\"Ad\u0131n\u0131 yaz\" value=\"".concat(esc(form.name), "\" autocomplete=\"off\">").concat(Davet.grid()).concat(info.started ? '<p class="dim sm">Oyun sürüyor, bir bilgisayarın yerini alacaksın.</p>' : '').concat(B('join', 'Oyuna katıl', 'p w')).concat(gone.length ? B('wtab', 'Geri dönüyorum', 's', 'data-v="old"') : '');
+    return "<div class=\"scroll\"><div class=\"page\"><div class=\"mid\">".concat(LOGO, "</div><div class=\"card col\">").concat(b, "</div>").concat(B('watch', A.icon('board') + 'Yalnız tahtayı göster', 's')).concat(Davet.app(), "</div></div>");
 }
 var played = {};
 function Game() {
@@ -1528,10 +1512,12 @@ function drawBar() { if (!$('bar') || !V)
     return; var t = todo(); $('bar').classList.toggle('mine', !!t.mine); put('bar', "<div class=\"say\">".concat(t.say).concat(turnEnd && t.mine ? ' <b class="gold" data-te></b>' : '', "</div>").concat(t.b ? "<div class=\"btns\">".concat(t.b, "</div>") : '')); tickers(); }
 function plRow(s) {
     var g = V.g, n = g ? g.owner.filter(function (o) { return o == s.id; }).length : 0;
-    return "<div class=\"plr ".concat(g && g.wait == s.id ? 'on' : '', " ").concat(s.out ? 'out' : '', "\">").concat(A.piece(s.piece, s.color), "<b class=\"grow cut\">").concat(esc(s.name), "</b>").concat(s.bot ? RBT : '').concat(s.out ? '<span class="tag">Çıktı</span>' : s.jail ? '<span class="tag">Zindanda</span>' : !s.on ? "<span class=\"tag\">".concat(s.away ? 'Arka planda' : 'Bağlı değil', "</span>") : '').concat(g ? "<span class=\"cnt\">".concat(n, " tapu</span>") : '', "</div>");
+    return "<div class=\"plr ".concat(g && g.wait == s.id ? 'on' : '', " ").concat(s.out ? 'out' : '', "\">").concat(A.piece(s.piece, s.color)).concat(ava(s), "<b class=\"grow cut\">").concat(esc(s.name), "</b>").concat(s.out ? '<span class="tag">Çıktı</span>' : s.jail ? '<span class="tag">Zindanda</span>' : !s.on ? "<span class=\"tag\">".concat(s.away ? 'Arka planda' : 'Bağlı değil', "</span>") : '').concat(g ? "<span class=\"cnt\">".concat(n, " tapu</span>") : '', "</div>");
 }
-var link = function () { return GUEST ? Sohbet.link("&s=".concat(V.id, "&p=").concat(V.pin)) : "".concat(location.hostname == '127.0.0.1' || location.hostname == 'localhost' ? (N && N.lan()) || location.origin : location.origin, "/?s=").concat(V.id, "&p=").concat(V.pin); };
-var qrCard = function () { return "<div class=\"qrbox\">".concat(QR.svg(link()), "</div>"); };
+var lan = function () { if (!V)
+    return null; if (GUEST)
+    return Sohbet.link("&s=".concat(V.id, "&p=").concat(V.pin)); var b = HERE ? N ? N.lan() : location.origin : location.origin; return b ? "".concat(b, "/?s=").concat(V.id) : null; }, qrCard = function () { var u = Davet.url(), k = Davet.info && Davet.info.code; return "".concat(u ? "<div class=\"qrbox\">".concat(QR.svg(u), "</div>") : '').concat(k ? "<div class=\"mid sm\">Kod <b class=\"gold\" style=\"font-size:1.5em;letter-spacing:.06em\">".concat(k.slice(0, 3), " ").concat(k.slice(3), "</b></div>") : ''); };
+var ava = function (s) { return s.bot ? RBT : Davet.pic(s) ? "<i class=\"ava2\">".concat(Davet.pic(s), "</i>") : ''; };
 var geoKey = '', G = null;
 function geo() {
     var w = $('bw'), W0 = w.clientWidth, H0 = w.clientHeight, bd = role == 'board';
@@ -1802,9 +1788,9 @@ function drawCtr() {
     if (!bd)
         return put('ctr', "".concat(A.skyline(1), "<div class=\"in\">").concat(g ? "".concat(mid).concat(bub).concat(g.over || wide() ? '' : "<div class=\"lg\" style=\"width:100%\">".concat(g.log.slice(-3).reverse().map(function (e) { return "<div>".concat(esc(e.x), "</div>"); }).join(''), "</div>")).concat(wide() || g.over ? '' : lgo) : "".concat(lgo, "<div class=\"dim\">").concat(v.seats.length, " oyuncu haz\u0131r</div>"), "</div>")), tickers();
     var t = todo(), menu = "<div class=\"row wrap\" style=\"justify-content:center\">".concat(t.b || '').concat(B('menu', A.icon('menu') + 'Menü', 's'), "</div>");
-    var inv = "<div class=\"col\" style=\"gap:.35em\"><div class=\"qrbox\" style=\"width:min(100%,11.5em);margin:0 auto\">".concat(QR.svg(link()), "</div><div class=\"mid sm\">Okut ve kat\u0131l").concat(Sohbet.info ? '' : ". \u015Eifre <b class=\"gold\" style=\"letter-spacing:.12em\">".concat(v.pin, "</b>"), "</div></div>");
+    var inv = "<div class=\"col tvq\" style=\"gap:.35em\">".concat(qrCard(), "</div>");
     if (!g)
-        return put('ctr', "".concat(A.skyline(1), "<div class=\"lobby\"><div style=\"width:15em\" class=\"col\"><div class=\"qrbox\">").concat(QR.svg(link()), "</div>").concat(Sohbet.info ? Sohbet.card() : "<div class=\"mid\">\u015Eifre <span class=\"pinline\">".concat(v.pin, "</span></div>"), "</div><div class=\"col\"><div class=\"lgo\" style=\"font-size:2.4em\">Multi<i>Poly</i></div><div class=\"big\">").concat(v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl', "</div><div style=\"display:grid;grid-template-columns:1fr 1fr;gap:.5em\">").concat(v.seats.map(plRow).join(''), "</div><div class=\"dim\">").concat(t.say, "</div>").concat(menu.replace('justify-content:center', ''), "</div></div>"));
+        return put('ctr', "".concat(A.skyline(1), "<div class=\"lobby\"><div style=\"width:15em\" class=\"col\">").concat(Davet.side(), "</div><div class=\"col\"><div class=\"lgo\" style=\"font-size:2.4em\">Multi<i>Poly</i></div><div class=\"big\">").concat(v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl', "</div><div style=\"display:grid;grid-template-columns:1fr 1fr;gap:.5em\">").concat(v.seats.map(plRow).join(''), "</div>").concat(botRow(), "<div class=\"dim\">").concat(t.say, "</div>").concat(menu.replace('justify-content:center', ''), "</div></div>"));
     put('ctr', "".concat(A.skyline(1), "<div class=\"tv3\"><div><div class=\"pls\">").concat(v.seats.map(plRow).join(''), "</div></div><div style=\"align-items:center;justify-content:center;text-align:center\">").concat(v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : '').concat(mid).concat(g.au ? auBox(g.au) : '').concat(bub, "<div class=\"big b\">").concat(t.say, "</div>").concat(menu, "</div><div>").concat(inv, "<div class=\"lg grow\">").concat(g.log.slice(-8).reverse().map(function (e) { return "<div>".concat(esc(e.x), "</div>"); }).join(''), "</div></div></div>"));
     tickers();
 }
@@ -1848,13 +1834,15 @@ function Player() {
     var over = g.over ? "<div class=\"sec card\"><h2>Sonu\u00E7</h2>".concat(g.rank.map(function (id, i) { return "<div class=\"row\" style=\"padding:.3em 0\"><b class=\"gold\">".concat(i + 1, ".</b><b class=\"grow\">").concat(nm(id), "</b><span>").concat(seat(id).worth ? tl(seat(id).worth) : 'İflas', "</span></div>"); }).join(''), "</div>") : '';
     return "<div class=\"wallet note\">".concat(A.note()).concat(A.piece(m.piece, m.color), "<div class=\"grow\"><div class=\"m\">").concat(tl(m.cash), "</div><div class=\"dim sm\">Toplam servet ").concat(tl(m.worth)).concat(m.free ? ", ".concat(m.free, " \u00E7\u0131k\u0131\u015F kart\u0131") : '', "</div></div>").concat(m.jail ? '<span class="tagj">Zindanda</span>' : '', "</div>").concat(over, "\n  ").concat(g.card && g.turn == m.id ? "<div class=\"sec\" style=\"display:flex;justify-content:center\">".concat(kart(g.card), "</div>") : '').concat(g.phase == 'BUY' && g.turn == m.id && !g.debt && !g.au ? "<div class=\"sec\">".concat(tapu(m.pos), "</div>") : '', "\n  ").concat(g.offers.length ? "<div class=\"sec\"><h2>Teklifler</h2>".concat(g.offers.map(offerBox).join(''), "</div>") : '', "\n  <div class=\"sec\"><h2>Di\u011Fer oyuncular").concat(g.over || m.out ? '' : B('trade', A.icon('swap') + 'Teklif ver', 'g s'), "</h2><div class=\"chips\">").concat(chips, "</div></div>\n  <div class=\"sec\"><h2><span>Tapular\u0131m (").concat(mine.length, ")</span></h2>").concat(mine.length ? "<div class=\"deeds\">".concat(mine.map(function (i) { return deed(i); }).join(''), "</div>") : '<div class="card dim">Henüz tapun yok. Sahipsiz bir yere gelince satın alabilirsin.</div>', "</div>\n  <div class=\"sec\"><h2>Son olanlar</h2><div class=\"lg\">").concat(g.log.slice(-10).reverse().map(function (e) { return "<div>".concat(esc(e.x), "</div>"); }).join(''), "</div></div>");
 }
+var botRow = function () { if (!V.boss)
+    return ''; var n = V.seats.filter(function (s) { return s.bot; }).length; return Davet.bots(n, 8 - V.seats.length + n); };
 function Lobby() {
     var v = V, m = me(), oth = v.seats.filter(function (s) { return s != m; }), n = home0().filter(function (r) { return r.key != 'botLevel' && v.rules[r.key] != r.def; }), nb = v.seats.filter(function (s) { return s.bot; }).length;
     if (m && !pumping) {
         form.piece = m.piece;
         form.color = m.color;
     }
-    return "<div class=\"row card\">".concat("<div style=\"width:7.5em;flex:none\">".concat(qrCard(), "</div>"), "<div class=\"grow\"><div class=\"b big\">Arkada\u015Flar\u0131n\u0131 \u00E7a\u011F\u0131r</div><div class=\"dim sm\">Ayn\u0131 a\u011Fdaki telefonla okutsunlar.</div><div style=\"margin-top:.3em\">\u015Eifre <span class=\"pinline\">").concat(v.pin, "</span></div></div></div>\n  <div class=\"sec\"><h2>Oyuncular (").concat(v.seats.length, ")</h2><div class=\"pls\">").concat(v.seats.map(function (s) { return "<div class=\"plr\">".concat(A.piece(s.piece, s.color), "<b class=\"grow cut\">").concat(esc(s.name)).concat(s == m ? ' (sen)' : '', "</b>").concat(s.bot ? RBT : '').concat(s.on ? '' : '<span class="tag">Bağlı değil</span>').concat(v.boss && s != m ? "<button class=\"btn s f\" data-a=\"kick\" data-id=\"".concat(s.id, "\">\u00C7\u0131kar</button>") : '', "</div>"); }).join(''), "</div>").concat(v.boss ? "<div class=\"card col\" style=\"margin-top:.6em\"><div class=\"mrow\">".concat(RBT, "<b class=\"grow\">Bilgisayar rakip</b><button class=\"iconb f\" data-a=\"bots\" data-v=\"").concat(nb - 1, "\" data-k=\"bt-\" ").concat(nb ? '' : 'disabled', " aria-label=\"Azalt\">\u2212</button><b class=\"gold mid\" style=\"min-width:1.5em\">").concat(nb, "</b><button class=\"iconb f\" data-a=\"bots\" data-v=\"").concat(nb + 1, "\" data-k=\"bt+\" ").concat(v.seats.length < 8 ? '' : 'disabled', " aria-label=\"Art\u0131r\">+</button></div>").concat(nb ? power(v.rules, 'rset') : '', "</div>") : '', "</div>\n  ").concat(m ? "<div class=\"sec card col\"><div class=\"row\"><b class=\"grow\">Piyonun ve rengin</b>".concat(B('ren', 'Adını değiştir', 's'), "</div>").concat(pieces(m.piece, oth.map(function (s) { return s.piece; }))).concat(colors(m.color, oth.map(function (s) { return s.color; })), "</div>") : '', "\n  <div class=\"sec card\"><div class=\"row\"><div class=\"grow\"><b>Kurallar: ").concat(n.length ? n.length == 1 && v.rules.minutes ? 'Süreli' : 'Özel' : 'Klasik', "</b><div class=\"dim sm\">").concat(n.length ? n.map(function (r) { return "".concat(r.title, ": ").concat(r.choices.find(function (c) { return c.v == v.rules[r.key]; }).t); }).join(', ') : 'Orijinal kurallar, son kalan kazanır.', "</div></div>").concat(B('rules', v.boss ? 'Değiştir' : 'Bak', 's'), "</div></div>");
+    return "<div class=\"card lobs\">".concat(Davet.side(m), "</div>").concat(HERE && !TV ? "<div class=\"mid\" style=\"margin-top:.6em\"><div class=\"seg\"><button class=\"f on\" data-a=\"page\" data-v=\"pl\" data-k=\"own\">Ben de oynuyorum</button><button class=\"f\" data-a=\"onlyb\" data-k=\"host\">Yaln\u0131z masa</button></div></div>" : '', "\n  <div class=\"sec\"><h2>Oyuncular (").concat(v.seats.length, ")</h2><div class=\"pls\">").concat(v.seats.map(function (s) { return "<div class=\"plr\">".concat(A.piece(s.piece, s.color)).concat(ava(s), "<b class=\"grow cut\">").concat(esc(s.name)).concat(s == m ? ' (sen)' : '', "</b>").concat(s.on ? '' : '<span class="tag">Bağlı değil</span>').concat(v.boss && s != m ? "<button class=\"btn s f\" data-a=\"kick\" data-id=\"".concat(s.id, "\">\u00C7\u0131kar</button>") : '', "</div>"); }).join(''), "</div>").concat(v.boss ? "<div class=\"card col\" style=\"margin-top:.6em\">".concat(botRow()).concat(nb ? power(v.rules, 'rset') : '', "</div>") : '', "</div>\n  ").concat(m ? "<div class=\"sec card col\"><div class=\"row\"><b class=\"grow\">Piyonun ve rengin</b></div>".concat(pieces(m.piece, oth.map(function (s) { return s.piece; }))).concat(colors(m.color, oth.map(function (s) { return s.color; })), "</div>") : '', "\n  <div class=\"sec card\"><div class=\"row\"><div class=\"grow\"><b>Kurallar: ").concat(n.length ? n.length == 1 && v.rules.minutes ? 'Süreli' : 'Özel' : 'Klasik', "</b><div class=\"dim sm\">").concat(n.length ? n.map(function (r) { return "".concat(r.title, ": ").concat(r.choices.find(function (c) { return c.v == v.rules[r.key]; }).t); }).join(', ') : 'Orijinal kurallar, son kalan kazanır.', "</div></div>").concat(B('rules', v.boss ? 'Değiştir' : 'Bak', 's'), "</div></div>");
 }
 function tapu(i) {
     var s = SQ[i], g = V.g, row = function (a, b) { return "<tr><td>".concat(a, "</td><td>").concat(b, "</td></tr>"); }, o = g && g.owner[i] >= 0 ? nm(g.owner[i]) : null, h = V.rules.hotelAt;
@@ -1942,8 +1930,7 @@ var SH = {
         var o = V.g && V.g.offers.find(function (x) { return x.id == id; });
         return o ? ['Teklif', offerBox(o)] : null;
     },
-    invite: function () { return ['Oyuna davet et', "<div style=\"width:min(100%,19em);margin:0 auto\">".concat(qrCard(), "</div><p class=\"mid big\">\u015Eifre <span class=\"pinline\">").concat(V.pin, "</span></p><p class=\"mid dim\">Ayn\u0131 a\u011Fdaki telefonun kameras\u0131yla okutun. Ba\u011Flant\u0131s\u0131 kopan da ayn\u0131 kodla yerine d\u00F6ner.</p>").concat(androidLink())]; },
-    menu: function () { var g = V.g; return ['Menü', "".concat(B('invite', A.icon('qr') + 'QR kod ve şifre')).concat(g && me() && !me().out && !g.over ? B('trade', A.icon('swap') + 'Teklif ver') : '').concat(B('rules', 'Oyunun kuralları ve ayarları')).concat(B('prefs', 'Ses, hız ve görünüm')).concat(B('help', 'Nasıl oynanır')).concat(role == 'board' ? B('play', A.icon('me') + 'Oyuncu olarak katıl') : '').concat(B('list', 'Oyun listesine dön')).concat(me() && !g ? B('left', 'Bu oyundan ayrıl', 'bad') : '').concat(me() && g && !me().out && !g.over ? B('quit', 'Oyundan çekil', 'bad') : '').concat(V.own ? B('close', 'Oturumu kapat', 'bad') : '<p class="dim sm mid">Oturumu yalnız kuran kişi kapatabilir.</p>')]; },
+    menu: function () { var g = V.g; return ['Menü', "".concat(B('invite', A.icon('qr') + 'Arkadaşını çağır')).concat(me() ? B('dprof', 'Adın ve avatarın') : '').concat(g && me() && !me().out && !g.over ? B('trade', A.icon('swap') + 'Teklif ver') : '').concat(B('rules', 'Oyunun kuralları ve ayarları')).concat(B('prefs', 'Ses, hız ve görünüm')).concat(B('help', 'Nasıl oynanır')).concat(role == 'board' ? B('play', A.icon('me') + 'Oyuncu olarak katıl') : '').concat(HERE ? B('list', 'Yarım kalan oyunlar') : '').concat(N || GUEST ? B('bye', 'Oyundan çık, yerin dursun') : '').concat(me() && !g ? B('left', 'Bu oyundan ayrıl', 'bad') : '').concat(me() && g && !me().out && !g.over ? B('quit', 'Oyundan çekil', 'bad') : '').concat(V.own ? B('close', 'Oturumu kapat', 'bad') : '<p class="dim sm mid">Oturumu yalnız kuran kişi kapatabilir.</p>')]; },
     rules: function () { var g = V.g, e = V.boss && !g; return ['Kurallar', "".concat(g ? '<p class="dim">Oyun başladığı için kurallar kilitli.</p>' : e ? '' : '<p class="dim">Kuralları oyunu kuran değiştirebilir.</p>').concat(market(V.rules, !e), "<div class=\"card\">").concat(ruleList(V.rules, 'rset', !e), "</div>").concat(e && home0().some(function (r) { return r.key != 'botLevel' && V.rules[r.key] != r.def; }) ? B('rclassic', 'Klasiğe dön') : '')]; },
     prefs: function () { return ['Ayarlar', "<div class=\"card\"><div class=\"rule\"><h3>Ses</h3>".concat(seg('pref', 'sound', [[1, 'Açık'], [0, 'Kapalı']], prefs.sound ? 1 : 0), "</div><div class=\"rule\"><h3>Animasyon h\u0131z\u0131</h3>").concat(seg('pref', 'speed', [[.7, 'Yavaş'], [1, 'Normal'], [1.8, 'Hızlı'], [0, 'Kapalı']], prefs.speed), "</div><div class=\"rule\"><h3>G\u00F6r\u00FCn\u00FCm</h3>").concat(seg('pref', 'theme', [['gece', 'Boğaz gecesi'], ['gunduz', 'Gündüz'], ['erguvan', 'Erguvan']], prefs.theme), "</div><div class=\"rule\"><h3>S\u00FCslemeler</h3><p class=\"dim sm\">Televizyon yava\u015Flarsa Az se\u00E7: hareketli manzara ve efektler kapan\u0131r.</p>").concat(seg('pref', 'fancy', [[1, 'Tam'], [0, 'Az']], prefs.fancy ? 1 : 0), "</div><div class=\"rule\"><h3>\u015Eakac\u0131 mod</h3><p class=\"dim sm\">Oyunun olaylar\u0131na k\u0131sa espriler ekler.</p>").concat(seg('pref', 'jokes', [[1, 'Açık'], [0, 'Kapalı']], prefs.jokes ? 1 : 0), "</div></div><p class=\"dim sm mid\">Bu ayarlar yaln\u0131z bu cihaz i\u00E7in ge\u00E7erlidir.</p>")]; },
     help: function () { return ['Nasıl oynanır', HELP.map(function (_a) {
@@ -1951,87 +1938,36 @@ var SH = {
             return "<div><b class=\"gold\">".concat(h, "</b><p>").concat(t, "</p></div>");
         }).join('')]; },
     ask: function (s) { return [s.t, "<p>".concat(s.x, "</p><div class=\"row\">").concat(B('yes', s.y, (s.bad ? 'bad' : 'p') + ' grow')).concat(B('shut', 'Vazgeç', (s.bad ? 'p ' : '') + 'grow'), "</div>")]; },
-    pin: function () { return ['Yeni şifre', dots() + keypad()]; },
-    name: function () { return ['Adın', "<input class=\"inp f\" id=\"nname\" data-k=\"nname\" maxlength=\"14\" value=\"".concat(esc(form.name), "\">").concat(B('nsave', 'Kaydet', 'p'))]; },
 };
-var HELP = [['Tek başına', 'Oyunu telefonunda kur, "Oyuncu + tahta"yı ve kaç bilgisayar rakip istediğini seç. Rakipler alır, satar, artırmaya girer, teklif verir ve teklifine cevap yazar. Sen iflas edersen oyun biter.'], ['Amaç', 'Yer al, kira topla, ev ve otel dik. Diğerleri iflas edince ya da süre dolunca en zengin oyuncu kazanır.'], ['Sıra sende', 'Telefonundan zar at. Çift gelirse bir daha atarsın, üst üste üçüncü çift zindana gönderir.'], ['Satın alma', 'Sahipsiz yere gelince satın alabilirsin. Almazsan açık artırma başlar ve herkes fiyat verebilir.'], ['Kira', 'Başkasının yerine gelince kira kendiliğinden ödenir. Aynı renkteki bütün yerler bir kişideyse arsa kirası iki katıdır.'], ['Ev ve otel', 'Renk grubunu tamamlayınca tapuna dokunup ev dikersin. Dört evden sonra otel gelir.'], ['Teklif', 'İstediğin an bir oyuncuya tapu, para ya da çıkış kartı önerebilirsin. Karşı taraf kabul eder, reddeder ya da karşı teklif verir.'], ['Para bitince', 'Yapılarını yarı fiyatına sat, tapularını ipotek et ya da teklif ver. Yine yetmezse iflas edersin.'], ['Bağlantı koparsa', 'Yerin durur. Sıran gelince kısa süre beklenir, sonra oyun yalnız zorunlu hamleyi yapar. Dönünce kaldığın yerden oynarsın.']];
-var androidLink = function () { return !N && /Android/.test(navigator.userAgent) ? "<a class=\"btn s\" href=\"intent://".concat(location.host, "/?s=").concat(ses, "&p=").concat(V.pin, "&d=").concat(dev, "#Intent;scheme=multipoly;package=com.virtus.tombala;S.browser_fallback_url=").concat(encodeURIComponent(location.href), ";end\">Uygulamada a\u00E7</a>") : ''; };
+var HELP = [['Tek başına', 'Bekleme ekranında kaç bilgisayar rakip istediğini seç. Rakipler alır, satar, artırmaya girer, teklif verir ve teklifine cevap yazar. Sen iflas edersen oyun biter.'], ['Amaç', 'Yer al, kira topla, ev ve otel dik. Diğerleri iflas edince ya da süre dolunca en zengin oyuncu kazanır.'], ['Sıra sende', 'Telefonundan zar at. Çift gelirse bir daha atarsın, üst üste üçüncü çift zindana gönderir.'], ['Satın alma', 'Sahipsiz yere gelince satın alabilirsin. Almazsan açık artırma başlar ve herkes fiyat verebilir.'], ['Kira', 'Başkasının yerine gelince kira kendiliğinden ödenir. Aynı renkteki bütün yerler bir kişideyse arsa kirası iki katıdır.'], ['Ev ve otel', 'Renk grubunu tamamlayınca tapuna dokunup ev dikersin. Dört evden sonra otel gelir.'], ['Teklif', 'İstediğin an bir oyuncuya tapu, para ya da çıkış kartı önerebilirsin. Karşı taraf kabul eder, reddeder ya da karşı teklif verir.'], ['Para bitince', 'Yapılarını yarı fiyatına sat, tapularını ipotek et ya da teklif ver. Yine yetmezse iflas edersin.'], ['Bağlantı koparsa', 'Yerin durur. Sıran gelince kısa süre beklenir, sonra oyun yalnız zorunlu hamleyi yapar. Dönünce kaldığın yerden oynarsın.']];
 var ask = function (t, x, y, f, bad) { open('ask', { t: t, x: x, y: y, f: f, bad: bad }); };
-function setRules(v) { if (scr == 'setup') {
-    Object.assign(setup.v, v);
-    send({ t: 'price', rules: setup.v });
-    draw();
-}
-else
-    send({ t: 'rules', v: v }); }
+var setRules = function (v) { return send({ t: 'rules', v: v }); };
 var ACT = {
     shut: closeSheet, yes: function () { var f = sheet.f; closeSheet(); f(); }, here: function () { $('net').className = ''; connect(); },
-    new: function () { setup = newSetup(); scr = 'setup'; setRules({}); if (TV)
-        focusFirst(true); }, home: function () { scr = 'home'; draw(); }, list: function () { return leave(); }, scan: function () { return N.scan(); }, exit: function () { return GUEST ? Sohbet.exit() : N.exit(); },
+    new: function () { role = TV ? 'board' : 'play'; send({ t: 'create', name: "".concat(new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), " oyunu"), pin: String(1000 + Math.floor(Math.random() * 9000)), rules: {}, bots: 0, role: role, dev: dev }); },
+    list: function () { return leave(); }, bye: function () { return bye(); }, onlyb: function () { send({ t: 'leave' }); setTimeout(function () { return ACT.watch(); }, 150); }, exit: function () { return GUEST ? Sohbet.exit() : N.exit(); },
     del: function (d) { var r = home.rooms.find(function (x) { return x.id == d.id; }); if (!r)
         return; var st = r.over ? 'Bu oyun bitti.' : r.started ? "Bu oyun yar\u0131m, daha bitmedi.".concat(r.on ? " \u015Eu an ".concat(r.on, " ki\u015Fi oynuyor, oyun onlar i\u00E7in de kapan\u0131r.") : '') : 'Bu oyun henüz başlamadı.'; ask('Emin misin?', "<b>".concat(esc(r.name), "</b> silinsin mi? ").concat(st, " Silinen oyun geri getirilemez.").concat(r.where == 'copy' ? ' Oyunu yürüten cihaz şu an ağda değil; ikiniz aynı ağdayken oradan da silinir.' : ''), 'Sil', function () { return send({ t: 'del', id: r.id }); }, 1); },
     open: function (d) { var r = home.rooms.find(function (x) { return x.id == d.id; }); if (!r)
         return; role = TV ? 'board' : 'play'; if (r.where == 'copy')
         return ask('Oyunu buradan sürdür?', 'Bu oyunu yürüten cihaz şu an ağda görünmüyor. Kayıtlı kopyasıyla bu telefondan devam edebilirsin.', 'Buradan sürdür', function () { return send({ t: 'open', id: r.id }); }); send({ t: 'open', id: r.id, role: role }); },
-    sbots: function (d) { setup.bots = +d.v; draw(); }, bots: function (d) { return send({ t: 'bots', n: +d.v }); }, solo: function () { return send({ t: 'start', bots: 3 }); },
-    srole: function (d) { setup.role = d.v; draw(); }, smode: function (d) { setup.mode = d.v; var _a = setup.v, money = _a.money, mMin = _a.mMin, mMax = _a.mMax, mStart = _a.mStart, botLevel = _a.botLevel, def = __assign(__assign({}, newSetup().v), { money: money, mMin: mMin, mMax: mMax, mStart: mStart, botLevel: botLevel }); if (d.v == 'classic')
-        setup.v = def; if (d.v == 'timed')
-        setup.v = __assign(__assign({}, def), { minutes: 60 }); setRules({}); }, mstep: function (d) {
+    solo: function () { return send({ t: 'start', bots: 3 }); },
+    mstep: function (d) {
         var _a;
-        var v = scr == 'setup' ? setup.v : V.rules, x = mNext(v, d.key, +d.v);
+        var v = V.rules, x = mNext(v, d.key, +d.v);
         if (x != null)
             setRules((_a = {}, _a[d.key] = x, _a));
-    }, mauto: function () { return setRules({ mStart: 0 }); }, mreset: function () { return setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }); }, srule: function (d) {
-        var _a;
-        return setRules((_a = {}, _a[d.key] = +d.v, _a));
-    }, sclassic: function () { return setRules(newSetup().v); },
-    spin: function () { pinText = ''; open('pin', { f: function (p) { setup.pin = p; draw(); } }); }, spinr: function () { setup.pin = newSetup().pin; draw(); },
-    create: function () { role = setup.role; var n = $('sname') ? $('sname').value : setup.name; send({ t: 'create', name: n, pin: setup.pin, rules: setup.v, bots: setup.bots, role: role, dev: dev }); },
-    key: function (d) { if (d.v == 'Sil')
-        pinText = pinText.slice(0, -1);
-    else if (d.v == 'Tamam') {
-        if (pinText.length != 4)
-            return;
-        var p = pinText;
-        pinText = '';
-        if (sheet && sheet.k == 'pin') {
-            var f = sheet.f;
-            closeSheet();
-            return f(p);
-        }
-        pin = p;
-        if (pickHome) {
-            send({ t: 'open', id: pickHome, pin: p, role: role });
-            scr = 'home';
-        }
-        else
-            send({ t: 'hello', s: ses, dev: dev, pin: pin, role: role });
-        return;
-    }
-    else if (pinText.length < 4) {
-        pinText += d.v;
-        if (pinText.length == 4 && scr == 'pin' && !sheet)
-            return ACT.key({ v: 'Tamam' });
-    } draw(); },
+    }, mauto: function () { return setRules({ mStart: 0 }); }, mreset: function () { return setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }); },
     wtab: function (d) { whoTab = d.v; draw(); if (TV)
-        focusFirst(true); }, claim: function (d) { return send({ t: 'claim', seat: +d.id }); }, watch: function () { role = 'board'; setUrl(); scr = 'wait'; connect(); },
-    join: function () { form.name = $('pname').value.trim(); store.set('name', form.name); store.set('piece', form.piece); store.set('color', form.color); if (!form.name) {
+        focusFirst(true); }, claim: function (d) { return Davet.join({ t: 'claim', seat: +d.id }); }, watch: function () { role = 'board'; setUrl(); scr = 'wait'; V = null; sheet = null; connect(); draw(); },
+    join: function () { if ($('pname'))
+        form.name = $('pname').value.trim(); if (!form.name) {
         $('pname').focus();
         return toast('Adını yaz');
-    } send(__assign({ t: 'join' }, form)); },
-    piece: function (d) { form.piece = +d.v; if (scr == 'game')
-        send({ t: 'edit', piece: form.piece });
-    else {
-        keep();
-        draw();
-    } }, color: function (d) { form.color = +d.v; if (scr == 'game')
-        send({ t: 'edit', color: form.color });
-    else {
-        keep();
-        draw();
-    } },
+    } free(info.seats); Davet.save(form.name, Davet.avNow()); Davet.join(__assign(__assign({ t: 'join' }, form), { av: Davet.prof.av })); },
+    piece: function (d) { form.piece = +d.v; store.set('piece', form.piece); send({ t: 'edit', piece: form.piece }); }, color: function (d) { form.color = +d.v; store.set('color', form.color); send({ t: 'edit', color: form.color }); },
     chat: function () { return Sohbet.show(); },
-    play: function () { closeSheet(); role = 'play'; setUrl(); scr = 'wait'; V = null; whoTab = null; connect(); }, page: function (d) { return gotoPage(d.v); }, invite: function () { return open('invite'); }, menu: function () { return open('menu'); }, rules: function () { return open('rules'); }, prefs: function () { return open('prefs'); }, help: function () { return open('help'); }, sq: function (d) { return open('sq', { id: +d.id }); }, pl: function (d) { return open('pl', { id: +d.id }); }, see: function (d) { document.querySelectorAll('.toast.ask').forEach(function (e) { return e.remove(); }); open('offer', { id: +d.id }); },
+    play: function () { closeSheet(); auto = true; role = 'play'; setUrl(); scr = 'wait'; V = null; whoTab = null; connect(); }, page: function (d) { return gotoPage(d.v); }, invite: function () { closeSheet(); Davet.invite(); }, menu: function () { return open('menu'); }, rules: function () { return open('rules'); }, prefs: function () { return open('prefs'); }, help: function () { return open('help'); }, sq: function (d) { return open('sq', { id: +d.id }); }, pl: function (d) { return open('pl', { id: +d.id }); }, see: function (d) { document.querySelectorAll('.toast.ask').forEach(function (e) { return e.remove(); }); open('offer', { id: +d.id }); },
     start: function () { return send({ t: 'start' }); }, go: function () { return send({ t: 'go' }); }, again: function () { return send({ t: 'again' }); }, nudge: function () { return send({ t: 'nudge' }); }, kick: function (d) { return send({ t: 'kick', seat: +d.id }); }, rset: function (d) {
         var _a;
         return send({ t: 'rules', v: (_a = {}, _a[d.key] = +d.v, _a) });
@@ -2045,22 +1981,24 @@ var ACT = {
     tsend: function () { var s = sheet; act('offer', { to: s.to, re: s.re || -1, gc: s.gc, gp: s.gp, gj: s.gj, wc: s.wc, wp: s.wp, wj: s.wj }); closeSheet(); toast('Teklif gönderildi'); },
     raise: function () { gotoPage('pl'); toast('Bir tapuna dokun: yapı sat ya da ipotek et. Teklif de verebilirsin.', '', '', 5000); }, broke: function () { return ask('İflas ediyor musun?', 'Tapuların ve paran alacaklıya geçer, oyundan çıkarsın.', 'İflas et', function () { return act('broke'); }); }, quit: function () { return ask('Oyundan çekiliyor musun?', 'Tapuların satışa çıkar ve bu oyuna dönemezsin. Yalnız ara vermek istiyorsan sayfayı kapatman yeter, yerin durur.', 'Çekil', function () { return act('quit'); }); },
     left: function () { closeSheet(); send({ t: 'leave' }); }, close: function () { return ask('Oturum kapansın mı?', 'Oyun herkes için biter ve kaydı silinir. Sonra devam etmek istiyorsanız kapatma, yalnız listeden çık.', 'Oturumu kapat', function () { return send({ t: 'close' }); }); },
-    ren: function () { form.name = me().name; open('name'); }, nsave: function () { form.name = $('nname').value.trim(); store.set('name', form.name); send({ t: 'edit', name: form.name }); closeSheet(); },
     pref: function (d) { var k = d.key; prefs[k] = k == 'theme' ? d.v : k == 'speed' ? +d.v : d.v == '1'; if (k == 'fancy')
         prefs.full = prefs.fancy; usePrefs(); Sheet(); SND.play('step'); },
 };
 var keep = function () { if ($('pname'))
     form.name = $('pname').value; };
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (!b || b.disabled)
-    return; if (setup && $('sname'))
-    setup.name = $('sname').value; keep(); var f = ACT[b.dataset.a]; if (f)
-    f(b.dataset); });
+    return; keep(); var a = b.dataset.a, f = ACT[a]; if (f)
+    f(b.dataset);
+else if (Davet.acts[a]) {
+    if (sheet)
+        closeSheet();
+    Davet.acts[a](b.dataset.v);
+} });
 document.addEventListener('input', function (e) { if (e.target.id == 'pname')
-    form.name = e.target.value; if (e.target.id == 'sname')
-    setup.name = e.target.value; });
+    form.name = e.target.value; });
 addEventListener('resize', function () { geoKey = ''; draw(); if (scr == 'game' && $('g') && $('g').dataset.k == 'p')
     gotoPage(page, true); });
-var layer = function () { return $('net').className ? $('net') : sheet ? $('sheet') : $('app'); };
+var layer = function () { return Davet.top() || ($('net').className ? $('net') : sheet ? $('sheet') : $('app')); };
 var focusables = function () { return Array.from(layer().querySelectorAll('button.f:not([disabled]),input.f,.keys button:not([disabled])')).filter(function (e) { return e.offsetParent; }); };
 var moved = false;
 function focusFirst(force) { setTimeout(function () { var l = focusables(); if (l.length && (force || !l.includes(document.activeElement)))
@@ -2075,13 +2013,13 @@ document.addEventListener('keydown', function (e) {
         }
         if (e.key == 'Enter' && e.target.tagName == 'INPUT') {
             var i = e.target;
-            if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength))
+            if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || '', i.value, i.maxLength))
                 return e.preventDefault();
             e.target.blur();
             focusFirst(true);
         }
-        if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin')))
-            ACT.key({ v: e.key });
+        if (/^\d$/.test(e.key) && document.querySelector('.dky'))
+            Davet.acts.dkey(e.key);
         return;
     }
     if (e.target.tagName == 'INPUT' && D[0])
@@ -2127,19 +2065,19 @@ document.addEventListener('keydown', function (e) {
 window.appBack = function () { if (sheet) {
     closeSheet();
     return true;
-} if (scr == 'setup' || (scr == 'pin' && pickHome)) {
-    pickHome = null;
-    scr = 'home';
-    draw();
-    return true;
-} if (scr == 'home')
-    return false; ask('Oyun listesine dönülsün mü?', 'Oturum açık kalır, istediğin zaman geri gelebilirsin.', 'Listeye dön', function () { return leave(); }); return true; };
+} if (!V)
+    return false; if (HERE && !V.g && V.seats.filter(function (s) { return !s.bot; }).length < 2) {
+    if (V.own)
+        send({ t: 'close' });
+    return false;
+} ask('Çıkmak istiyor musunuz?', 'Oyun durur, istediğin zaman kaldığı yerden sürer.', 'Evet, çık', bye); return true; };
+var bye = function () { return GUEST ? Sohbet.exit() : N ? N.exit() : leave(); };
 window.typed = function (k, t) { var i = document.querySelector("input[data-k=\"".concat(k, "\"]")); if (i) {
     i.value = t;
     i.dispatchEvent(new Event('input', { bubbles: true }));
     i.focus();
 } };
-window.scanned = function (t) { if (/^https:\/\/[^/]+\/oyun\/poly\/\?o=[a-z0-9]+&k=[a-z0-9]+&s=\w+&p=\d+$/.test(t)) {
+window.scanned = function (t) { if (/^https:\/\/[^/]+\/(k\/\d{6}$|oyun\/poly\/\?o=)/.test(t)) {
     location.href = t;
     return;
 } var m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m)
@@ -2158,6 +2096,7 @@ Sohbet.at = function () { var c = $('ctr'); if (!c || !V || !V.g || V.g.over)
     var y = l.getBoundingClientRect().bottom + 8;
     return { x: r.left + r.width * .05, y: y, w: r.width * .9, h: r.bottom - y - 10, max: 3 };
 } return { x: r.left + r.width * .31, y: r.top + r.height * .8, w: r.width * .38, h: r.height * .14, fs: r.height / 27, max: 3 }; };
+Davet.host = { title: 'MultiPoly', dev: dev, send: send, connect: connect, me: me, draw: draw, lan: lan, board: function () { return role == 'board'; }, tone: function () { return SND.play('offer'); }, edit: 'edit' };
 Sohbet.start();
 if (GUEST) {
     connect();

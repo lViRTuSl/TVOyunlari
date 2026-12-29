@@ -1,15 +1,17 @@
 // TV Oyunları aktarma sunucusu. Oyunu kuran cihaz yürütür; burası yalnız açık oyunların listesini tutar, parolayı denetler
 // ve kuranla uzaktan katılanlar arasında mesaj taşır. Oyunun kuralını, elini, kartını bilmez ve hiçbir mesajı saklamaz.
 //
-// Kuran:   POST /api/kur {game,name,pin,ver,q} → {id,key};  WS /kuran?id=&key=
-// Katılan: GET /api/odalar;  POST /api/gir {id,pin} → {k,game,q};  WS /ws?o=<id>&k=<k>
+// Kuran:   POST /api/kur {yeni:1,kod,sahip,game,name,ver,q,lock,hide} → {id,key,kod};  WS /kuran?id=&key=
+// Katılan: GET /api/odalar;  GET /api/kod?k=<6 rakam> → {id,k,game,q,name};  POST /api/gir {id,pin} → {k,game,q};  WS /ws?o=<id>&k=<k>
+// Davet bağlantısı: /k/<6 rakam>. Şifreyi ve kimin gireceğini kuran cihaz denetler (poly/Door.kt).
+// 1.22 ve öncesi parolayı buraya bildirir (pin); o oyunların parolası eskisi gibi burada denetlenir.
 // Kuranla konuşma, ilk satırı başlık olan düz yazıdır. Kurana: "+3" katıldı, "-3" ayrıldı, "3\n<mesaj>" 3'ün mesajı.
 // Kurandan: "3\n<mesaj>" ya da "3,4\n<mesaj>" o kişilere, "!\n{json}" sunucuya (info, bye, close).
 import { DurableObject } from 'cloudflare:workers'
 import salon from './salon.html'
 
-const GAMES = ['tombala', 'poly', 'bilgi', 'uno', 'okey', 'scrub', 'scrub-en']
-const DAY = 86400e3, MIN = 60e3, MAX_ROOMS = 300, MAX_PER_IP = 6, MAX_GUESTS = 24
+const AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English' }, GAMES = Object.keys(AD)
+const DAY = 86400e3, MIN = 60e3, MAX_ROOMS = 300, MAX_PER_IP = 12, MAX_GUESTS = 24
 /** Sayfanın nabzı: sunucuyu uyandırmadan cevaplanır, bu yüzden boş duran oyun ücretsiz süreyi harcamaz. */
 const BEAT = '{"t":"p"}'
 const ANY = { 'Access-Control-Allow-Origin': '*' }
@@ -17,7 +19,9 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const key = (n = 24) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n)
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('')
-const okPin = p => /^\d{4,8}$/.test(p)
+const okPin = p => /^\d{4,8}$/.test(p), okKod = k => /^\d{6}$/.test(k || '')
+/** Oyunun adresine eklenenler; davetle gelen sayfa kodu da bilir, bağlantı koparsa oyunu yeniden onunla bulur. */
+const query = a => `o=${a.id}&k=${a.k}&c=${a.kod}${a.q ? '&' + a.q : ''}`
 
 export default {
   async fetch(req, env) {
@@ -27,13 +31,21 @@ export default {
     try {
       if (p == '/' || p == '/online') return new Response(salon, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } })
       if (p == '/api/odalar') return json({ rooms: await list().open() })
+      if (p == '/api/kod' || /^\/k\/[^/]*$/.test(p)) {
+        const web = p != '/api/kod', kod = web ? p.slice(3) : u.searchParams.get('k'), f = okKod(kod) ? await list().find(kod, await hash('ip' + ip)) : { err: 'Kod 6 rakam olmalı', code: 400 }
+        let a = f; if (f.id) { a = await room(f.id).ticket(); a.kod = kod }
+        if (!web) return json(a, a.err ? a.code : 200)
+        if (a.err || a.old || a.game == 'tombala') return new Response(null, { status: 302, headers: { Location: '/?' + (a.err ? 'yok=1' : a.old ? 'eski=' + a.id : 'izle=1'), 'Cache-Control': 'no-store' } })
+        return new Response(davet(a), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+      }
       if (p == '/api/kur' && req.method == 'POST') {
-        const m = await body(req), pin = String(m.pin ?? '')
+        const m = await body(req), pin = String(m.pin ?? ''), old = !m.yeni
         if (!GAMES.includes(m.game)) return json({ err: 'Bu oyun online oynanmıyor' }, 400)
-        if (!okPin(pin)) return json({ err: 'Parola 4 ile 8 rakam arasında olmalı' }, 400)
-        const id = key(10), k = key(), o = { id, game: m.game, name: clean(m.name, 24) || 'TV Oyunları', ver: clean(m.ver, 12), step: 'LOBBY', n: 0, at: Date.now() }
-        const no = await list().add(o, await hash('ip' + ip)); if (no) return json({ err: no }, 429)
-        await room(id).make(o, pin, k, clean(m.q, 200)); return json({ id, key: k })
+        if (old && !okPin(pin)) return json({ err: 'Parola 4 ile 8 rakam arasında olmalı' }, 400)
+        const id = key(10), k = key(), o = { id, game: m.game, name: clean(m.name, 24) || 'TV Oyunları', ver: clean(m.ver, 12), step: 'LOBBY', n: 0, at: Date.now(), ...(old ? { old: true } : { lock: !!m.lock, hide: !!m.hide }) }
+        const a = await list().add(o, await hash('ip' + ip), okKod(m.kod) ? m.kod : '', m.sahip ? await hash('sahip' + m.sahip) : ''); if (a.err) return json({ err: a.err }, 429)
+        if (a.was) await room(a.was).replace()
+        o.kod = a.kod; await room(id).make(o, old ? pin : '', k, clean(m.q, 200)); return json({ id, key: k, kod: a.kod })
       }
       if (p == '/api/gir' && req.method == 'POST') { const m = await body(req), r = room(m.id); if (!r) return json({ err: 'Bu oyun kapanmış' }, 404); const a = await r.enter(String(m.pin ?? ''), await hash('ip' + ip)); return json(a, a.k ? 200 : a.code) }
       if (p == '/ws' || p == '/kuran') {
@@ -47,6 +59,9 @@ export default {
 }
 
 async function body(req) { const t = await req.text(); if (t.length > 2000) throw new Error('uzun istek'); return JSON.parse(t || '{}') }
+
+/** Davet bağlantısının sayfası: mesajda oyunun adı görünür, tarayıcı hemen oyuna geçer. */
+const davet = a => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${AD[a.game]} daveti</title><meta property="og:title" content="${AD[a.game]} oynuyoruz, gel!"><meta property="og:description" content="Dokun, adını yaz, telefonundan katıl. Uygulama gerekmez."><meta property="og:site_name" content="TV Oyunları"><style>body{background:#1B1446;color:#fff;font:18px system-ui;text-align:center;padding-top:40vh}a{color:#FFD04A}</style></head><body><a href="/oyun/${a.game}/?${query(a).replace(/&/g, '&amp;')}">${AD[a.game]} açılıyor</a><script>location.replace(${JSON.stringify(`/oyun/${a.game}/?${query(a)}`).replace(/</g, '\\u003c')})</script></body></html>`
 
 /** Oyun sayfası. Ortak dosyalar, uygulamadaki sırayla öteki oyunların klasöründe aranır. */
 async function page(req, env, path) {
@@ -64,16 +79,29 @@ async function page(req, env, path) {
 
 /** Açık online oyunların listesi. Oyuncu adı tutulmaz. */
 export class Liste extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS oda (id TEXT PRIMARY KEY, ip TEXT, up INTEGER, m TEXT)') }
-  open() { return this.ctx.storage.sql.exec('SELECT m FROM oda WHERE up = 1').toArray().map(r => JSON.parse(r.m)).sort((a, b) => b.at - a.at) }
-  add(o, ip) {
-    const q = this.ctx.storage.sql
-    if (q.exec('SELECT COUNT(*) n FROM oda WHERE ip = ?', ip).one().n >= MAX_PER_IP) return 'Bu evden çok sayıda oyun açık, önce birini kapat'
-    if (q.exec('SELECT COUNT(*) n FROM oda').one().n >= MAX_ROOMS) return 'Şu an çok fazla online oyun açık, biraz sonra dene'
-    q.exec('INSERT INTO oda VALUES (?, ?, 0, ?)', o.id, ip, JSON.stringify(o)); return null
+  constructor(ctx, env) { super(ctx, env); const q = ctx.storage.sql; this.miss = new Map()
+    q.exec('CREATE TABLE IF NOT EXISTS oda (id TEXT PRIMARY KEY, ip TEXT, up INTEGER, m TEXT)'); q.exec('CREATE TABLE IF NOT EXISTS kod (kod TEXT PRIMARY KEY, id TEXT, sahip TEXT)')
+  }
+  /** Gizli (tek başına oynanan) oyunlar listede görünmez, koduyla bulunur. */
+  open() { return this.ctx.storage.sql.exec('SELECT m FROM oda WHERE up = 1').toArray().map(r => JSON.parse(r.m)).filter(o => !o.hide).sort((a, b) => b.at - a.at) }
+  /** Odayı ekler ve kodunu verir. Aynı cihaz aynı kodla yeniden kurarsa eski odası ([was]) yerini yenisine bırakır. */
+  add(o, ip, want, sahip) {
+    const q = this.ctx.storage.sql; let was = null
+    if (want) { const r = q.exec('SELECT id, sahip FROM kod WHERE kod = ?', want).toArray()[0]; if (r) { if (sahip && r.sahip == sahip) { was = r.id; this.del(r.id) } else want = '' } }
+    if (q.exec('SELECT COUNT(*) n FROM oda WHERE ip = ?', ip).one().n >= MAX_PER_IP) return { err: 'Bu evden çok sayıda oyun açık, önce birini kapat' }
+    if (q.exec('SELECT COUNT(*) n FROM oda').one().n >= MAX_ROOMS) return { err: 'Şu an çok fazla oyun açık, biraz sonra dene' }
+    while (!want || q.exec('SELECT 1 FROM kod WHERE kod = ?', want).toArray().length) want = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000)
+    o.kod = want; q.exec('INSERT INTO oda VALUES (?, ?, 0, ?)', o.id, ip, JSON.stringify(o)); q.exec('INSERT INTO kod VALUES (?, ?, ?)', want, o.id, sahip || ''); return { kod: want, was }
+  }
+  /** Kodun odası. Rastgele kod deneyen adres bir süre bekletilir. */
+  find(kod, ip) {
+    const t = Date.now(), a = this.miss.get(ip) || { n: 0, t }; if (t - a.t > MIN) { a.n = 0; a.t = t }
+    if (a.n >= 20) return { err: 'Çok fazla yanlış kod girildi, bir dakika bekle', code: 429 }
+    const r = this.ctx.storage.sql.exec('SELECT id FROM kod WHERE kod = ?', kod).toArray()[0]; if (r) return { id: r.id }
+    a.n++; if (this.miss.size > 500) this.miss.clear(); this.miss.set(ip, a); return { err: 'Bu kodla açık oyun yok', code: 404 }
   }
   put(o, up) { this.ctx.storage.sql.exec('UPDATE oda SET up = ?, m = ? WHERE id = ?', up ? 1 : 0, JSON.stringify(o), o.id) }
-  del(id) { this.ctx.storage.sql.exec('DELETE FROM oda WHERE id = ?', id) }
+  del(id) { const q = this.ctx.storage.sql; q.exec('DELETE FROM oda WHERE id = ?', id); q.exec('DELETE FROM kod WHERE id = ?', id) }
 }
 
 /** Bir online oyun: kuranın bağlantısı ve uzaktan katılanlar. */
@@ -90,16 +118,21 @@ export class Oda extends DurableObject {
   tell(up = !!this.host()) { return this.list().put(this.m.o, up) }
 
   async make(o, pin, k, q) {
-    const salt = key(); this.m = { o, salt, pin: await hash(salt + pin), key: await hash(k), k: key(), q, last: Date.now(), lost: Date.now(), bad: 0, until: 0, ips: {}, i: 0 }
+    const salt = key(); this.m = { o, salt, pin: pin && await hash(salt + pin), key: await hash(k), k: key(), q, last: Date.now(), lost: Date.now(), bad: 0, until: 0, ips: {}, i: 0 }
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + MIN)
   }
 
-  /** Doğru parolaya giriş anahtarı verir. Art arda yanlış girenin bekleme süresi her seferinde ikiye katlanır. */
+  /** Kodla gelene giriş anahtarı; eski uygulamanın kurduğu oyun parolasını yine ister. */
+  ticket() { const m = this.m; if (!m || !this.host()) return { err: 'Bu oyun şu an kapalı', code: 404 }; const o = m.o, a = { id: o.id, game: o.game, name: o.name }; return o.old ? { ...a, old: true } : { ...a, k: m.k, q: m.q, lock: !!o.lock } }
+  /** Aynı cihaz oyunu yeniden kurdu: ekranlar kapanmaz, koduyla yeni odayı bulur. */
+  async replace() { for (const w of this.ctx.getWebSockets()) this.shut(w, 4000, 'yeniden'); this.m = null; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll() }
+
+  /** Doğru parolaya giriş anahtarı verir. Parolasız oyuna herkes ulaşır, kimin gireceğini kuran seçer. Art arda yanlış girenin bekleme süresi her seferinde ikiye katlanır. */
   async enter(pin, ip) {
     const m = this.m, t = Date.now(); if (!m || !this.host()) return { err: 'Bu oyun şu an kapalı', code: 404 }
     const a = m.ips[ip] || { n: 0, until: 0 }, wait = Math.max(a.until, m.until) - t
     if (wait > 0) return { err: 'Çok fazla yanlış parola girildi, biraz bekle', wait: Math.ceil(wait / 1000), code: 429 }
-    if (okPin(pin) && await hash(m.salt + pin) == m.pin) { delete m.ips[ip]; await this.save(); return { k: m.k, game: m.o.game, ver: m.o.ver, q: m.q } }
+    if (!m.pin || okPin(pin) && await hash(m.salt + pin) == m.pin) { delete m.ips[ip]; await this.save(); return { k: m.k, game: m.o.game, ver: m.o.ver, q: m.q } }
     a.n++; if (a.n >= 5) a.until = t + Math.min(30, 2 ** (a.n - 5)) * MIN
     // Adres değiştirerek deneyenlere karşı oyunun tamamı için de sınır vardır
     if (++m.bad >= 40 && m.bad % 10 == 0) m.until = t + MIN
@@ -143,7 +176,7 @@ export class Oda extends DurableObject {
   async order(x) {
     if (x.t == 'close') return this.end()
     if (x.t == 'bye') { const g = this.guests().find(g => g.deserializeAttachment().i == x.i); if (g) this.shut(g, 1000, 'çıkarıldı'); return }
-    if (x.t == 'info') { const o = this.m.o; if (x.n > 0) this.m.last = Date.now(); if (o.n != x.n || o.step != x.step) { o.n = x.n | 0; o.step = clean(x.step, 10); await this.save(); await this.tell() } else if (x.n > 0) await this.save() }
+    if (x.t == 'info') { const o = this.m.o; if (x.n > 0) this.m.last = Date.now(); const y = { n: x.n | 0, step: clean(x.step, 10), ...(o.old ? {} : { name: clean(x.name, 24), lock: !!x.lock, hide: !!x.hide }) }; if (Object.keys(y).some(k => o[k] !== y[k])) { Object.assign(o, y); await this.save(); await this.tell() } else if (x.n > 0) await this.save() }
   }
 
   async webSocketClose(w, code) { try { w.close(code == 1005 || code == 1006 ? 1000 : code) } catch { } await this.gone(w) }

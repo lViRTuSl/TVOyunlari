@@ -45,6 +45,7 @@ class Node(
     /** Diskten yeni okunan oturumlar: ağda daha yenisi olabilir. */
     private val fresh = HashSet<Room>()
     private val startedAt = now()
+    private val beacon: () -> Obj? = { found() }
     private val writer = LinkedHashMap<String, String?>()
     val server: HttpServer
     val port get() = server.port
@@ -60,9 +61,9 @@ class Node(
         server = HttpServer(bind, port, ::page, ::socket)
         loop("mp-saat", 500) { for (r in rooms.values) r.tick() }
         loop("mp-kayit", 300) { flush() }
-        loop("mp-evler", 1000) { pushHomes(); net?.let { n -> synchronized(n.room.lock) { n.relay.info(n.room.onlineCount, n.room.game.let { g -> if (g == null) "LOBBY" else if (g.over) "OVER" else "PLAY" }) } } }
+        loop("mp-evler", 1000) { pushHomes(); net?.let { n -> synchronized(n.room.lock) { n.relay.info(n.room.onlineCount, stepOf(n.room), n.room.host, n.room.door.lock.isNotEmpty(), n.room.hidden) } } }
         loop("mp-nabiz", 3000) { for (r in rooms.values) synchronized(r.lock) { r.conns.forEach { it.ws?.ping(); it.out("{\"t\":\"p\"}") } } }
-        discovery()
+        discovery(); Beacon.add(beacon)
     }
 
     private fun loop(name: String, ms: Long, f: () -> Unit) = thread(isDaemon = true, name = name) { while (!stop) { runCatching { f(); Thread.sleep(ms) }.onFailure { it.printStackTrace(); runCatching { Thread.sleep(ms) } } } }
@@ -70,7 +71,7 @@ class Node(
     /** Şu an oynayan biri var mı ya da başka cihazdaki oyun izleniyor mu? Varsa arka planda da açık kalınır. */
     val busy get() = follows.isNotEmpty() || rooms.values.any { synchronized(it.lock) { it.onlineCount } > 0 }
 
-    fun close() { stop = true; offline(); follows.values.forEach { it.stop() }; server.close(); find?.close(); flush(); rooms.values.forEach { r -> synchronized(r.lock) { r.conns.forEach { it.ws?.close() } } } }
+    fun close() { stop = true; Beacon.remove(beacon); offline(); follows.values.forEach { it.stop() }; server.close(); find?.close(); flush(); rooms.values.forEach { r -> synchronized(r.lock) { r.conns.forEach { it.ws?.close() } } } }
 
     // Kayıt
 
@@ -93,39 +94,53 @@ class Node(
     @Volatile private var wish: OnlineSpec? = null
     private class Net(val room: Room, val relay: Relay, val chat: Chat = Chat())
     @Volatile private var net: Net? = null
+    /** Oyunun 6 haneli kodu; o an ekranda açık olan oturuma aittir. */
+    val code = Code(File(dir, "kod.txt"))
+    /** Bu cihazın ekranında açık oturum: koddan ve ağdaki aramadan o bulunur. */
+    @Volatile private var shown: Room? = null
+    private fun found(): Obj? = shown?.takeIf { !it.closed }?.let { r -> synchronized(r.lock) { mapOf("game" to "poly", "port" to port, "q" to "s=${r.id}", "code" to code.text, "name" to r.host, "n" to r.onlineCount, "step" to stepOf(r), "lock" to r.door.lock.isNotEmpty()) } }
+    private fun stepOf(r: Room) = r.game.let { g -> if (g == null) "LOBBY" else if (g.over) "OVER" else "PLAY" }
 
-    fun goOnline(s: OnlineSpec?) { wish = s; if (s == null) offline() }
+    fun goOnline(s: OnlineSpec?) { if (s != null && wish != null) return; wish = s; if (s == null) offline() }
     private val netLock = Any()
     /** Kilit sırası: [netLock] tutulurken oturum kilidi alınmaz. */
     private fun offline(id: String? = null) {
         val n = synchronized(netLock) { net?.takeIf { id == null || it.room.id == id }?.also { net = null } } ?: return; n.relay.close()
-        synchronized(n.room.lock) { n.room.conns.filter { it.guest }.forEach { n.room.drop(it) }; n.room.conns.forEach { if (it.page) it.out("{\"t\":\"online\"}") } }
+        synchronized(n.room.lock) { n.room.conns.filter { it.guest }.forEach { n.room.drop(it) } }; tellOnline(n.room)
     }
 
     private fun attach(r: Room) {
-        val w = wish ?: return; if (net?.room === r || r.closed || stop) return
+        if (r.closed || stop) return; if (shown !== r) { shown = r; r.doorChanged = { tellOnline(r) } }
+        val w = wish ?: return; if (net?.room === r) return
         offline(); val far = ConcurrentHashMap<Int, Conn>()
         synchronized(netLock) {
             if (net != null) return
-            net = Net(r, Relay(OnlineSpec(w.base, w.game, w.name, w.pin, w.version, "s=${r.id}&p=${r.pin}", w.tls), { x -> far[x.id] = Conn(null, true, x::send) }, { i, t -> far[i]?.let { c -> runCatching { guest(r, c, Json.obj(t)) }.onFailure { it.printStackTrace() } } }, { i -> far.remove(i)?.let(r::drop) }) { tellOnline(r) })
+            net = Net(r, Relay(OnlineSpec(w.base, w.game, w.version, "s=${r.id}", w.tls), code, { x -> far[x.id] = Conn(null, true, x::send) }, { i, t -> far[i]?.let { c -> runCatching { guest(r, c, Json.obj(t)) }.onFailure { it.printStackTrace() } } }, { i -> far.remove(i)?.let(r::drop) }) { tellOnline(r) })
         }
         tellOnline(r)
     }
-    private fun onlineText(c: Conn): String { val n = net; return Json.write(if (n == null || n.room !== roomOf(c)) mapOf("t" to "online") else mapOf("t" to "online", "name" to n.relay.spec.name, "on" to (c.guest || n.relay.on)) + if (c.guest) emptyMap() else mapOf("pin" to n.relay.spec.pin, "err" to n.relay.error)) }
-    private fun roomOf(c: Conn) = net?.room?.takeIf { c in it.conns }
-    private fun tellOnline(r: Room): Unit = synchronized(r.lock) { r.conns.forEach { if (it.page) it.out(onlineText(it)) } }
-    /** Oturuma yeni bağlanan ekrana online durumu ve sohbet. */
-    private fun welcome(r: Room, c: Conn) { val n = net ?: return; if (n.room === r && c.page) { c.out(onlineText(c)); c.out(Json.write(mapOf("t" to "chat", "all" to true, "l" to n.chat.all))) } }
+    /** Oyunun kodu, davet bağlantısı ve kapının durumu; şifrenin kendisi yalnız kuranın ekranına gider. */
+    private fun onlineText(r: Room, c: Conn): String {
+        val n = net?.takeIf { it.room === r }; val j = r.judge(c)
+        val m = linkedMapOf<String, Any?>("t" to "online", "code" to if (shown === r) code.text else null, "on" to (c.guest || n?.relay?.on == true), "net" to (n != null), "lock" to if (j) r.door.lock else r.door.lock.isNotEmpty(), "boss" to j)
+        n?.relay?.link?.let { m["link"] = it }; if (!c.guest) m["err"] = n?.relay?.error; return Json.write(m)
+    }
+    private fun tellOnline(r: Room): Unit = synchronized(r.lock) { r.conns.forEach { if (it.page) it.out(onlineText(r, it)) } }
+    /** Oturuma yeni bağlanan ya da içeri alınan ekrana kod, sohbet ve kapıdaki istekler. */
+    private fun welcome(r: Room, c: Conn): Unit = synchronized(r.lock) {
+        if (!c.page) return; c.out(onlineText(r, c)); if (!c.seen) return
+        net?.takeIf { it.room === r }?.let { c.out(Json.write(mapOf("t" to "chat", "all" to true, "l" to it.chat.all))) }; if (r.door.waiting && r.judge(c)) c.out(r.door.list())
+    }
     private fun chat(r: Room, c: Conn, m: Obj): Unit = synchronized(r.lock) {
         val n = net?.takeIf { it.room === r } ?: return; val s = r.seatOf(c.dev)?.takeIf { c.role == "play" && c.seen } ?: return
-        val x = n.chat.add(mapOf("id" to s.id, "name" to s.name, "color" to s.color), m.s("x")) ?: return
+        val x = n.chat.add(mapOf("id" to s.id, "name" to s.name, "color" to s.color, "av" to s.av), m.s("x")) ?: return
         val t = Json.write(mapOf("t" to "chat", "l" to listOf(x))); r.conns.forEach { if (it.page) it.out(t) }
     }
     private fun guest(r: Room, c: Conn, m: Obj) { when (m.s("t")) {
         "p" -> Unit
         "chat" -> chat(r, c, m)
         "hello" -> if (m.s("s") == r.id && m.s("role") != "replica") { c.out(TABLE); r.handle(c, m - "url" - "port" - "local"); welcome(r, c) } else c.out("{\"t\":\"none\"}")
-        else -> r.handle(c, m)
+        else -> { r.handle(c, m); if (m.s("t") in CREW) tellOnline(r) }
     } }
 
     // Sayfa
@@ -168,7 +183,7 @@ class Node(
                 runCatching {
                     when (m.s("t")) {
                         "p" -> Unit
-                        "home" -> { if (here) offline(); homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
+                        "home" -> { if (here) { offline(); shown = null }; homes[c] = m.s("dev"); c.dev = m.s("dev"); c.out(homeText(c)) }
                         "price" -> c.out(Json.write(mapOf("t" to "price", "market" to Market(Rules().with(m.o("rules") ?: emptyMap())).toMap())))
                         "create" -> create(m).let { n ->
                             homes.remove(c); c.out(Json.write(mapOf("t" to "opened", "s" to n.id)))
@@ -181,14 +196,14 @@ class Node(
                             val id = m.s("s"); val r = rooms[id]
                             // Yeni açılan cihaz, aynı oturum başka yerde sürüyor mu diye önce ağa bakar
                             if (r == null) c.out(Json.write(if (dead.containsKey(id)) mapOf("t" to "closed") else elsewhere(id)?.let { mapOf("t" to "moved", "url" to it.url) } ?: mapOf("t" to "none")))
-                            else if (now() - startedAt < SETTLE_MS && !checked && r in fresh && elsewhere(id) == null) c.out("{\"t\":\"wait\"}")
+                            else if (now() - startedAt < SETTLE_MS && !checked && r in fresh && elsewhere(id) == null) c.out("{\"t\":\"later\"}")
                             else { homes.remove(c); if (room !== r) room?.drop(c); room = r
                                 val u = m["port"]?.let { "http://${req.from.hostAddress}:$it" }
                                 if (here) attach(r)
                                 r.handle(c, m + mapOf("local" to (here && m.s("role") == "board"), "url" to u)); welcome(r, c) }
                         }
                         "chat" -> room?.let { chat(it, c, m) }
-                        else -> room?.handle(c, m)
+                        else -> room?.let { r -> r.handle(c, m); if (m.s("t") in CREW) tellOnline(r) }
                     }
                 }.onFailure { it.printStackTrace() }
             }
@@ -204,7 +219,7 @@ class Node(
         for ((id, k) in copies) if (id !in l && !dead.containsKey(id)) k.room.let { m -> l[id] = mapOf("id" to id, "name" to m.s("name"), "names" to m.objs("seats").map { it.s("name") }, "started" to (m["game"] != null), "over" to (m.o("game")?.b("over") == true), "on" to 0, "at" to m.n("updated"), "where" to "copy", "mine" to (d.isNotEmpty() && m.s("owner") == d)) }
         return l.values.sortedByDescending { it.n("at") }
     }
-    private fun homeText(c: Conn): String { val u = url; return Json.write(mapOf("t" to "home", "rooms" to homeList(c.dev), "url" to u, "title" to title, "board" to board, "spec" to Rules.spec) + (wish?.let { mapOf("online" to it.name) } ?: emptyMap())) }
+    private fun homeText(c: Conn): String { val u = url; return Json.write(mapOf("t" to "home", "rooms" to homeList(c.dev), "url" to u, "title" to title, "board" to board, "spec" to Rules.spec)) }
     private fun pushHomes() { for ((c, last) in homes) { val t = homeText(c); if (t != last) { homes[c] = t; c.out(t) } } }
 
     private fun create(m: Obj): Room {
@@ -221,8 +236,9 @@ class Node(
             rooms.containsKey(id) -> ok()
             // Televizyon tahtayı gösterecekse oyunu da o yürütür; telefon kapansa da oyun sürer
             f != null && here && board && !f.board -> {
-                val pin = m.s("pin").ifEmpty { copies[id]?.room?.s("pin").orEmpty() }
-                if (pin.isEmpty() || !pull(id, f.url, pin)) c.out(Json.write(mapOf("t" to "needpin", "id" to id, "bad" to m.s("pin").isNotEmpty()))) else ok()
+                val pin = copies[id]?.room?.s("pin").orEmpty()
+                // Kaydı bu cihazda olmayan oyunu tahta olarak izler; kuran onaylar
+                if (pin.isEmpty() || !pull(id, f.url, pin)) c.out(Json.write(mapOf("t" to "go", "url" to f.url, "s" to id))) else ok()
             }
             f != null -> c.out(Json.write(mapOf("t" to "go", "url" to f.url, "s" to id)))
             here && copies.containsKey(id) -> { adopt(copies.getValue(id).json, true); ok() }
@@ -368,6 +384,8 @@ class Node(
         private val BOARD: ByteArray by lazy {
             Json.write(mapOf("market" to Market(Rules()).toMap(), "spec" to Rules.spec)).toByteArray()
         }
+        /** Kadroyu ya da yöneticiyi değiştiren istekler. */
+        private val CREW = setOf("join", "claim", "leave", "kick", "let")
         private const val NOT_YOURS = "Oyunu yalnız kuran silebilir"
         const val TAKE_MS = 15_000L; const val SETTLE_MS = 3_000L
         private const val HEX = "0123456789abcdef"

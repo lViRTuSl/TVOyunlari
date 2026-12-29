@@ -56,7 +56,7 @@ class Rules(m: Obj = emptyMap(), last: String? = null) {
     class Switch(val key: String, val title: String, val info: String, val only: Set<Mode>?, val always: Set<Mode> = emptySet())
     companion object {
         val LIMITS = listOf(20, 45, 90, 0)
-        val BOTS = listOf(-1, 0, 1, 2, 3, 5)
+        val BOTS = (-1..9).toList()
         val SWITCHES = listOf(
             Switch("goal", "Puanla oyna", "500 puana kadar, Acımasız'da 1000. Kapalıysa tek el.", null),
             Switch("stack", "Üst üste ceza", "+2 üstüne +2, +4 üstüne +4 atılır, ceza büyüyüp sıradakine geçer.", setOf(Mode.KLASIK, Mode.ACIMASIZ, Mode.IKIYUZ, Mode.TOP, Mode.TAKIM), setOf(Mode.ACIMASIZ)),

@@ -23,7 +23,7 @@ object OkeyHost {
         val app = c.applicationContext
         fun read(f: String) = runCatching { app.assets.open(f).use { it.readBytes() } }.getOrNull()
         // Ortak biçim ve QR Çok Bilmiş'in, kart sesleri TVuno'nun, yazı tipleri MultiPoly'nin klasöründedir
-        PartyServer(Table(File(app.filesDir, "okey")), { f -> read("okey/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: if (f.startsWith("ses/")) read("uno/$f") else null }, null, OKEY_PORT) { Node.lanAddress() }.also { server = it }
+        PartyServer(Table(File(app.filesDir, "okey")), { f -> read("okey/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: if (f.startsWith("ses/")) read("uno/$f") else null }, null, OKEY_PORT, "okey", File(app.filesDir, "okey/kod.txt")) { Node.lanAddress() }.also { server = it }
     }
 
     @Synchronized fun stop() { server?.close(); server = null }

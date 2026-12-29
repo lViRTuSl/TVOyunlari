@@ -47,7 +47,6 @@ function apply(m, fresh) {
   draw(); if (fresh && TV) focusMain()
 }
 window.draw = function () {
-  if (ask) return drawAsk()
   if (!V && !W) { frame('wait', '<div class="rdy"><div class="spin"></div></div>'); return }
   document.body.className = (V && V.g && V.g.dark ? 'dark' : '') + (board ? ' brd' : ' phn') + (weak ? ' weak' : '')
   if (W) { hideBig(); return drawWho() }
@@ -60,17 +59,16 @@ function modeName() { return V.spec ? V.spec.modes[V.rules.mode].t : MODES[V.rul
 var MODES = ['Klasik', 'Acımasız', 'İki Yüzlü', 'Hep Joker', 'Kart Topu', 'Takım', 'Güç Kartı', 'Üç Yığın']
 var MICON = [['n', 0, 7], ['x', -1, 10], ['f', 3, 0], ['w', -1, 0], ['hf', -1, 0], ['m', 2, 0], ['wf', -1, 0], ['two', 1, 0]]
 function lobby() {
-  var i, s = V.spec, m = s.modes[V.rules.mode], t = '', w = '', p = '', n = V.players.length, l = '', bs = '', lv = ''
+  var i, s = V.spec, m = s.modes[V.rules.mode], t = '', w = '', p = '', n = V.players.length, l = '', lv = ''
   for (i = 0; i < s.modes.length; i++) t += '<div class="mo"><button class="f' + (i == V.rules.mode ? ' on' : '') + '" data-a="mode" data-v="' + i + '" data-k="m' + i + '"><span class="fb">' + Kart.icon(MICON[i][0], MICON[i][2], MICON[i][1] < 0 ? '#fff' : Kart.pal(MICON[i][1]).c) + '<span class="grow"><b>' + s.modes[i].t + '</b><small>' + s.modes[i].x + '</small></span></span></button></div>'
   for (i = 0; i < s.sw.length; i++) { var k = s.sw[i].k, must = m.must.indexOf(k) >= 0; if (m.off.indexOf(k) >= 0) continue; w += '<div class="sw"><button class="f' + (V.rules[k] ? ' on' : '') + '"' + (must ? ' disabled' : '') + ' data-a="sw" data-v="' + k + '" data-k="s' + k + '"><i></i><span class="grow"><b>' + s.sw[i].t + '</b><small>' + s.sw[i].x + '</small></span></button></div>' }
   for (i = 0; i < s.limits.length; i++) l += '<button class="f' + (V.rules.limit == s.limits[i] ? ' on' : '') + '" data-a="limit" data-v="' + s.limits[i] + '" data-k="l' + i + '">' + (s.limits[i] ? s.limits[i] + ' sn' : 'Sınırsız') + '</button>'
-  for (i = 0; i < s.bots.length; i++) bs += '<button class="f' + (V.rules.bots == s.bots[i] ? ' on' : '') + '" data-a="bots" data-v="' + s.bots[i] + '" data-k="b' + i + '">' + (s.bots[i] < 0 ? 'Oto' : s.bots[i] || 'Yok') + '</button>'
   for (i = 0; i < s.levels.length; i++) lv += '<button class="f' + (V.rules.level == i ? ' on' : '') + '" data-a="level" data-v="' + i + '" data-k="v' + i + '">' + s.levels[i] + '</button>'
   for (i = 0; i < n; i++) p += '<span class="pp' + (V.players[i].on ? '' : ' off') + '">' + av(V.players[i]) + esc(V.players[i].name) + '</span>'
-  if (V.bots && n) p += '<span class="pp">' + av({ bot: true, color: 3 }) + V.bots + ' bilgisayar</span>'
-  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : n == 1 && V.bots ? 'Bilgisayara karşı başla' : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', rob = '<h3>Bilgisayar</h3><div class="seg">' + bs + '</div>', pow = '<div class="seg">' + lv + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
-  var side = Sohbet.card() + (V.url ? QR.svg(V.url) + '<p style="margin-top:.7em;font-weight:700">' + (own ? 'Arkadaşların okutup katılır' : 'Telefonunla okut, katıl') + '</p><p class="gold" style="font-weight:700">' + (guest ? '' : esc(V.url.replace(/^http:\/\/|\/$/g, ''))) + '</p>' : '<div class="card" style="padding:1.500em">' + (own ? 'Ev ağı yok, tek başına oynayabilirsin. Arkadaşların için Wi-Fi\'yi aç.' : 'Televizyon ev ağına bağlı değil. Wi-Fi ya da kabloyu bağla.') + '</div>') + '<div class="ppl">' + p + '</div>'
-  if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim + rob + '<p class="dim sm" style="margin:.5em 0 .7em">Oto: tek başınaysan üç rakip oturur.</p>' + pow, go)
+  for (i = 0; i < V.bots && i < 9; i++) p += '<span class="pp">' + av({ bot: true, color: 3 + i }) + 'Bilgisayar</span>'
+  var head = LOGO + '<div class="grow"></div>' + (V.saved.length ? btn('shelf', 'Kayıtlı oyunlar (' + V.saved.length + ')', 's') + ' &nbsp;' : '') + (N ? btn('exit', 'Oyun seçimi', 's') : ''), go = btn('start', V.blocked ? V.blocked : n == 1 && V.bots ? 'Bilgisayara karşı başla' : 'Oyunu başlat', V.blocked ? '' : 'p', V.blocked ? 'data-off="1"' : ''), lim = '<h3>Hamle süresi</h3><div class="seg">' + l + '</div>', rob = '<h3>Bilgisayar</h3>', pow = '<div class="seg">' + lv + '</div>', set = '<div class="mos">' + t + '</div><div class="sws">' + w + '</div>'
+  var side = invite() + '<div class="ppl">' + p + '</div>' + botRow()
+  if (small()) smallLobby(head, side, '<h3>Oyun türü</h3>' + set.replace('<div class="sws">', '<h3>Kurallar</h3><div class="sws">') + lim + rob + pow, go)
   else {
     frame('lob', '<div class="lob"><div class="l" id="ll"></div><div class="r" id="lr"></div></div>')
     put('ll', '<div class="row">' + head + ' &nbsp;' + go + '</div>' + set + '<div class="row lim">' + lim + '<div class="grow"></div>' + rob + '<div style="width:.7em"></div>' + pow + '</div>'); put('lr', side)
@@ -262,7 +260,7 @@ function phone() {
   var boss = v.boss == v.me, b = '<div class="res">'
   frame('ph', '<div class="ph"><div class="hd row" id="hd"></div><div id="bd" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>')
   put('hd', face(p) + '<b class="grow cut" style="font-size:1.150em">' + esc(p.name) + '</b>' + (v.goal && v.step != 'LOBBY' ? '<b class="gold" style="font-size:1.200em">' + dots(p.score) + '</b>' : ''))
-  if (v.step == 'LOBBY') b += LOGO + '<h1 style="margin-top:.7em">Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">Oyun: ' + modeName() + '. Kartların bu ekranda açılacak.</p>' + (boss ? btn('start', v.blocked || 'Oyunu başlat', v.blocked ? 'w' : 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + btn('leave', 'Ayrıl', 's')
+  if (v.step == 'LOBBY') b += LOGO + '<h1 style="margin-top:.7em">Hazırsın!</h1><p class="dim" style="margin:.6em 0 1em">Oyun: ' + modeName() + '. Kartların bu ekranda açılacak.</p>' + ready(p) + (boss ? btn('start', v.blocked || 'Oyunu başlat', v.blocked ? 'w' : 'p w') : '<p>Oyunun başlaması bekleniyor</p>') + btn('leave', 'Ayrıl', 's')
   else if (v.step == 'PLAY') b += p.out ? '<h1>Elendin</h1><p class="dim" style="margin-top:.6em">25 karta ulaştın. Oyunu buradan izle.</p>' : '<h1>Masadasın</h1><p class="dim" style="margin:.6em 0 1em">Bu el sürüyor, sıradaki elde kart alacaksın.</p>' + btn('leave', 'Ayrıl', 's')
   else { var win = g && p.at >= 0 && (p.at == g.winner || mode() == 5 && p.team == seat(g.winner).team); b += (v.step == 'OVER' && p.rank < 4 && (v.tv || vw() < vh()) ? medal(p.rank - 1).replace('md', 'mk') : '') + '<h1>' + (v.step == 'OVER' ? (p.rank == 1 ? 'Kazandın!' : p.rank + '. oldun') : win ? 'Eli sen kazandın!' : 'Eli ' + (g ? nm(g.winner) : '') + ' kazandı') + '</h1>' + (v.goal ? '<div class="pt">' + dots(p.score) + ' puan</div>' : '') + '<div style="height:1em"></div>' + (v.tv ? '' : list1()) + (boss ? btn(v.step == 'OVER' ? 'again' : 'next', v.step == 'OVER' ? 'Yeni oyun' : 'Sıradaki el', 'p w') : '') + (v.step != 'OVER' ? '' : !own ? btn('leave', 'Ayrıl', 's') : N ? btn('exit', 'Oyun seçimi', 'w') : '') }
   put('bd', b + '</div>')
@@ -436,10 +434,9 @@ A.col = function (v) { if (sel.m == 'ask') { act({ t: 'color', c: +v }); return 
 window.appBack = function () {
   if (sheet) { A.shut(); return true }
   if (sel && sel.m != 'ask') { A.nope(); return true }
-  if (ask) return false
-  if ((board || own) && (!V || V.step == 'LOBBY')) { if (TV) return false; home(); return true }
+  if ((board || own) && (!V || V.step == 'LOBBY')) { if (N) return false; home(); return true }
   var tab = board || own, on = tab && V.step != 'OVER'
-  openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Kartların durur. Yokken sıran gelirse yerine basit bir hamle yapılır.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (own && V.url && on ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  openSheet('Çıkmak istiyor musunuz?', tab ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı elden sürer.' : 'Sonuçlar kapanır.') : 'Kartların durur. Yokken sıran gelirse yerine basit bir hamle yapılır.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (!TV && V && V.step != 'OVER' ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 window.addEventListener('resize', function () { if (V && V.hand && $('hand')) render() })
 // Sohbet: televizyonda QR'ın yanındaki boşlukta, telefonda akış satırlarının arasında
@@ -447,5 +444,5 @@ Sohbet.turn = function () { return V && V.step == 'PLAY' && V.my && V.my.wait &&
 Sohbet.at = function () { return board && V && V.step == 'PLAY' && vw() > vh() ? { x: 10 * U, y: vh() - 5.200 * U, w: vw() * .27, h: 4 * U, fs: 1.150 * U, max: 2, low: 1 } : null }
 Sohbet.line = function (x) { feed.push(x); while (feed.length > 3) feed.shift(); if ($('fd')) drawFeed(); return !!$('fd') }
 Sohbet.start()
-size(); draw(); if (!ask) connect()
+size(); draw(); connect()
 })()

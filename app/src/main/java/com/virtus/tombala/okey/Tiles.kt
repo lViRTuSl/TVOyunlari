@@ -134,8 +134,12 @@ class Rules(m: Obj = emptyMap()) {
     val level = m.i("level", 1).coerceIn(0, 2)
     val theme = m.i("theme", 0).coerceIn(0, THEMES.size - 1)
     val team get() = this["team"]
+    /** Oturacak bilgisayar sayısı; -1 boş koltukların hepsi. */
+    val botn = m.i("botn", -1).coerceIn(-1, 3)
+    /** [h] kişi varken masaya oturan bilgisayar sayısı. */
+    fun fill(h: Int) = if (!this["bots"]) 0 else (4 - h).coerceAtLeast(0).let { if (botn < 0) it else minOf(it, botn) }
     fun with(m: Obj): Rules = m["preset"]?.let { p -> Rules(toMap() + PRESETS.getOrElse((p as? Number)?.toInt() ?: 1) { PRESETS[1] }) } ?: Rules(toMap() + m)
-    fun toMap(): Obj = on + mapOf("yuzbir" to yuzbir, "limit" to limit, "rounds" to rounds, "start" to start, "level" to level, "theme" to theme)
+    fun toMap(): Obj = on + mapOf("yuzbir" to yuzbir, "limit" to limit, "rounds" to rounds, "start" to start, "level" to level, "theme" to theme, "botn" to botn)
     val preset get() = PRESETS.indexOfFirst { p -> p.all { (k, v) -> toMap()[k] == v } }
 
     /** [game]: 0 düz okey, 1 101, -1 ikisi de. */

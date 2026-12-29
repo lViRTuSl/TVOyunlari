@@ -43,7 +43,7 @@ object PolyHost {
     @Synchronized fun node(c: Context): Node = node ?: run {
         val app = c.applicationContext; val dev = dev(app)
         Node(File(app.filesDir, "multipoly"), dev, Settings.Global.getString(app.contentResolver, "device_name") ?: Build.MODEL, isTv(app),
-            { f -> runCatching { app.assets.open(if (f.startsWith("sohbet.")) "bilgi/$f" else "poly/$f").use { it.readBytes() } }.getOrNull() },
+            { f -> runCatching { app.assets.open(if (f.startsWith("sohbet.") || f.startsWith("davet.")) "bilgi/$f" else "poly/$f").use { it.readBytes() } }.getOrNull() },
             netOk = { netOk(app) }, onSnap = { t -> if (!visible) worker.execute { runCatching { tell(app, dev, Json.obj(t)) } } }, onGone = { id -> NotificationManagerCompat.from(app).cancel(id.hashCode()) }).also { node = it }
     }
 

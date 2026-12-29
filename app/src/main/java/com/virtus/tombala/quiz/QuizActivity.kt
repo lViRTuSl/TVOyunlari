@@ -22,7 +22,7 @@ object QuizHost {
         fun read(f: String) = runCatching { app.assets.open(f).use { it.readBytes() } }.getOrNull()
         val quiz = Quiz(File(app.filesDir, "bilgi"), { Bank.open(app.assets.open("bilgi/sorular.bin").use { it.readBytes() }) })
         // Yazı tipleri MultiPoly klasöründedir
-        QuizServer(quiz, { f -> read("bilgi/$f") ?: if (f.endsWith(".ttf")) read("poly/$f") else null }).also { server = it }
+        QuizServer(quiz, { f -> read("bilgi/$f") ?: if (f.endsWith(".ttf")) read("poly/$f") else null }, keep = File(app.filesDir, "bilgi/kod.txt")).also { server = it }
     }
 
     @Synchronized fun stop() { server?.close(); server = null }

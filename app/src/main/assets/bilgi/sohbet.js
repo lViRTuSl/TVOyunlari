@@ -14,13 +14,15 @@ var Sohbet = (function () {
   var ICON = '<svg viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4.500V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#fff"/><circle cx="7.500" cy="10" r="1.500" fill="#5B2BD9"/><circle cx="12" cy="10" r="1.500" fill="#5B2BD9"/><circle cx="16.500" cy="10" r="1.500" fill="#5B2BD9"/></svg>'
   var FAST = ['Hadi, sıra sende!', 'Güzel hamle 👏', 'Yok artık 😂', 'Eyvah 😱', 'Şansa bak 🍀', 'Bir dakika ☕', 'Tebrikler 🎉']
   function brd() { return typeof role == 'string' ? role == 'board' : typeof board == 'boolean' && board }
+  /** Tek başına oynayanın sohbeti yoktur. */
+  function crowd() { var l = typeof V != 'undefined' && V && (V.players || V.seats), n = 0, i; for (i = 0; l && i < l.length; i++) if (!l[i].bot) n++; return n > 1 }
   function mine() { return typeof V != 'undefined' && V && V.me != null ? V.me : null }
   function col(m) { return S.tint ? S.tint(m.color) : typeof hue == 'function' ? hue(m.color) : '#5B2BD9' }
   function el(id, cls) { var e = ID(id); if (!e) { e = document.createElement('div'); e.id = id; if (cls) e.className = cls; document.body.appendChild(e) } return e }
   function pop() { if (typeof tone == 'function') { tone(620, 0, .09, .07); tone(880, .07, .12, .06) } }
 
   S.msg = function (m) {
-    if (m.t == 'online') { S.info = m.name ? m : null; S.on = !!m.name; if (!S.on && S.open) S.close(); S.draw(); if (window.draw) draw(); return }
+    if (m.t == 'online') { S.info = m; S.on = !!(m.name || m.net || S.guest); if (!S.on && S.open) S.close(); S.draw(); if (window.draw) draw(); return }
     if (m.all) { var old = L.length ? L[L.length - 1].n : 0; L = m.l; if (old) for (var i = 0; i < L.length; i++) if (L[i].n > old) unread++ } else for (i = 0; i < m.l.length; i++) {
       var x = m.l[i]; L.push(x); born[x.n] = Date.now(); if (L.length > 60) L.shift()
       var seen = S.line && !brd() && S.line('<i class="sohk">' + ICON + '</i><b>' + (x.id === mine() ? 'Sen' : E(x.name)) + '</b> ' + E(x.x))
@@ -33,7 +35,7 @@ var Sohbet = (function () {
   function tap(e) { if (e) { e.stopPropagation(); e.preventDefault() } S.show() }
 
   S.draw = function () {
-    var live = S.on && S.chat, b = brd(), can = live && !b && mine() != null, bt = el('sohb')
+    var live = S.on && S.chat && crowd(), b = brd(), can = live && !b && mine() != null, bt = el('sohb')
     bt.className = can && !(S.tab && S.tab()) ? 'on' : ''; bt.innerHTML = can ? ICON + (unread ? '<u>' + (unread > 9 ? '9+' : unread) + '</u>' : '') : ''; bt.onclick = tap
     // Başlıktaki sıra yazısı uzayınca düğme onun soluna çekilir
     var pill = can && (document.querySelector('#hd .tbb') || document.querySelector('#hd .tu')), w = bt.offsetWidth; bt.style.left = bt.style.marginLeft = ''
@@ -65,17 +67,10 @@ var Sohbet = (function () {
   }
   S.close = function () { S.open = false; var e = ID('soh'); if (e) { e.className = ''; e.innerHTML = '' } S.draw() }
 
-  /** Bekleme ekranındaki kart: kuran evde ad ve parola, uzak evde yalnız ad. */
-  S.card = function () {
-    var i = S.info; if (!i) return ''
-    if (S.guest) return '<div class="onc"><b>' + E(i.name) + '</b><span>Online oyun. Kuran ev başlatacak.</span></div>'
-    return '<div class="onc' + (i.on ? '' : ' off') + '"><b>' + E(i.name) + '</b><span>' + (i.on ? 'Online listede. Parola <b>' + E(i.pin) + '</b>' : E(i.err || 'Online sunucuya bağlanılıyor')) + '</span></div>'
-  }
   /** Oyunu kuran kapattı. */
   S.ended = function () { clearInterval(timer); S.over = true; var e = el('sohe'); e.className = 'on'; e.innerHTML = '<div><h2>Oyun kapandı</h2><p>Oyunu kuran kişi online oyunu kapattı.</p><button type="button" class="btn f p">Tamam</button></div>'; e.getElementsByTagName('button')[0].onclick = S.exit; e.getElementsByTagName('button')[0].focus() }
   S.start = function () {
     var ab = window.appBack; window.appBack = function () { if (S.open) { S.close(); return true } if (S.over) { S.exit(); return true } return ab ? ab() : false }
-    if (S.guest && brd()) document.documentElement.setAttribute('data-izle', '1')
     // Aktarma sunucusu nabzı oyunu uyandırmadan cevaplar
     timer = setInterval(function () { if (S.guest) send({ t: 'p' }) }, 5000); setInterval(function () { if (S.on) S.draw() }, 1000); window.addEventListener('resize', function () { setTimeout(function () { if (S.on) S.draw() }, 120) })
   }

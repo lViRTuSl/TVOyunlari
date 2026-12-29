@@ -1,11 +1,16 @@
 package com.virtus.tombala.poly
 
+import java.io.File
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /** Oyuna bağlı bir ekran: televizyon ([board]) ya da oyuncu telefonu. */
-class PartyLink(val ws: Ws?, /** Başka evden, internet üzerinden bağlı: izler ve oynar ama masayı yönetemez. */ val guest: Boolean = false, val out: (String) -> Unit) { var board = false; var dev = ""; var seen = false }
+class PartyLink(val ws: Ws?, /** İnternet üzerinden bağlı: izler ve oynar ama masayı yönetemez. */ val guest: Boolean = false, /** Oyunu yürüten cihazın kendi ekranı. */ val local: Boolean = false, val out: (String) -> Unit) {
+    var board = false; var dev = ""; var seen = false
+    /** Kapıda: şifre ya da onay bekliyor, oyundan bir şey göremez. */
+    var gate = false
+}
 
 /** Büyük ekranın yürüttüğü, telefonların yerel ağdan katıldığı oyun. */
 interface PartyGame {
@@ -17,39 +22,90 @@ interface PartyGame {
     fun face(l: PartyLink): Obj? = null
     /** Online listede görünen durum: bağlı kişi sayısı ve aşama. */
     fun info(): Pair<Int, String> = 0 to "LOBBY"
+    /** Masada bu gizli numaranın yeri var mı? */
+    fun knows(dev: String): Boolean = false
+    fun devOf(id: Int): String? = null
+    /** Bu ekran evdeki yönetici oyuncunun mu? Kuran televizyonsa isteklere o da cevap verebilir. */
+    fun leads(l: PartyLink): Boolean = false
+    /** Listede görünen ad: masayı kuranın ya da evdeki ilk oyuncunun adı. */
+    fun host(): String = ""
 }
 
-/** Oyunun yerel ağdaki sayfası ve bağlantıları. Gizli numara çerezi MultiPoly ile ortaktır. */
-open class PartyServer(private val game: PartyGame, private val asset: (String) -> ByteArray?, bind: InetAddress?, port: Int, private val address: () -> String?) {
+/** Oyunun sayfası ve bağlantıları: evdekiler yerel ağdan, ötekiler aktarma sunucusundan aynı masaya gelir. [kind] oyunun ağdaki adı, [keep] kodun saklandığı dosya. */
+open class PartyServer(private val game: PartyGame, private val asset: (String) -> ByteArray?, bind: InetAddress?, port: Int, private val kind: String = "", keep: File? = null, private val address: () -> String?) {
     private val http = HttpServer(bind, port, ::page, ::socket)
     val port get() = http.port
+    val code = Code(keep)
     @Volatile private var stop = false
-    init { thread(isDaemon = true, name = "oyun-ag") { while (!stop) { runCatching { refresh(); relay?.let { r -> game.info().let { r.info(it.first, it.second) } } }; Thread.sleep(3000) } } }
-    /** Ağ sonradan bağlanmış ya da adres değişmiş olabilir. */
-    fun refresh() { game.url = address()?.let { "http://$it:$port/" } }
-    fun close() { stop = true; relay?.close(); http.close(); game.close() }
-
-    // Online oyun: aynı masa, uzaktakiler aktarma sunucusundan bağlanır
-
     private val links = CopyOnWriteArrayList<PartyLink>()
     @Volatile private var relay: Relay? = null; private var chat = Chat()
     val online get() = relay != null
+    private val gate = Any()
+    private val door = Door { spread() }
+    /** "Arkadaş çağır"a basıldı: tek başına oynanan oyun da listede görünür. [crowd]: bu oyunda en az iki kişi oldu. */
+    @Volatile private var invited = false; private var crowd = false
+    private val beacon: () -> Obj? = { val (n, s) = game.info(); mapOf("game" to kind, "port" to port, "code" to code.text, "name" to game.host(), "n" to n, "step" to s, "lock" to door.lock.isNotEmpty()) }
 
-    /** Masayı [s] adı ve parolasıyla online listeye koyar; null ise listeden kaldırır, masa evde sürer. */
+    init {
+        thread(isDaemon = true, name = "oyun-ag") { while (!stop) { runCatching { refresh(); tellList(); if (door.waiting) synchronized(gate) { spread() } }; Thread.sleep(3000) } }
+        if (kind.isNotEmpty()) Beacon.add(beacon)
+    }
+    /** Ağ sonradan bağlanmış ya da adres değişmiş olabilir. İnternet varken davet bağlantısı, yokken ev adresi gösterilir. */
+    fun refresh() { game.url = relay?.link ?: address()?.let { "http://$it:$port/" } }
+    fun close() { stop = true; Beacon.remove(beacon); relay?.close(); http.close(); game.close() }
+
+    private fun tellList() {
+        val r = relay ?: return; val (n, s) = game.info(); if (n > 1) crowd = true else if (s == "LOBBY") crowd = false
+        r.info(n, s, game.host(), door.lock.isNotEmpty(), s != "LOBBY" && !crowd && !invited)
+    }
+
+    /** Masayı [s] sunucusuyla internete de açar; null ise yalnız ev ağında sürer. */
     @Synchronized fun goOnline(s: OnlineSpec?) {
-        if (stop || s != null && relay?.spec?.let { it.name == s.name && it.pin == s.pin } == true) return
+        if (stop || s != null && relay != null) return
         relay?.close(); chat = Chat(); val far = java.util.concurrent.ConcurrentHashMap<Int, PartyLink>()
-        relay = s?.let { Relay(it, { r -> far[r.id] = PartyLink(null, true, r::send).also { l -> links += l } }, { i, t -> far[i]?.let { l -> heard(l, t) } }, { i -> far.remove(i)?.let { l -> links -= l; game.drop(l) } }, { links.forEach(::tellOnline) }) }
+        relay = s?.let { Relay(it, code, { r -> far[r.id] = PartyLink(null, true, out = r::send).also { l -> links += l } }, { i, t -> far[i]?.let { l -> heard(l, t) } }, { i -> far.remove(i)?.let(::lost) }, { runCatching { refresh(); tellList() }; links.forEach(::tellOnline) }) }
         links.forEach(::tellOnline)
     }
-    private fun tellOnline(l: PartyLink) { val r = relay; l.out(Json.write(if (r == null) mapOf("t" to "online") else mapOf("t" to "online", "name" to r.spec.name, "on" to (l.guest || r.on)) + if (l.guest) emptyMap() else mapOf("pin" to r.spec.pin, "err" to r.error))) }
+    /** Oyunun kodu ve bağlantı durumu; şifrenin kendisi yalnız kuranın ekranına gider. */
+    private fun tellOnline(l: PartyLink) {
+        val r = relay; val m = linkedMapOf<String, Any?>("t" to "online", "code" to code.text, "on" to (l.guest || r?.on == true), "net" to (r != null), "lock" to if (judge(l)) door.lock else door.lock.isNotEmpty(), "boss" to judge(l))
+        r?.link?.let { m["link"] = it }; if (!l.guest) m["err"] = r?.error; l.out(Json.write(m))
+    }
+
+    // Kapı
+
+    /** İsteklere kuranın ekranı cevap verir; kuran televizyonsa evdeki yönetici telefon da. */
+    private fun judge(l: PartyLink) = l.local || !l.guest && !l.gate && game.leads(l)
+    private fun spread() { val t = door.list(); for (l in links) if (!l.gate) l.out(if (judge(l)) t else "{\"t\":\"knock\",\"l\":[]}"); links.forEach(::tellOnline) }
+    private fun welcome(l: PartyLink) { tellOnline(l); if (l.gate) return; if (online) l.out(Json.write(mapOf("t" to "chat", "all" to true, "l" to chat.all))); if (door.waiting && judge(l)) l.out(door.list()) }
+    private fun lost(l: PartyLink) { links -= l; synchronized(gate) { door.gone(l) }; game.drop(l) }
+
+    private fun hello(l: PartyLink, m: Obj) {
+        val dev = m.s("dev"); val board = m.b("board"); door.gone(l); l.dev = dev
+        if (l.local || (if (board) door.known("tv:$dev") else game.knows(dev) || door.known(dev))) { l.gate = false; game.handle(l, m) }
+        else {
+            l.gate = true
+            if (door.open(m.s("pin"), l.out)) if (board) door.knock(l, dev, "", -1, true, l.guest, l.out) { l.gate = false; game.handle(l, m); welcome(l) } else game.handle(l, m)
+        }
+        welcome(l)
+    }
+    /** Yeni gelen adını yazdı ya da kopan biri yerini istiyor. */
+    private fun ask(l: PartyLink, m: Obj) {
+        if (l.board) return; val name = if (m.s("t") == "claim") game.devOf(m.i("id"))?.let { d -> game.face(PartyLink(null) {}.also { it.dev = d })?.s("name") }.orEmpty() else m.s("name")
+        if (name.isBlank()) return; door.knock(l, l.dev, name, Door.av(m), false, l.guest, l.out) { l.gate = false; game.handle(l, m); welcome(l) }
+    }
 
     private fun heard(l: PartyLink, text: String) = runCatching {
         val m = Json.obj(text)
-        when (m.s("t")) {
+        when (val t = m.s("t")) {
             "p" -> Unit
-            "chat" -> if (online) game.face(l)?.let { chat.add(it, m.s("x")) }?.let { x -> val t = Json.write(mapOf("t" to "chat", "l" to listOf(x))); links.forEach { it.out(t) } }
-            else -> { game.handle(l, if (l.guest) m - "host" else m); if (m.s("t") == "hello" && online) { tellOnline(l); l.out(Json.write(mapOf("t" to "chat", "all" to true, "l" to chat.all))) } }
+            "chat" -> if (online && !l.gate) game.face(l)?.let { chat.add(it, m.s("x")) }?.let { x -> val c = Json.write(mapOf("t" to "chat", "l" to listOf(x))); links.forEach { if (!it.gate) it.out(c) } }
+            "hello" -> synchronized(gate) { hello(l, if (l.local) m else m - "host") }
+            "let" -> synchronized(gate) { if (judge(l)) door.answer(m.i("id"), m.b("ok")) }
+            "lock" -> synchronized(gate) { if (judge(l) && !door.setLock(m.s("v"))) l.out(Json.write(mapOf("t" to "err", "x" to "Şifre 4 ile 8 rakam arasında olmalı"))) }
+            "invite" -> if (judge(l)) { invited = true; tellList() }
+            else -> if (l.gate) { if (t == "join" || t == "claim") synchronized(gate) { ask(l, m) } }
+                else { val was = if (t == "kick") game.devOf(m.i("id")) else null; game.handle(l, m); if (was != null && !game.knows(was)) synchronized(gate) { door.forget(was); links.forEach { if (it.dev == was && !it.board && !it.local) it.gate = true } }; if (t == "join" || t == "leave" || t == "kick" || t == "claim") { runCatching { tellList() }; tellOnline(l) } }
         }
     }.onFailure { it.printStackTrace() }
 
@@ -63,7 +119,7 @@ open class PartyServer(private val game: PartyGame, private val asset: (String) 
     }
 
     private fun socket(ws: Ws, r: Request) {
-        val l = PartyLink(ws) { ws.send(it) }; links += l
-        try { ws.loop { t -> heard(l, t) } } finally { links -= l; game.drop(l) }
+        val l = PartyLink(ws, local = r.from.isLoopbackAddress) { ws.send(it) }; links += l
+        try { ws.loop { t -> heard(l, t) } } finally { lost(l) }
     }
 }

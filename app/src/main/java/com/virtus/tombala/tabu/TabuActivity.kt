@@ -24,7 +24,7 @@ object TabuHost {
         fun read(f: String) = runCatching { app.assets.open(f).use { it.readBytes() } }.getOrNull()
         val cards = Cards(dir, { read("tabu.txt")!!.toString(Charsets.UTF_8) }) { tag -> Fetch.get(app, BuildConfig.CARDS_URL, tag)?.let { Cards.Fetched(it.text, it.tag) } }
         // Ortak biçim ve QR Çok Bilmiş'in, yazı tipleri MultiPoly'nin, seslerin bir bölümü TVuno'nun klasöründedir
-        PartyServer(Table(dir, cards), { f -> read("tabu/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: read("uno/$f") }, null, TABU_PORT) { Node.lanAddress() }.also { server = it }
+        PartyServer(Table(dir, cards), { f -> read("tabu/$f") ?: read("bilgi/$f") ?: read("poly/$f") ?: read("uno/$f") }, null, TABU_PORT, "tabu", File(dir, "kod.txt")) { Node.lanAddress() }.also { server = it }
     }
 
     @Synchronized fun stop() { server?.close(); server = null }

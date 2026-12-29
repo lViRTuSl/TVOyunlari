@@ -7,8 +7,8 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocketFactory
 import kotlin.concurrent.thread
 
-/** Online oyunun sunucusu ve listedeki yeri. [game]: sunucudaki oyun adı (uno, okey…); [query]: katılanın sayfasına eklenir. */
-class OnlineSpec(val base: String, val game: String, val name: String, val pin: String, val version: String, val query: String = "", val tls: SSLSocketFactory? = null)
+/** Oyunun internetteki sunucusu. [game]: sunucudaki oyun adı (uno, okey…); [query]: katılanın sayfasına eklenir. */
+class OnlineSpec(val base: String, val game: String, val version: String, val query: String = "", val tls: SSLSocketFactory? = null)
 
 /** Aktarma sunucusundan gelen hata; [text] kullanıcıya gösterilir. */
 class OnlineError(val text: String, val wait: Int = 0) : IOException(text)
@@ -40,9 +40,12 @@ class Remote(val id: Int, private val relay: Relay) {
  * Oyunu yürüten cihazın aktarma sunucusuna bağlantısı. Uzaktan katılan her ekran için [open], mesajı için [text], ayrılınca [drop] çağrılır.
  * Bağlantı koparsa kendiliğinden yeniden kurulur; [close] oyunu listeden kaldırır.
  */
-class Relay(val spec: OnlineSpec, private val open: (Remote) -> Unit, private val text: (Int, String) -> Unit, private val drop: (Int) -> Unit, private val changed: () -> Unit) {
+class Relay(val spec: OnlineSpec, private val code: Code, private val open: (Remote) -> Unit, private val text: (Int, String) -> Unit, private val drop: (Int) -> Unit, private val changed: () -> Unit) {
     @Volatile var id = ""; private set
     @Volatile var on = false; private set
+    @Volatile private var seen = 0L
+    /** Davet bağlantısı: her yerden açılır. Kısa kopmada değişmez, internet yoksa null. */
+    val link: String? get() = if (on || id.isNotEmpty() && System.nanoTime() / 1_000_000 - seen < 25_000) "${spec.base}/k/${code.text}" else null
     /** Bağlanamıyorsa nedeni. */
     @Volatile var error: String? = null; private set
     private var key = ""
@@ -53,15 +56,15 @@ class Relay(val spec: OnlineSpec, private val open: (Remote) -> Unit, private va
 
     init { thread(isDaemon = true, name = "online") { var n = 0; while (!stop) { try { once(); n = 0 } catch (e: Exception) { if (!stop) fail(e) }; for (i in 0 until minOf(1 + n++, 8) * 5) if (!stop) Thread.sleep(200) } } }
 
-    private fun fail(e: Exception) { val x = (e as? OnlineError)?.text ?: "Online sunucuya bağlanılıyor"; if (e.message == "ws 404" || e.message == "ws 403") id = ""; if (x != error || on) { on = false; error = x; changed() } }
+    private fun fail(e: Exception) { val x = (e as? OnlineError)?.text ?: "İnternete bağlanılıyor"; if (e.message == "ws 404" || e.message == "ws 403") id = ""; if (x != error || on) { on = false; error = x; changed() } }
 
     private fun once() {
-        if (id.isEmpty()) { val m = onlineCall(spec.base, "/api/kur", mapOf("game" to spec.game, "name" to spec.name, "pin" to spec.pin, "ver" to spec.version, "q" to spec.query), spec.tls); key = m.s("key"); id = m.s("id") }
+        if (id.isEmpty()) { val m = onlineCall(spec.base, "/api/kur", mapOf("yeni" to 1, "kod" to code.text, "sahip" to code.owner, "game" to spec.game, "name" to "", "ver" to spec.version, "q" to spec.query, "hide" to true), spec.tls); code.set(m.s("kod")); key = m.s("key"); id = m.s("id") }
         if (stop) return end()
         val w = Ws.connect(spec.base, timeout = 8000, path = "/kuran?id=$id&key=$key", tls = spec.tls); ws = w
         if (stop) return end()
         val beat = thread(isDaemon = true, name = "online-nabiz") { runCatching { while (!w.closed) { Thread.sleep(6000); w.send(Remote.BEAT); if (System.nanoTime() / 1_000_000 - w.lastHeard > 20_000) w.close() } } }
-        info = ""; on = true; error = null; changed()
+        info = ""; seen = System.nanoTime() / 1_000_000; on = true; error = null; changed()
         try {
             w.loop { t ->
                 if (t == Remote.BEAT) return@loop
@@ -73,15 +76,15 @@ class Relay(val spec: OnlineSpec, private val open: (Remote) -> Unit, private va
                 }
             }
         } finally { beat.interrupt(); for (i in here.toList()) { here -= i; drop(i) } }
-        if (!stop) { on = false; error = "Online bağlantı koptu, yeniden bağlanılıyor"; changed() }
+        seen = System.nanoTime() / 1_000_000; if (!stop) { on = false; error = "İnternet bağlantısı koptu, yeniden bağlanılıyor"; changed() }
     }
 
     fun put(t: String) { ws?.send(t) }
 
-    /** Listede görünen durum: oynayan kişi sayısı ve oyunun aşaması. */
-    fun info(n: Int, step: String) {
-        val t = "$n/$step"; val now = System.nanoTime() / 1_000_000; if (!on || t == info && now - infoAt < 600_000) return
-        info = t; infoAt = now; put("!\n" + Json.write(mapOf("t" to "info", "n" to n, "step" to step)))
+    /** Listede görünen durum: oynayan kişi sayısı, oyunun aşaması, kuranın adı, şifreli mi; [hide] ise listede hiç görünmez. */
+    fun info(n: Int, step: String, name: String, lock: Boolean, hide: Boolean) {
+        val t = "$n/$step/$name/$lock/$hide"; val now = System.nanoTime() / 1_000_000; if (!on || t == info && now - infoAt < 600_000) return
+        info = t; infoAt = now; put("!\n" + Json.write(mapOf("t" to "info", "n" to n, "step" to step, "name" to name.ifEmpty { "Televizyon" }, "lock" to lock, "hide" to hide)))
     }
 
     private fun end() { val w = ws; if (w == null || w.closed) { if (id.isNotEmpty()) runCatching { Ws.connect(spec.base, timeout = 5000, path = "/kuran?id=$id&key=$key", tls = spec.tls).let { it.send("!\n{\"t\":\"close\"}"); it.finish() } } } else { w.send("!\n{\"t\":\"close\"}"); w.finish() } }

@@ -24,7 +24,9 @@ function usePrefs() { store.set('prefs', JSON.stringify(prefs)); document.docume
 let SQ = [], COST = [], ws = null, tries = 0, lastMsg = 0, wsOk = false
 let ses = q0.get('s'), pin = q0.get('p') || '', role = q0.get('r') == 'board' ? 'board' : 'play'
 let scr = ses ? 'wait' : 'home', home = null, info = null, V = null, hosts = [], page = 'pl', sheet = null, sent = -1, deadline = 0, turnEnd = 0, gatherEnd = 0
-let onlineAsked = false, setup = null, form = { name: store.get('name') || '', piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, pinText = '', whoTab = null, pickHome = null
+/** [HERE]: oyunu yürüten cihazın kendi sayfası. Oyuna dokununca oyun hemen kurulur; yarım kalan oyun varsa önce liste çıkar. [auto]: adı bilinen oyuncu sorulmadan oturur. */
+const HERE = !GUEST && /^(127\.0\.0\.1|localhost)$/.test(location.hostname), QUIT = q0.get('liste') == '1'
+let begun = false, auto = !!N, form = { name: Davet.prof.name, piece: +(store.get('piece') || 0), color: +(store.get('color') || 0) }, whoTab = null
 const url = (base, s, p) => `${base}/?s=${s}&d=${dev}${p ? '&p=' + p : ''}${role == 'board' ? '&r=board' : ''}${TV && !N ? '&tv=1' : ''}`
 const setUrl = () => { if (GUEST) return; try { history.replaceState(null, '', ses ? `/?s=${ses}${role == 'board' ? '&r=board' : ''}` : '/') } catch (e) { } }
 
@@ -33,13 +35,13 @@ const setUrl = () => { if (GUEST) return; try { history.replaceState(null, '', s
 function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; ws.close() }
   const w = ws = new WebSocket(Sohbet.ws); wsOk = false; lastMsg = Date.now()
-  w.onopen = () => { tries = 0; send(ses ? { t: 'hello', s: ses, dev, pin, role, was } : { t: 'home', dev }) }
+  w.onopen = () => { tries = 0; send(ses ? { t: 'hello', s: ses, dev, pin, role, was, lock: Davet.pin } : { t: 'home', dev }) }
   w.onmessage = e => { lastMsg = Date.now(); if (!wsOk) { wsOk = true; net() } const m = JSON.parse(e.data); if (m.t != 'p') on(m) }
   w.onclose = () => { if (w === ws) lost() }
 }
 function send(m) { if (ws && ws.readyState == 1) { ws.send(JSON.stringify(m)); return true } return false }
 let retry = 0
-function lost() { if (Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)); if (tries > 2 && ses && !GUEST) seek() }
+function lost() { if (Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); retry = setTimeout(connect, Math.min(400 * tries, 2000)); if (tries > 2 && ses && !GUEST) seek(); if (!HERE && ses) Davet.lost(tries) }
 /** Yürüten cihaz gittiyse oyunu devralan telefonu arar. */
 let seeking = false
 async function seek() {
@@ -54,18 +56,17 @@ addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); 
 function net() { const on = !wsOk && tries > 1; $('net').className = on ? 'on' : ''; if (on) $('net').innerHTML = `<div><div class="spin"></div><h2>Bağlantı aranıyor</h2><p class="dim" style="margin-top:.5em">Yerin duruyor, bağlantı gelince kaldığın yerden sürer.${GUEST ? '<br>Oyunu kuran evin bağlantısı bekleniyor.' + (tries > 3 ? B('exit', 'Çık', 'p w') : '') : tries > 6 ? '<br>Televizyonla aynı ağda olduğundan emin ol ya da QR kodu yeniden okut.' : ''}</p></div>` }
 
 function on(m) {
+  if (m.t == 'wait' || m.t == 'pin' || m.t == 'no') { scr = 'gate'; V = latest = null; sheet = null }
+  if (Davet.msg(m)) return
   switch (m.t) {
-    case 'chat': case 'online': return Sohbet.msg(m)
+    case 'chat': return Sohbet.msg(m)
     case 'tahta': useMarket(m.market); SPEC = m.spec; break
-    case 'price': if (scr == 'setup') { useMarket(m.market); draw() } break
-    case 'home': home = m; if (m.online && !onlineAsked && scr == 'home') { onlineAsked = true; ACT.new({}); setup.name = m.online } if (scr == 'home' || scr == 'setup') draw(); break
+    case 'home': home = m; if (scr != 'home') break; if (HERE && !begun && !QUIT) { begun = true; const l = mineRooms(), r = l.find(x => !x.started && x.where == 'here' && x.mine); if (r) return ACT.open({ id: r.id }); if (!l.length) return ACT.new() } begun = true; draw(); break
     case 'opened': if (m.role) role = m.role; enter(m.s); break
     case 'deleted': toast('Oyun silindi'); break
     case 'go': location.href = url(m.url, m.s, pin); break
-    case 'needpin': pickHome = m.id; scr = 'pin'; info = { bad: m.bad }; pinText = ''; draw(); break
-    case 'pin': scr = 'pin'; info = m; pinText = ''; draw(); break
-    case 'who': scr = 'who'; info = m; if (m.err) toast(m.err, 'err'); draw(); break
-    case 'wait': setTimeout(connect, 700); break
+    case 'who': scr = 'who'; info = m; if (m.err) toast(m.err, 'err'); if (auto && !m.err && form.name && Davet.prof.av >= 0 && (HERE || !m.seats.some(s => !s.on)) && room()) { auto = false; return ACT.join() } auto = false; draw(); break
+    case 'later': setTimeout(connect, 700); break
     case 'none': leave('Oturum bulunamadı'); break
     case 'closed': if (GUEST) { ws.onclose = null; ws = null; wsOk = false; return Sohbet.ended() } if (N) N.left(ses); leave('Oturum kapatıldı'); break
     case 'moved': location.replace(url(m.url, ses, pin)); break
@@ -75,7 +76,7 @@ function on(m) {
   }
 }
 function enter(s) { ses = s; V = null; seen = 0; scr = 'wait'; setUrl(); connect(); draw() }
-function leave(msg) { if (GUEST) return Sohbet.exit(); ses = null; V = null; sheet = null; pin = ''; if (msg) store.set('msg', msg); location.href = N ? N.home() : '/' }
+function leave(msg) { if (GUEST) return Sohbet.exit(); ses = null; V = null; sheet = null; pin = ''; if (msg) store.set('msg', msg); if (N && !HERE) return N.exit(); location.href = HERE ? '/?liste=1' : '/' }
 /** Yalnız sıradaki hamle basıldığında düğme cevap gelene kadar gizlenir; artırma, ev, ipotek ve teklif düğmeleri sırayı bekletmez. */
 function act(a, o) {
   send({ t: 'act', a, step: V.g.step, ...o })
@@ -188,7 +189,7 @@ const wide = () => innerWidth > innerHeight * 1.12 && innerWidth >= 560
 function draw() {
   document.documentElement.classList.toggle('wide', wide())
   const r = Math.min(innerWidth, innerHeight); document.documentElement.style.fontSize = document.body.style.fontSize = (TV ? innerHeight / 40 : wide() ? clamp(innerHeight / 27, 13, 24) : clamp(r / 24.5, 14, 22)) + 'px'
-  const f = { home: Home, setup: Setup, pin: Pin, who: Who, wait: () => '<div class="scroll"><div class="page" style="justify-content:center"><div class="spin"></div></div></div>' }[scr]
+  const f = { home: Home, gate: () => `<div class="scroll"><div class="page">${Davet.gate(LOGO)}</div></div>`, who: Who, wait: () => '<div class="scroll"><div class="page" style="justify-content:center"><div class="spin"></div></div></div>' }[scr]
   if (f) put('app', f()); else Game()
   Sheet(); if (TV && (!document.activeElement?.closest?.('button,input') || (!moved && scr == 'home' && !sheet))) focusFirst(!moved)
 }
@@ -197,19 +198,18 @@ const LOGO = '<div class="logo">Multi<i>Poly</i></div>'
 const RBT = '<svg class="rbt" viewBox="0 0 24 24"><g fill="#9FC3D6"><rect x="3" y="7" width="18" height="13" rx="4"/><rect x="11" y="2" width="2" height="5"/><circle cx="12" cy="2.500" r="2"/></g><circle cx="8.500" cy="13" r="2" fill="#16303F"/><circle cx="15.500" cy="13" r="2" fill="#16303F"/></svg>'
 const back = (a, t) => `<div class="row"><button class="iconb f" data-a="${a}" aria-label="Geri">${A.icon('back')}</button><h2 class="grow" style="font-size:1.35em">${t}</h2></div>`
 
+/** Bu cihazın sürdürebileceği oyunlar; ağdaki öteki oyunlar "Oyuna katıl" listesindedir. */
+const mineRooms = () => ((home && home.rooms) || []).filter(r => r.where != 'net' || r.mine || r.seat), room = () => info.room ?? (!info.started && !info.full)
 function Home() {
-  const rs = home ? home.rooms : null, msg = store.get('msg'); if (msg) { store.set('msg', ''); setTimeout(() => toast(msg), 50) }
+  const rs = !home ? null : HERE ? mineRooms() : home.rooms, msg = store.get('msg'); if (msg) { store.set('msg', ''); setTimeout(() => toast(msg), 50) }
   const item = r => `<div class="srow"><button class="sess f" data-a="open" data-id="${r.id}" data-k="r${r.id}"><div class="grow"><div class="b big cut">${esc(r.name)}</div><div class="dim sm cut">${r.names.length ? esc(r.names.join(', ')) : 'Henüz oyuncu yok'}</div></div><span class="st">${r.where == 'copy' ? 'Kayıtlı' : r.over ? 'Bitti' : r.started ? (r.on ? `${r.on} kişi oynuyor` : 'Yarım kaldı') : 'Oyuncu bekliyor'}</span></button>${r.mine ? B('del', 'Sil', 's bad', `data-id="${r.id}" data-k="x${r.id}"`) : ''}</div>`
-  const list = !rs ? '<div class="spin"></div>' : rs.length ? `<h3 class="dim">Açık oyunlar</h3>${rs.map(item).join('')}` : '<div class="card mid dim">Açık oyun yok. Yeni bir oyun kurabilirsin.</div>'
-  const btns = B('new', 'Yeni oyun kur', 'p w', 'data-k="new"') + (N && N.canScan() ? B('scan', A.icon('qr') + 'QR kod okut', 'w') : '')
-  const qr = home && home.url && (TV || (N && wide())) ? `<div class="col" style="width:15em;flex:none"><div class="qrbox">${QR.svg(home.url + '/')}</div><div class="mid dim sm">Telefonunla okut, oyunu telefondan da kurabilirsin</div></div>` : ''
+  const list = !rs ? '<div class="spin"></div>' : rs.length ? `<h3 class="dim">Yarım kalan oyunlar</h3>${rs.map(item).join('')}` : '<div class="card mid dim">Yarım kalan oyun yok.</div>'
+  const btns = B('new', 'Yeni oyun kur', 'p w', 'data-k="new"')
   const body = `<div>${LOGO}<div class="dim">İstanbul'da al, sat, kirala</div></div>`
-  return `<div class="scroll"><div class="page" style="${TV ? 'max-width:62em;justify-content:center' : ''}">${body}${qr ? `<div class="row" style="gap:3em;align-items:flex-start;margin-top:1.5em">${`<div class="col grow">${btns}${list}</div>`}${qr}</div>` : `<div class="col" style="margin-top:.8em">${btns}</div><div class="col">${list}</div>`}<div class="row" style="justify-content:center;margin-top:auto">${B('prefs', 'Ayarlar', 's')}${B('help', 'Nasıl oynanır', 's')}${N ? B('exit', 'Oyun seçimi', 's') : ''}</div></div></div>`
+  return `<div class="scroll"><div class="page" style="${TV ? 'max-width:62em;justify-content:center' : ''}">${body}<div class="col" style="margin-top:.8em">${btns}</div><div class="col">${list}</div><div class="row" style="justify-content:center;margin-top:auto">${B('prefs', 'Ayarlar', 's')}${B('help', 'Nasıl oynanır', 's')}${N ? B('exit', 'Oyun seçimi', 's') : ''}</div></div></div>`
 }
 /** Bilgisayarın gücü: kurulumda ve bekleme sayfasında. */
 const power = (v, a, dis) => { const r = home0().find(x => x.key == 'botLevel'); return r ? seg(a, r.key, r.choices.map(c => [c.v, c.t]), v.botLevel, dis) : '' }
-const MODES = [['classic', 'Klasik'], ['timed', 'Süreli'], ['custom', 'Özel']]
-function newSetup() { const d = {}; home.spec.forEach(r => d[r.key] = r.def); return { role: TV ? 'board' : 'play', mode: 'classic', bots: 0, v: d, pin: String(1000 + Math.floor(Math.random() * 9000)), name: `${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} oyunu` } }
 const changed = v => home0().some(r => r.key != 'botLevel' && v[r.key] != r.def), home0 = () => (home && home.spec) || SPEC
 const seg = (a, k, choices, v, dis) => `<div class="seg">${choices.map(c => `<button class="f ${c[0] == v ? 'on' : ''}" ${dis ? 'disabled' : ''} data-a="${a}" data-k="${a}${k}${c[0]}" data-key="${k}" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>`
 /** Piyasa ayarı: en ucuz yer, en pahalı yer ve başlangıç parası adım adım seçilir, birkaç yerin fiyatı hemen görünür. Değerler 100 bin TL cinsindendir. */
@@ -222,33 +222,16 @@ function market(v, dis) {
   return `<div class="card col mk"><h3>İstanbul piyasası</h3><p class="dim sm">Fiyat ve kiralar 2026 semt ortalamalarından gelir. Uçları değiştirirsen aradaki yerleri, kiraları ve bütün tutarları oyun ayarlar.</p>${MKEYS.map(row).join('')}${bad ? `<p class="badc sm">${bad} Önerilen: ${tl(MK.auto)}.</p>` : ''}${st && !dis ? B('mauto', 'Önerileni seç', 's') : ''}<div class="mpre">${[0, 7, 14, 21].map(i => lands[i]).map(s => `<div><div class="${Y.cls(s.pic)}"></div><b>${s.name}</b><span>${tls(s.price)}</span><span class="dim">kira ${tls(s.rent[0])}</span></div>`).join('')}</div>${!dis && MKEYS.some(([k]) => v[k] != spec(k).def) ? B('mreset', 'Piyasaya dön', 's') : ''}</div>`
 }
 const ruleList = (v, a, dis, skip) => home0().filter(r => r.info && !(v.money && r.key == 'startCash')).map(r => `<div class="rule ${v[r.key] != r.def ? 'chg' : ''}"><h3>${r.title}</h3><p class="dim sm">${r.info}</p>${seg(a, r.key, r.choices.map(c => [c.v, r.key == 'startCash' ? tl(c.v, 0) : r.money ? tl(amt(c.v)) : c.t]), v[r.key], dis)}</div>`).join('')
-function Setup() {
-  const s = setup
-  return `<div class="scroll" id="su"><div class="page">${back('home', 'Yeni oyun kur')}
-  <div class="pick2"><button class="opt f ${s.role == 'board' ? 'on' : ''}" data-a="srole" data-v="board">${A.icon('board')}<b>Sadece tahta</b><span class="dim sm">Bu ekran yalnız tahtayı gösterir. Herkes kendi telefonundan oynar.</span></button><button class="opt f ${s.role == 'play' ? 'on' : ''}" data-a="srole" data-v="play">${A.icon('me')}<b>Oyuncu + tahta</b><span class="dim sm">Sen de bu cihazdan oynarsın, tahta öteki sayfada durur.</span></button></div>
-  <div class="card col"><div class="row">${RBT}<h3 class="grow">Bilgisayar rakip</h3></div><p class="dim sm">Tek başına oynamak ya da masayı kalabalıklaştırmak için. Zar atar, yer alır, artırmaya girer, teklif verir.</p>${seg('sbots', 'b', [[0, 'Yok'], [1, '1'], [2, '2'], [3, '3'], [5, '5']], s.bots)}${s.bots ? power(s.v, 'srule') : ''}</div>
-  ${home && home.online ? `<div class="card"><h3>Online oyun: ${esc(home.online)}</h3><p class="dim sm">Kurunca online listede görünür. Başka evden, belirlediğin parolayla girilir.</p></div>` : ''}<div class="card col" ${home && home.online ? 'style="display:none"' : ''}><label class="col" style="gap:.3em"><span class="dim sm">Oyunun adı</span><input class="inp f" id="sname" data-k="sname" maxlength="24" value="${esc(s.name)}"></label>
-  <div class="row"><div class="grow"><div class="dim sm">Şifre (4 rakam)</div><div class="pinline">${s.pin}</div></div>${B('spin', 'Değiştir', 's')}${B('spinr', 'Rastgele', 's')}</div></div>
-  <div><h3 class="dim" style="margin-bottom:.4em">Kurallar</h3>${seg('smode', 'm', MODES, s.mode)}<p class="dim sm" style="margin:.5em .2em 0">${{ classic: 'Orijinal kurallar. Son kalan oyuncu kazanır.', timed: 'Orijinal kurallar, süre dolunca en zengin oyuncu kazanır.', custom: 'Her ayarı kendin seçersin. Klasikten farklı olanlar sarı görünür.' }[s.mode]}</p></div>
-  ${s.mode == 'timed' ? `<div class="card">${seg('srule', 'minutes', [[60, '60 dakika'], [90, '90 dakika'], [120, '120 dakika']], s.v.minutes)}</div>` : ''}
-  ${s.mode == 'custom' ? `<div class="card">${ruleList(s.v, 'srule')}${changed(s.v) ? B('sclassic', 'Klasiğe dön', 's w') : ''}</div>` : ''}
-  ${market(s.v)}
-  ${B('create', 'Oyunu kur', 'p w')}</div></div>`
-}
-function keypad() { return `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'Sil', 0, 'Tamam'].map(k => `<button class="btn f ${k == 'Tamam' ? 'p' : ''}" data-a="key" data-k="key${k}" data-v="${k}" ${k == 'Tamam' && pinText.length != 4 ? 'disabled' : ''}>${k}</button>`).join('')}</div>` }
-const dots = () => `<div class="mid pinline" style="font-size:2.4em">${(pinText + '••••').slice(0, 4)}</div>`
-const Pin = () => `<div class="scroll"><div class="page" style="justify-content:center">${LOGO}<div class="card col mid"><h2>${esc(info.name || 'Oyunun şifresi')}</h2><p class="${info.bad ? 'badc' : 'dim'}">${info.bad ? 'Şifre yanlış, yeniden dene.' : 'Televizyonda ya da kuran kişinin telefonunda yazan 4 haneli şifreyi gir.'}</p>${dots()}${keypad()}</div>${B('list', 'Oyun listesi', 's')}</div></div>`
 const pieces = (sel, used) => `<div class="pcs">${A.P.map((p, i) => `<button class="f ${sel == i ? 'on' : ''}" ${used.includes(i) ? 'disabled' : ''} data-a="piece" data-k="pc${i}" data-v="${i}">${A.piece(i, form.color)}${p[0]}</button>`).join('')}</div>`
 const colors = (sel, used) => `<div class="pcs cols">${A.COLORS.map((c, i) => `<button class="f ${sel == i ? 'on' : ''}" ${used.includes(i) ? 'disabled' : ''} data-a="color" data-k="cl${i}" data-v="${i}" aria-label="Renk"><i style="background:${c}"></i></button>`).join('')}</div>`
 function free(list) { const up = list.map(s => s.piece), uc = list.map(s => s.color); if (up.includes(form.piece)) form.piece = A.P.findIndex((_, i) => !up.includes(i)); if (uc.includes(form.color)) form.color = A.COLORS.findIndex((_, i) => !uc.includes(i)); return [up, uc] }
+/** Adını ve avatarını seçme ekranı; piyon ve renk bekleme ekranında değişir. */
 function Who() {
-  const gone = info.seats.filter(s => !s.on), can = !info.started && !info.full, tab = whoTab || (info.seats.length && !can ? 'old' : gone.length ? null : 'new')
+  const gone = info.seats.filter(s => !s.on), can = room(), tab = whoTab || (info.seats.length && !can ? 'old' : 'new')
   const old = `<div class="col">${info.seats.map(s => `<button class="sess f" data-a="claim" data-id="${s.id}" ${s.on ? 'disabled style="opacity:.4"' : ''}>${A.piece(s.piece, s.color)}<b class="grow big cut">${esc(s.name)}</b><span class="st">${s.on ? 'Bağlı' : 'Bu benim'}</span></button>`).join('')}</div>`
-  let b
-  if (tab == null) b = `<h2 class="mid">Yeni oyuncu musun, geri mi dönüyorsun?</h2>${B('wtab', 'Yeni oyuncuyum', 'p w', 'data-v="new"')}${B('wtab', 'Geri dönüyorum', 'g w', 'data-v="old"')}`
-  else if (tab == 'old') b = `<h2>Hangisi sensin?</h2>${info.seats.length ? old : ''}${info.started && !gone.length ? '<p class="dim">Oyun başladı ve bütün oyuncular bağlı. Yalnız tahtayı izleyebilirsin.</p>' : ''}${can ? B('wtab', 'Yeni oyuncuyum', 's', 'data-v="new"') : ''}`
-  else { const [up, uc] = free(info.seats); b = `<input class="inp f" id="pname" data-k="pname" maxlength="14" placeholder="Adını yaz" value="${esc(form.name)}" autocomplete="off"><h3 class="dim">Piyonun</h3>${pieces(form.piece, up)}<h3 class="dim">Rengin</h3>${colors(form.color, uc)}${B('join', 'Oyuna katıl', 'p w')}${gone.length ? B('wtab', 'Geri dönüyorum', 's', 'data-v="old"') : ''}` }
-  return `<div class="scroll"><div class="page"><div class="mid">${LOGO}<div class="dim">${esc(info.name)}</div></div><div class="card col">${b}</div>${B('watch', A.icon('board') + 'Yalnız tahtayı göster', 's')}</div></div>`
+  const b = tab == 'old' ? `<h2>Hangisi sensin?</h2>${old}${!gone.length ? '<p class="dim">Bütün yerler dolu. Yalnız tahtayı izleyebilirsin.</p>' : ''}${can ? B('wtab', 'Yeni oyuncuyum', 's', 'data-v="new"') : ''}`
+    : `<h2>Adın ne?</h2><input class="inp f" id="pname" data-k="pname" maxlength="14" placeholder="Adını yaz" value="${esc(form.name)}" autocomplete="off">${Davet.grid()}${info.started ? '<p class="dim sm">Oyun sürüyor, bir bilgisayarın yerini alacaksın.</p>' : ''}${B('join', 'Oyuna katıl', 'p w')}${gone.length ? B('wtab', 'Geri dönüyorum', 's', 'data-v="old"') : ''}`
+  return `<div class="scroll"><div class="page"><div class="mid">${LOGO}</div><div class="card col">${b}</div>${B('watch', A.icon('board') + 'Yalnız tahtayı göster', 's')}${Davet.app()}</div></div>`
 }
 
 // Oyun
@@ -311,10 +294,12 @@ function drawBar() { if (!$('bar') || !V) return; const t = todo(); $('bar').cla
 
 function plRow(s) {
   const g = V.g, n = g ? g.owner.filter(o => o == s.id).length : 0
-  return `<div class="plr ${g && g.wait == s.id ? 'on' : ''} ${s.out ? 'out' : ''}">${A.piece(s.piece, s.color)}<b class="grow cut">${esc(s.name)}</b>${s.bot ? RBT : ''}${s.out ? '<span class="tag">Çıktı</span>' : s.jail ? '<span class="tag">Zindanda</span>' : !s.on ? `<span class="tag">${s.away ? 'Arka planda' : 'Bağlı değil'}</span>` : ''}${g ? `<span class="cnt">${n} tapu</span>` : ''}</div>`
+  return `<div class="plr ${g && g.wait == s.id ? 'on' : ''} ${s.out ? 'out' : ''}">${A.piece(s.piece, s.color)}${ava(s)}<b class="grow cut">${esc(s.name)}</b>${s.out ? '<span class="tag">Çıktı</span>' : s.jail ? '<span class="tag">Zindanda</span>' : !s.on ? `<span class="tag">${s.away ? 'Arka planda' : 'Bağlı değil'}</span>` : ''}${g ? `<span class="cnt">${n} tapu</span>` : ''}</div>`
 }
-const link = () => GUEST ? Sohbet.link(`&s=${V.id}&p=${V.pin}`) : `${location.hostname == '127.0.0.1' || location.hostname == 'localhost' ? (N && N.lan()) || location.origin : location.origin}/?s=${V.id}&p=${V.pin}`
-const qrCard = () => `<div class="qrbox">${QR.svg(link())}</div>`
+/** Davetin adresi: internet varken her yerden açılan bağlantı, yokken ev adresi. */
+const lan = () => { if (!V) return null; if (GUEST) return Sohbet.link(`&s=${V.id}&p=${V.pin}`); const b = HERE ? N ? N.lan() : location.origin : location.origin; return b ? `${b}/?s=${V.id}` : null }, qrCard = () => { const u = Davet.url(), k = Davet.info && Davet.info.code; return `${u ? `<div class="qrbox">${QR.svg(u)}</div>` : ''}${k ? `<div class="mid sm">Kod <b class="gold" style="font-size:1.5em;letter-spacing:.06em">${k.slice(0, 3)} ${k.slice(3)}</b></div>` : ''}` }
+/** Adının yanındaki avatar. */
+const ava = s => s.bot ? RBT : Davet.pic(s) ? `<i class="ava2">${Davet.pic(s)}</i>` : ''
 
 // Tahta çizimi
 
@@ -403,8 +388,8 @@ function drawCtr() {
   const lgo = '<div class="lgo">Multi<i>Poly</i></div>', mid = !g ? '' : g.over ? podium() : g.card && !rolling ? kart(g.card) : dice()
   if (!bd) return put('ctr', `${A.skyline(1)}<div class="in">${g ? `${mid}${bub}${g.over || wide() ? '' : `<div class="lg" style="width:100%">${g.log.slice(-3).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div>`}${wide() || g.over ? '' : lgo}` : `${lgo}<div class="dim">${v.seats.length} oyuncu hazır</div>`}</div>`), tickers()
   const t = todo(), menu = `<div class="row wrap" style="justify-content:center">${t.b || ''}${B('menu', A.icon('menu') + 'Menü', 's')}</div>`
-  const inv = `<div class="col" style="gap:.35em"><div class="qrbox" style="width:min(100%,11.5em);margin:0 auto">${QR.svg(link())}</div><div class="mid sm">Okut ve katıl${Sohbet.info ? '' : `. Şifre <b class="gold" style="letter-spacing:.12em">${v.pin}</b>`}</div></div>`
-  if (!g) return put('ctr', `${A.skyline(1)}<div class="lobby"><div style="width:15em" class="col"><div class="qrbox">${QR.svg(link())}</div>${Sohbet.info ? Sohbet.card() : `<div class="mid">Şifre <span class="pinline">${v.pin}</span></div>`}</div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div><div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
+  const inv = `<div class="col tvq" style="gap:.35em">${qrCard()}</div>`
+  if (!g) return put('ctr', `${A.skyline(1)}<div class="lobby"><div style="width:15em" class="col">${Davet.side()}</div><div class="col"><div class="lgo" style="font-size:2.4em">Multi<i>Poly</i></div><div class="big">${v.seats.length ? 'Katılanlar' : 'Telefonunla kodu okut, oyuna katıl'}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5em">${v.seats.map(plRow).join('')}</div>${botRow()}<div class="dim">${t.say}</div>${menu.replace('justify-content:center', '')}</div></div>`)
   put('ctr', `${A.skyline(1)}<div class="tv3"><div><div class="pls">${v.seats.map(plRow).join('')}</div></div><div style="align-items:center;justify-content:center;text-align:center">${v.rules.minutes && !g.over ? '<div class="dim b" data-clock></div>' : ''}${mid}${g.au ? auBox(g.au) : ''}${bub}<div class="big b">${t.say}</div>${menu}</div><div>${inv}<div class="lg grow">${g.log.slice(-8).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div></div>`); tickers()
 }
 const auBox = a => `<div class="kart au"><div class="kp ${Y.cls(SQ[a.sq].pic)}"></div><h3>${A.icon('gavel')}${a.house ? 'Son ev kimin?' : 'Açık artırma'}</h3><div class="big">${SQ[a.sq].name}</div><div style="font-size:2em" class="aup">${a.by >= 0 ? tl(a.high) : 'Teklif bekleniyor'}</div>${a.by >= 0 ? nm(a.by) : ''}</div>`
@@ -438,12 +423,13 @@ function Player() {
   <div class="sec"><h2><span>Tapularım (${mine.length})</span></h2>${mine.length ? `<div class="deeds">${mine.map(i => deed(i)).join('')}</div>` : '<div class="card dim">Henüz tapun yok. Sahipsiz bir yere gelince satın alabilirsin.</div>'}</div>
   <div class="sec"><h2>Son olanlar</h2><div class="lg">${g.log.slice(-10).reverse().map(e => `<div>${esc(e.x)}</div>`).join('')}</div></div>`
 }
+const botRow = () => { if (!V.boss) return ''; const n = V.seats.filter(s => s.bot).length; return Davet.bots(n, 8 - V.seats.length + n) }
 function Lobby() {
   const v = V, m = me(), oth = v.seats.filter(s => s != m), n = home0().filter(r => r.key != 'botLevel' && v.rules[r.key] != r.def), nb = v.seats.filter(s => s.bot).length
   if (m && !pumping) { form.piece = m.piece; form.color = m.color }
-  return `<div class="row card">${`<div style="width:7.5em;flex:none">${qrCard()}</div>`}<div class="grow"><div class="b big">Arkadaşlarını çağır</div><div class="dim sm">Aynı ağdaki telefonla okutsunlar.</div><div style="margin-top:.3em">Şifre <span class="pinline">${v.pin}</span></div></div></div>
-  <div class="sec"><h2>Oyuncular (${v.seats.length})</h2><div class="pls">${v.seats.map(s => `<div class="plr">${A.piece(s.piece, s.color)}<b class="grow cut">${esc(s.name)}${s == m ? ' (sen)' : ''}</b>${s.bot ? RBT : ''}${s.on ? '' : '<span class="tag">Bağlı değil</span>'}${v.boss && s != m ? `<button class="btn s f" data-a="kick" data-id="${s.id}">Çıkar</button>` : ''}</div>`).join('')}</div>${v.boss ? `<div class="card col" style="margin-top:.6em"><div class="mrow">${RBT}<b class="grow">Bilgisayar rakip</b><button class="iconb f" data-a="bots" data-v="${nb - 1}" data-k="bt-" ${nb ? '' : 'disabled'} aria-label="Azalt">−</button><b class="gold mid" style="min-width:1.5em">${nb}</b><button class="iconb f" data-a="bots" data-v="${nb + 1}" data-k="bt+" ${v.seats.length < 8 ? '' : 'disabled'} aria-label="Artır">+</button></div>${nb ? power(v.rules, 'rset') : ''}</div>` : ''}</div>
-  ${m ? `<div class="sec card col"><div class="row"><b class="grow">Piyonun ve rengin</b>${B('ren', 'Adını değiştir', 's')}</div>${pieces(m.piece, oth.map(s => s.piece))}${colors(m.color, oth.map(s => s.color))}</div>` : ''}
+  return `<div class="card lobs">${Davet.side(m)}</div>${HERE && !TV ? `<div class="mid" style="margin-top:.6em"><div class="seg"><button class="f on" data-a="page" data-v="pl" data-k="own">Ben de oynuyorum</button><button class="f" data-a="onlyb" data-k="host">Yalnız masa</button></div></div>` : ''}
+  <div class="sec"><h2>Oyuncular (${v.seats.length})</h2><div class="pls">${v.seats.map(s => `<div class="plr">${A.piece(s.piece, s.color)}${ava(s)}<b class="grow cut">${esc(s.name)}${s == m ? ' (sen)' : ''}</b>${s.on ? '' : '<span class="tag">Bağlı değil</span>'}${v.boss && s != m ? `<button class="btn s f" data-a="kick" data-id="${s.id}">Çıkar</button>` : ''}</div>`).join('')}</div>${v.boss ? `<div class="card col" style="margin-top:.6em">${botRow()}${nb ? power(v.rules, 'rset') : ''}</div>` : ''}</div>
+  ${m ? `<div class="sec card col"><div class="row"><b class="grow">Piyonun ve rengin</b></div>${pieces(m.piece, oth.map(s => s.piece))}${colors(m.color, oth.map(s => s.color))}</div>` : ''}
   <div class="sec card"><div class="row"><div class="grow"><b>Kurallar: ${n.length ? n.length == 1 && v.rules.minutes ? 'Süreli' : 'Özel' : 'Klasik'}</b><div class="dim sm">${n.length ? n.map(r => `${r.title}: ${r.choices.find(c => c.v == v.rules[r.key]).t}`).join(', ') : 'Orijinal kurallar, son kalan kazanır.'}</div></div>${B('rules', v.boss ? 'Değiştir' : 'Bak', 's')}</div></div>`
 }
 function tapu(i) {
@@ -489,38 +475,31 @@ const SH = {
     return [`${s.re ? 'Karşı teklif' : 'Teklif'}: ${esc(t.name)}`, `<div class="card col"><h3>Sen verirsin</h3>${L(m.id, 'gp')}${M('gc', m.cash)}${F('gj', m.free)}</div><div class="card col"><h3>${esc(t.name)} verir</h3>${L(t.id, 'wp')}${M('wc', 99999)}${F('wj', t.free)}</div>${[...s.gp, ...s.wp].some(i => g.mort[i]) ? '<p class="dim sm">İpotekli yeri alan, ipotek değerinin yüzde 10\'unu hemen bankaya öder.</p>' : ''}${B('tsend', 'Teklifi gönder', 'p', empty ? 'disabled' : '')}`]
   },
   offer: ({ id }) => { const o = V.g && V.g.offers.find(x => x.id == id); return o ? ['Teklif', offerBox(o)] : null },
-  invite: () => ['Oyuna davet et', `<div style="width:min(100%,19em);margin:0 auto">${qrCard()}</div><p class="mid big">Şifre <span class="pinline">${V.pin}</span></p><p class="mid dim">Aynı ağdaki telefonun kamerasıyla okutun. Bağlantısı kopan da aynı kodla yerine döner.</p>${androidLink()}`],
-  menu: () => { const g = V.g; return ['Menü', `${B('invite', A.icon('qr') + 'QR kod ve şifre')}${g && me() && !me().out && !g.over ? B('trade', A.icon('swap') + 'Teklif ver') : ''}${B('rules', 'Oyunun kuralları ve ayarları')}${B('prefs', 'Ses, hız ve görünüm')}${B('help', 'Nasıl oynanır')}${role == 'board' ? B('play', A.icon('me') + 'Oyuncu olarak katıl') : ''}${B('list', 'Oyun listesine dön')}${me() && !g ? B('left', 'Bu oyundan ayrıl', 'bad') : ''}${me() && g && !me().out && !g.over ? B('quit', 'Oyundan çekil', 'bad') : ''}${V.own ? B('close', 'Oturumu kapat', 'bad') : '<p class="dim sm mid">Oturumu yalnız kuran kişi kapatabilir.</p>'}`] },
+  menu: () => { const g = V.g; return ['Menü', `${B('invite', A.icon('qr') + 'Arkadaşını çağır')}${me() ? B('dprof', 'Adın ve avatarın') : ''}${g && me() && !me().out && !g.over ? B('trade', A.icon('swap') + 'Teklif ver') : ''}${B('rules', 'Oyunun kuralları ve ayarları')}${B('prefs', 'Ses, hız ve görünüm')}${B('help', 'Nasıl oynanır')}${role == 'board' ? B('play', A.icon('me') + 'Oyuncu olarak katıl') : ''}${HERE ? B('list', 'Yarım kalan oyunlar') : ''}${N || GUEST ? B('bye', 'Oyundan çık, yerin dursun') : ''}${me() && !g ? B('left', 'Bu oyundan ayrıl', 'bad') : ''}${me() && g && !me().out && !g.over ? B('quit', 'Oyundan çekil', 'bad') : ''}${V.own ? B('close', 'Oturumu kapat', 'bad') : '<p class="dim sm mid">Oturumu yalnız kuran kişi kapatabilir.</p>'}`] },
   rules: () => { const g = V.g, e = V.boss && !g; return ['Kurallar', `${g ? '<p class="dim">Oyun başladığı için kurallar kilitli.</p>' : e ? '' : '<p class="dim">Kuralları oyunu kuran değiştirebilir.</p>'}${market(V.rules, !e)}<div class="card">${ruleList(V.rules, 'rset', !e)}</div>${e && home0().some(r => r.key != 'botLevel' && V.rules[r.key] != r.def) ? B('rclassic', 'Klasiğe dön') : ''}`] },
   prefs: () => ['Ayarlar', `<div class="card"><div class="rule"><h3>Ses</h3>${seg('pref', 'sound', [[1, 'Açık'], [0, 'Kapalı']], prefs.sound ? 1 : 0)}</div><div class="rule"><h3>Animasyon hızı</h3>${seg('pref', 'speed', [[.7, 'Yavaş'], [1, 'Normal'], [1.8, 'Hızlı'], [0, 'Kapalı']], prefs.speed)}</div><div class="rule"><h3>Görünüm</h3>${seg('pref', 'theme', [['gece', 'Boğaz gecesi'], ['gunduz', 'Gündüz'], ['erguvan', 'Erguvan']], prefs.theme)}</div><div class="rule"><h3>Süslemeler</h3><p class="dim sm">Televizyon yavaşlarsa Az seç: hareketli manzara ve efektler kapanır.</p>${seg('pref', 'fancy', [[1, 'Tam'], [0, 'Az']], prefs.fancy ? 1 : 0)}</div><div class="rule"><h3>Şakacı mod</h3><p class="dim sm">Oyunun olaylarına kısa espriler ekler.</p>${seg('pref', 'jokes', [[1, 'Açık'], [0, 'Kapalı']], prefs.jokes ? 1 : 0)}</div></div><p class="dim sm mid">Bu ayarlar yalnız bu cihaz için geçerlidir.</p>`],
   help: () => ['Nasıl oynanır', HELP.map(([h, t]) => `<div><b class="gold">${h}</b><p>${t}</p></div>`).join('')],
   ask: s => [s.t, `<p>${s.x}</p><div class="row">${B('yes', s.y, (s.bad ? 'bad' : 'p') + ' grow')}${B('shut', 'Vazgeç', (s.bad ? 'p ' : '') + 'grow')}</div>`],
-  pin: () => ['Yeni şifre', dots() + keypad()],
-  name: () => ['Adın', `<input class="inp f" id="nname" data-k="nname" maxlength="14" value="${esc(form.name)}">${B('nsave', 'Kaydet', 'p')}`],
 }
-const HELP = [['Tek başına', 'Oyunu telefonunda kur, "Oyuncu + tahta"yı ve kaç bilgisayar rakip istediğini seç. Rakipler alır, satar, artırmaya girer, teklif verir ve teklifine cevap yazar. Sen iflas edersen oyun biter.'], ['Amaç', 'Yer al, kira topla, ev ve otel dik. Diğerleri iflas edince ya da süre dolunca en zengin oyuncu kazanır.'], ['Sıra sende', 'Telefonundan zar at. Çift gelirse bir daha atarsın, üst üste üçüncü çift zindana gönderir.'], ['Satın alma', 'Sahipsiz yere gelince satın alabilirsin. Almazsan açık artırma başlar ve herkes fiyat verebilir.'], ['Kira', 'Başkasının yerine gelince kira kendiliğinden ödenir. Aynı renkteki bütün yerler bir kişideyse arsa kirası iki katıdır.'], ['Ev ve otel', 'Renk grubunu tamamlayınca tapuna dokunup ev dikersin. Dört evden sonra otel gelir.'], ['Teklif', 'İstediğin an bir oyuncuya tapu, para ya da çıkış kartı önerebilirsin. Karşı taraf kabul eder, reddeder ya da karşı teklif verir.'], ['Para bitince', 'Yapılarını yarı fiyatına sat, tapularını ipotek et ya da teklif ver. Yine yetmezse iflas edersin.'], ['Bağlantı koparsa', 'Yerin durur. Sıran gelince kısa süre beklenir, sonra oyun yalnız zorunlu hamleyi yapar. Dönünce kaldığın yerden oynarsın.']]
-const androidLink = () => !N && /Android/.test(navigator.userAgent) ? `<a class="btn s" href="intent://${location.host}/?s=${ses}&p=${V.pin}&d=${dev}#Intent;scheme=multipoly;package=com.virtus.tombala;S.browser_fallback_url=${encodeURIComponent(location.href)};end">Uygulamada aç</a>` : ''
+const HELP = [['Tek başına', 'Bekleme ekranında kaç bilgisayar rakip istediğini seç. Rakipler alır, satar, artırmaya girer, teklif verir ve teklifine cevap yazar. Sen iflas edersen oyun biter.'], ['Amaç', 'Yer al, kira topla, ev ve otel dik. Diğerleri iflas edince ya da süre dolunca en zengin oyuncu kazanır.'], ['Sıra sende', 'Telefonundan zar at. Çift gelirse bir daha atarsın, üst üste üçüncü çift zindana gönderir.'], ['Satın alma', 'Sahipsiz yere gelince satın alabilirsin. Almazsan açık artırma başlar ve herkes fiyat verebilir.'], ['Kira', 'Başkasının yerine gelince kira kendiliğinden ödenir. Aynı renkteki bütün yerler bir kişideyse arsa kirası iki katıdır.'], ['Ev ve otel', 'Renk grubunu tamamlayınca tapuna dokunup ev dikersin. Dört evden sonra otel gelir.'], ['Teklif', 'İstediğin an bir oyuncuya tapu, para ya da çıkış kartı önerebilirsin. Karşı taraf kabul eder, reddeder ya da karşı teklif verir.'], ['Para bitince', 'Yapılarını yarı fiyatına sat, tapularını ipotek et ya da teklif ver. Yine yetmezse iflas edersin.'], ['Bağlantı koparsa', 'Yerin durur. Sıran gelince kısa süre beklenir, sonra oyun yalnız zorunlu hamleyi yapar. Dönünce kaldığın yerden oynarsın.']]
 const ask = (t, x, y, f, bad) => { open('ask', { t, x, y, f, bad }) }
 
 // Dokunmalar
 
-/** Kurulumda seçimleri ekranda tutar ve fiyatları sunucuya sorar; kurulmuş oyunda sunucuya bildirir. */
-function setRules(v) { if (scr == 'setup') { Object.assign(setup.v, v); send({ t: 'price', rules: setup.v }); draw() } else send({ t: 'rules', v }) }
+const setRules = v => send({ t: 'rules', v })
 const ACT = {
   shut: closeSheet, yes: () => { const f = sheet.f; closeSheet(); f() }, here: () => { $('net').className = ''; connect() },
-  new: () => { setup = newSetup(); scr = 'setup'; setRules({}); if (TV) focusFirst(true) }, home: () => { scr = 'home'; draw() }, list: () => leave(), scan: () => N.scan(), exit: () => GUEST ? Sohbet.exit() : N.exit(),
+  new: () => { role = TV ? 'board' : 'play'; send({ t: 'create', name: `${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} oyunu`, pin: String(1000 + Math.floor(Math.random() * 9000)), rules: {}, bots: 0, role, dev }) },
+  list: () => leave(), bye: () => bye(), onlyb: () => { send({ t: 'leave' }); setTimeout(() => ACT.watch(), 150) }, exit: () => GUEST ? Sohbet.exit() : N.exit(),
   del: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; const st = r.over ? 'Bu oyun bitti.' : r.started ? `Bu oyun yarım, daha bitmedi.${r.on ? ` Şu an ${r.on} kişi oynuyor, oyun onlar için de kapanır.` : ''}` : 'Bu oyun henüz başlamadı.'; ask('Emin misin?', `<b>${esc(r.name)}</b> silinsin mi? ${st} Silinen oyun geri getirilemez.${r.where == 'copy' ? ' Oyunu yürüten cihaz şu an ağda değil; ikiniz aynı ağdayken oradan da silinir.' : ''}`, 'Sil', () => send({ t: 'del', id: r.id }), 1) },
   open: d => { const r = home.rooms.find(x => x.id == d.id); if (!r) return; role = TV ? 'board' : 'play'; if (r.where == 'copy') return ask('Oyunu buradan sürdür?', 'Bu oyunu yürüten cihaz şu an ağda görünmüyor. Kayıtlı kopyasıyla bu telefondan devam edebilirsin.', 'Buradan sürdür', () => send({ t: 'open', id: r.id })); send({ t: 'open', id: r.id, role }) },
-  sbots: d => { setup.bots = +d.v; draw() }, bots: d => send({ t: 'bots', n: +d.v }), solo: () => send({ t: 'start', bots: 3 }),
-  srole: d => { setup.role = d.v; draw() }, smode: d => { setup.mode = d.v; const { money, mMin, mMax, mStart, botLevel } = setup.v, def = { ...newSetup().v, money, mMin, mMax, mStart, botLevel }; if (d.v == 'classic') setup.v = def; if (d.v == 'timed') setup.v = { ...def, minutes: 60 }; setRules({}) }, mstep: d => { const v = scr == 'setup' ? setup.v : V.rules, x = mNext(v, d.key, +d.v); if (x != null) setRules({ [d.key]: x }) }, mauto: () => setRules({ mStart: 0 }), mreset: () => setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }), srule: d => setRules({ [d.key]: +d.v }), sclassic: () => setRules(newSetup().v),
-  spin: () => { pinText = ''; open('pin', { f: p => { setup.pin = p; draw() } }) }, spinr: () => { setup.pin = newSetup().pin; draw() },
-  create: () => { role = setup.role; const n = $('sname') ? $('sname').value : setup.name; send({ t: 'create', name: n, pin: setup.pin, rules: setup.v, bots: setup.bots, role, dev }) },
-  key: d => { if (d.v == 'Sil') pinText = pinText.slice(0, -1); else if (d.v == 'Tamam') { if (pinText.length != 4) return; const p = pinText; pinText = ''; if (sheet && sheet.k == 'pin') { const f = sheet.f; closeSheet(); return f(p) } pin = p; if (pickHome) { send({ t: 'open', id: pickHome, pin: p, role }); scr = 'home' } else send({ t: 'hello', s: ses, dev, pin, role }); return } else if (pinText.length < 4) { pinText += d.v; if (pinText.length == 4 && scr == 'pin' && !sheet) return ACT.key({ v: 'Tamam' }) } draw() },
-  wtab: d => { whoTab = d.v; draw(); if (TV) focusFirst(true) }, claim: d => send({ t: 'claim', seat: +d.id }), watch: () => { role = 'board'; setUrl(); scr = 'wait'; connect() },
-  join: () => { form.name = $('pname').value.trim(); store.set('name', form.name); store.set('piece', form.piece); store.set('color', form.color); if (!form.name) { $('pname').focus(); return toast('Adını yaz') } send({ t: 'join', ...form }) },
-  piece: d => { form.piece = +d.v; if (scr == 'game') send({ t: 'edit', piece: form.piece }); else { keep(); draw() } }, color: d => { form.color = +d.v; if (scr == 'game') send({ t: 'edit', color: form.color }); else { keep(); draw() } },
+  solo: () => send({ t: 'start', bots: 3 }),
+  mstep: d => { const v = V.rules, x = mNext(v, d.key, +d.v); if (x != null) setRules({ [d.key]: x }) }, mauto: () => setRules({ mStart: 0 }), mreset: () => setRules({ mMin: spec('mMin').def, mMax: spec('mMax').def, mStart: 0 }),
+  wtab: d => { whoTab = d.v; draw(); if (TV) focusFirst(true) }, claim: d => Davet.join({ t: 'claim', seat: +d.id }), watch: () => { role = 'board'; setUrl(); scr = 'wait'; V = null; sheet = null; connect(); draw() },
+  join: () => { if ($('pname')) form.name = $('pname').value.trim(); if (!form.name) { $('pname').focus(); return toast('Adını yaz') } free(info.seats); Davet.save(form.name, Davet.avNow()); Davet.join({ t: 'join', ...form, av: Davet.prof.av }) },
+  piece: d => { form.piece = +d.v; store.set('piece', form.piece); send({ t: 'edit', piece: form.piece }) }, color: d => { form.color = +d.v; store.set('color', form.color); send({ t: 'edit', color: form.color }) },
   chat: () => Sohbet.show(),
-  play: () => { closeSheet(); role = 'play'; setUrl(); scr = 'wait'; V = null; whoTab = null; connect() }, page: d => gotoPage(d.v), invite: () => open('invite'), menu: () => open('menu'), rules: () => open('rules'), prefs: () => open('prefs'), help: () => open('help'), sq: d => open('sq', { id: +d.id }), pl: d => open('pl', { id: +d.id }), see: d => { document.querySelectorAll('.toast.ask').forEach(e => e.remove()); open('offer', { id: +d.id }) },
+  play: () => { closeSheet(); auto = true; role = 'play'; setUrl(); scr = 'wait'; V = null; whoTab = null; connect() }, page: d => gotoPage(d.v), invite: () => { closeSheet(); Davet.invite() }, menu: () => open('menu'), rules: () => open('rules'), prefs: () => open('prefs'), help: () => open('help'), sq: d => open('sq', { id: +d.id }), pl: d => open('pl', { id: +d.id }), see: d => { document.querySelectorAll('.toast.ask').forEach(e => e.remove()); open('offer', { id: +d.id }) },
   start: () => send({ t: 'start' }), go: () => send({ t: 'go' }), again: () => send({ t: 'again' }), nudge: () => send({ t: 'nudge' }), kick: d => send({ t: 'kick', seat: +d.id }), rset: d => send({ t: 'rules', v: { [d.key]: +d.v } }), rclassic: () => send({ t: 'rules', classic: true }),
   act: d => act(d.v), bid: d => act('bid', { v: +d.v }), do: d => act(d.v, { p: +d.id }), oacc: d => { act('accept', { id: +d.id }); if (sheet && sheet.k == 'offer') closeSheet() }, orej: d => { act('reject', { id: +d.id }); if (sheet && sheet.k == 'offer') closeSheet() },
   ocnt: d => { const o = V.g.offers.find(x => x.id == d.id); open('trade', { to: o.from, re: o.id, gc: o.wc, gp: [...o.wp], gj: o.wj, wc: o.gc, wp: [...o.gp], wj: o.gj }) },
@@ -529,40 +508,41 @@ const ACT = {
   tsend: () => { const s = sheet; act('offer', { to: s.to, re: s.re || -1, gc: s.gc, gp: s.gp, gj: s.gj, wc: s.wc, wp: s.wp, wj: s.wj }); closeSheet(); toast('Teklif gönderildi') },
   raise: () => { gotoPage('pl'); toast('Bir tapuna dokun: yapı sat ya da ipotek et. Teklif de verebilirsin.', '', '', 5000) }, broke: () => ask('İflas ediyor musun?', 'Tapuların ve paran alacaklıya geçer, oyundan çıkarsın.', 'İflas et', () => act('broke')), quit: () => ask('Oyundan çekiliyor musun?', 'Tapuların satışa çıkar ve bu oyuna dönemezsin. Yalnız ara vermek istiyorsan sayfayı kapatman yeter, yerin durur.', 'Çekil', () => act('quit')),
   left: () => { closeSheet(); send({ t: 'leave' }) }, close: () => ask('Oturum kapansın mı?', 'Oyun herkes için biter ve kaydı silinir. Sonra devam etmek istiyorsanız kapatma, yalnız listeden çık.', 'Oturumu kapat', () => send({ t: 'close' })),
-  ren: () => { form.name = me().name; open('name') }, nsave: () => { form.name = $('nname').value.trim(); store.set('name', form.name); send({ t: 'edit', name: form.name }); closeSheet() },
   pref: d => { const k = d.key; prefs[k] = k == 'theme' ? d.v : k == 'speed' ? +d.v : d.v == '1'; if (k == 'fancy') prefs.full = prefs.fancy; usePrefs(); Sheet(); SND.play('step') },
 }
 const keep = () => { if ($('pname')) form.name = $('pname').value }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (setup && $('sname')) setup.name = $('sname').value; keep(); const f = ACT[b.dataset.a]; if (f) f(b.dataset) })
-document.addEventListener('input', e => { if (e.target.id == 'pname') form.name = e.target.value; if (e.target.id == 'sname') setup.name = e.target.value })
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; keep(); const a = b.dataset.a, f = ACT[a]; if (f) f(b.dataset); else if (Davet.acts[a]) { if (sheet) closeSheet(); Davet.acts[a](b.dataset.v) } })
+document.addEventListener('input', e => { if (e.target.id == 'pname') form.name = e.target.value })
 addEventListener('resize', () => { geoKey = ''; draw(); if (scr == 'game' && $('g') && $('g').dataset.k == 'p') gotoPage(page, true) })
 
 // Kumanda
 
-const layer = () => $('net').className ? $('net') : sheet ? $('sheet') : $('app')
+const layer = () => Davet.top() || ($('net').className ? $('net') : sheet ? $('sheet') : $('app'))
 const focusables = () => Array.from(layer().querySelectorAll('button.f:not([disabled]),input.f,.keys button:not([disabled])')).filter(e => e.offsetParent)
 /** Kumandayla gezinme başlamadıysa liste geldiğinde açık oyun seçilir. */
 let moved = false
 function focusFirst(force) { setTimeout(() => { const l = focusables(); if (l.length && (force || !l.includes(document.activeElement))) ((scr == 'home' && !sheet && l.find(e => e.dataset.a == 'open')) || l.find(e => e.classList.contains('p')) || l.find(e => e.dataset.a != 'shut') || l[0]).focus() }, 30) }
 document.addEventListener('keydown', e => {
   const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
-  if (!D) { if (e.key == 'Enter' && TV && document.activeElement === document.body) { focusFirst(true); return setTimeout(() => document.activeElement !== document.body && document.activeElement.click(), 80) } if (e.key == 'Enter' && e.target.tagName == 'INPUT') { const i = e.target; if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || { sname: 'Oyunun adı', nname: 'Adın' }[i.dataset.k] || '', i.value, i.maxLength)) return e.preventDefault(); e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && e.target.tagName != 'INPUT' && (scr == 'pin' || (sheet && sheet.k == 'pin'))) ACT.key({ v: e.key }); return }
+  if (!D) { if (e.key == 'Enter' && TV && document.activeElement === document.body) { focusFirst(true); return setTimeout(() => document.activeElement !== document.body && document.activeElement.click(), 80) } if (e.key == 'Enter' && e.target.tagName == 'INPUT') { const i = e.target; if (N && N.type && i.dataset.k && N.type(i.dataset.k, i.placeholder || '', i.value, i.maxLength)) return e.preventDefault(); e.target.blur(); focusFirst(true) } if (/^\d$/.test(e.key) && document.querySelector('.dky')) Davet.acts.dkey(e.key); return }
   if (e.target.tagName == 'INPUT' && D[0]) return
   moved = true; const l = focusables(), f = document.activeElement; if (!l.length) return; e.preventDefault(); if (!l.includes(f)) return focusFirst(true)
   const r = f.getBoundingClientRect(); let best = null, bs = 1e9
   for (const x of l) { if (x === f) continue; const q = x.getBoundingClientRect(); const dx = Math.max(q.left - r.right, r.left - q.right, 0), dy = Math.max(q.top - r.bottom, r.top - q.bottom, 0), cx = (q.left + q.right - r.left - r.right) / 2, cy = (q.top + q.bottom - r.top - r.bottom) / 2; const fw = D[0] ? cx * D[0] : cy * D[1], sd = D[0] ? dy : dx, gap = D[0] ? dx : dy; if (fw <= 2 || (D[0] ? dy > 0 && dx == 0 : dx > 0 && dy == 0)) continue; const s = gap + sd * 2.5 + Math.abs(D[0] ? cy : cx) * .15; if (s < bs) { bs = s; best = x } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }) }
 })
-window.appBack = () => { if (sheet) { closeSheet(); return true } if (scr == 'setup' || (scr == 'pin' && pickHome)) { pickHome = null; scr = 'home'; draw(); return true } if (scr == 'home') return false; ask('Oyun listesine dönülsün mü?', 'Oturum açık kalır, istediğin zaman geri gelebilirsin.', 'Listeye dön', () => leave()); return true }
+window.appBack = () => { if (sheet) { closeSheet(); return true } if (!V) return false; if (HERE && !V.g && V.seats.filter(s => !s.bot).length < 2) { if (V.own) send({ t: 'close' }); return false } ask('Çıkmak istiyor musunuz?', 'Oyun durur, istediğin zaman kaldığı yerden sürer.', 'Evet, çık', bye); return true }
+const bye = () => GUEST ? Sohbet.exit() : N ? N.exit() : leave()
 /** Uygulamanın yazı penceresinden gelen metin. */
 window.typed = (k, t) => { const i = document.querySelector(`input[data-k="${k}"]`); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() } }
 /** Uygulamadaki tarayıcı QR'ı okudu. */
-window.scanned = t => { if (/^https:\/\/[^/]+\/oyun\/poly\/\?o=[a-z0-9]+&k=[a-z0-9]+&s=\w+&p=\d+$/.test(t)) { location.href = t; return } const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
+window.scanned = t => { if (/^https:\/\/[^/]+\/(k\/\d{6}$|oyun\/poly\/\?o=)/.test(t)) { location.href = t; return } const m = /^http:\/\/((?:\d+\.){3}\d+:\d+)\/(?:\?(.*))?$/.exec(t); if (!m) return toast('Bu bir MultiPoly kodu değil', 'err'); const q = new URLSearchParams(m[2] || ''); role = 'play'; location.href = q.get('s') ? url('http://' + m[1], q.get('s'), q.get('p')) : `http://${m[1]}/?d=${dev}` }
 
 let SPEC = [], chatOn = false, chatN = 0
 // Sohbet: televizyonda tahtanın ortasındaki boşlukta, telefonda üçüncü sekme
 window.onChat = (on, n) => { if (on == chatOn && n == chatN) return; chatOn = on; chatN = n; drawTabs() }
 Sohbet.tint = c => A.COLORS[c]; Sohbet.turn = () => V && V.g && !V.g.over && !V.gather && V.g.wait == V.me; Sohbet.tab = () => !!$('tabs')
 Sohbet.at = () => { const c = $('ctr'); if (!c || !V || !V.g || V.g.over) return null; const r = c.getBoundingClientRect(); if (role != 'board') { const l = c.querySelector('.lgo'); if (!l || page != 'bd' || wide() || sheet) return null; const y = l.getBoundingClientRect().bottom + 8; return { x: r.left + r.width * .05, y, w: r.width * .9, h: r.bottom - y - 10, max: 3 } } return { x: r.left + r.width * .31, y: r.top + r.height * .8, w: r.width * .38, h: r.height * .14, fs: r.height / 27, max: 3 } }
+Davet.host = { title: 'MultiPoly', dev, send, connect, me, draw, lan, board: () => role == 'board', tone: () => SND.play('offer'), edit: 'edit' }
 Sohbet.start()
 if (GUEST) { connect(); draw() } else fetch('tahta.json').then(r => r.json()).then(d => { useMarket(d.market); SPEC = d.spec; setUrl(); connect(); draw(); addEventListener('load', () => draw()); if (document.fonts) document.fonts.ready.then(() => { geoKey = ''; draw() }) })
