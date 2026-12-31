@@ -1,0 +1,32 @@
+TAMAM bilgi başladı, masa yönetimi açık
+TAMAM uno başladı, masa yönetimi açık
+TAMAM scrub başladı, masa yönetimi açık
+TAMAM okey başladı, masa yönetimi açık
+TAMAM poly başladı, masa yönetimi açık
+TAMAM tabu başladı, masa yönetimi açık
+TAMAM bilgi kalkanın yeri değişti
+TAMAM poly kalkanın yeri değişti
+TAMAM okey kalkanın yeri değişti
+TAMAM scrub kalkanın yeri değişti
+TAMAM scrub oyun sürüyor
+TAMAM bilgi oyun sürüyor
+TAMAM poly oyun sürüyor
+TAMAM okey oyun sürüyor
+TAMAM uno kalkanın yeri değişti
+TAMAM uno oyun sürüyor
+TAMAM scrub onayla geri döndü
+TAMAM bilgi onayla geri döndü
+TAMAM okey onayla geri döndü
+TAMAM uno onayla geri döndü
+TAMAM poly onayla geri döndü
+TAMAM tabu kalkanın yeri değişti
+TAMAM tabu oyun sürüyor
+TAMAM scrub kuran kaldırdı
+TAMAM bilgi kuran kaldırdı
+TAMAM uno kuran kaldırdı
+TAMAM okey kuran kaldırdı
+TAMAM poly kuran kaldırdı
+TAMAM tabu onayla geri döndü
+TAMAM tabu kuran kaldırdı
+TAMAM sayfa hatası yok 
+HEPSİ TAMAM
