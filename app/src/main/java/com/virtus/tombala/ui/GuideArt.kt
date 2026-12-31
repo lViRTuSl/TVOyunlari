@@ -81,8 +81,21 @@ fun DrawScope.scrubTile(t: String, v: Int, gold: Boolean, w: Float, o: Offset, p
     if (t.isNotEmpty()) pens.bold.draw(this, t, o.x + w * (if (v > 0) 0.46f else 0.5f), o.y + w * 0.48f, w * 0.66f, c); if (v > 0) pens.bold.draw(this, "$v", o.x + w * 0.84f, o.y + w * 0.82f, w * 0.24f, c)
 }
 
-/** 100x150 oranında kart, kutunun ortasına sığdırılır. "okey" okey taşı, "harf" scrubTV taşı (n harfin kodu, c puanı) olarak çizilir. */
+private val SUIT = listOf("M12 1.500C19.500 8.500 22.200 12 22.200 15.600A4.900 4.900 0 0 1 13.300 18.300Q13.700 21 16 22.500H8Q10.300 21 10.700 18.300A4.900 4.900 0 0 1 1.800 15.600C1.800 12 4.500 8.500 12 1.500z", "M12 22C3.500 15 1.700 11.500 1.700 7.800A5.300 5.300 0 0 1 12 6.200A5.300 5.300 0 0 1 22.300 7.800C22.300 11.500 20.500 15 12 22z", "M10.800 15.400A4.800 4.800 0 1 1 8 8.400A4.700 4.700 0 1 1 16 8.400A4.800 4.800 0 1 1 13.200 15.400Q13.600 20.500 16 22.500H8Q10.400 20.500 10.800 15.400z", "M12 1.200Q15.200 7.800 20.300 12Q15.200 16.200 12 22.800Q8.800 16.200 3.700 12Q8.800 7.800 12 1.200z")
+private val TON = listOf(Color(0xFF3B57C4), Color(0xFFD23B55), Color(0xFF1F8A5B), Color(0xFFE28A1B))
+/** İskambil kartı, eni [w]: renk 0 maça, 1 kupa, 2 sinek, 3 karo; değer 2..14. Çizimi iskambil/kagit.js'teki kartın sadesidir. */
+fun DrawScope.playingCard(s: Int, r: Int, w: Float, pens: Pens) {
+    val h = w * 1.5f; val c = if (s % 2 == 1) Color(0xFFD3223A) else Color(0xFF171C33); val t = when (r) { 11 -> "J"; 12 -> "Q"; 13 -> "K"; 14 -> "A"; else -> "$r" }
+    fun sym(x: Float, y: Float, z: Float, col: Color) = withTransform({ translate(x - z / 2, y - z / 2); scale(z / 24f, z / 24f, Offset.Zero) }) { drawPath(shape(SUIT[s]), col) }
+    drawRoundRect(Color(0x55000000), Offset(w * 0.03f, w * 0.05f), Size(w, h), CornerRadius(w * 0.1f)); drawRoundRect(Color.White, Offset.Zero, Size(w, h), CornerRadius(w * 0.1f))
+    if (r > 10) drawRoundRect(TON[s].copy(alpha = 0.16f), Offset(w * 0.27f, h * 0.1f), Size(w * 0.46f, h * 0.8f), CornerRadius(w * 0.06f))
+    pens.bold.draw(this, t, w * 0.17f, h * 0.13f, w * 0.3f, c); sym(w * 0.17f, h * 0.29f, w * 0.22f, c)
+    if (r in 11..13) { pens.bold.draw(this, t, w * 0.52f, h * 0.44f, w * 0.52f, TON[s]); sym(w * 0.52f, h * 0.72f, w * 0.34f, c) } else sym(w * 0.54f, h * 0.55f, w * 0.56f, c)
+}
+
+/** 100x150 oranında kart, kutunun ortasına sığdırılır. "kagit" iskambil kartı, "okey" okey taşı, "harf" scrubTV taşı (n harfin kodu, c puanı) olarak çizilir. */
 fun DrawScope.unoCard(card: UnoCard, pens: Pens) {
+    if (card.k == "kagit") { val cw = minOf(size.width, size.height / 1.5f); return translate((size.width - cw) / 2, (size.height - cw * 1.5f) / 2) { playingCard(card.c, card.n, cw, pens) } }
     if (card.k == "okey") { val tw = minOf(size.width, size.height / 1.36f); return translate((size.width - tw) / 2, (size.height - tw * 1.36f) / 2) { okeyTile(card.c, card.n, tw, pens) } }
     if (card.k == "harf") { val tw = minOf(size.width, size.height) * 0.9f; return scrubTile(if (card.n > 32) card.n.toChar().toString() else "", card.c, card.c > 4, tw, Offset((size.width - tw) / 2, (size.height - tw) / 2), pens) }
     val s = minOf(size.width / 100f, size.height / 150f)

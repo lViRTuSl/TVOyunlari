@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.virtus.tombala.AppModel
+import com.virtus.tombala.kart.BatakActivity
+import com.virtus.tombala.kart.PisActivity
 import com.virtus.tombala.okey.OkeyActivity
 import com.virtus.tombala.poly.Json
 import com.virtus.tombala.poly.Online
@@ -111,6 +113,8 @@ internal val GAMES = listOf(
     GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java, "bilgi") { p, c -> quizArt(p, c) },
     GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java, "uno") { p, c -> unoArt(p, c) },
     GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java, "okey") { p, c -> okeyArt(p, c) },
+    GameEntry("Batak", "İhale, koz ve 7 tür, tek başına da", BatakActivity::class.java, "batak") { p, c -> batakArt(p, c) },
+    GameEntry("Pis Yedili", "Yediyi yapıştır, kartını bitir", PisActivity::class.java, "pis") { p, c -> pisArt(p, c) },
     GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java, "tabu") { p, c -> tabuArt(p, c) },
     GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java, "scrub") { p, c -> scrubArt(p, c, false) },
     GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java, "scrub-en") { p, c -> scrubArt(p, c, true) },
@@ -207,6 +211,21 @@ private fun DrawScope.okeyArt(pens: Pens, clock: LongState) {
     }
     drawRoundRect(Color(0x55000000), Offset(cx - 60 * u, h * 0.745f), Size(120 * u, 15 * u), CornerRadius(4 * u))
     drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFB87443), Color(0xFF6B3819)), h * 0.72f, h * 0.72f + 15 * u), Offset(cx - 60 * u, h * 0.72f), Size(120 * u, 15 * u), CornerRadius(4 * u))
+}
+
+/** Çuha üstünde koz papazı, ası ve yelpaze. */
+private fun DrawScope.batakArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 128f); val ms = clock.longValue; val cx = w / 2
+    drawRect(Brush.radialGradient(listOf(Color(0xFF1F8A5B), Color(0xFF0A3324)), Offset(cx, h * 0.45f), maxOf(w, h) * 0.8f)); drawCircle(Color(0x40F2C450), 60 * u, Offset(cx, h * 0.5f), style = Stroke(1.2f * u))
+    listOf(3 to 10, 1 to 13, 0 to 14, 2 to 12, 1 to 11).forEachIndexed { i, (s, r) -> rotate((i - 2) * 15f + sin(ms / 900f + i * 0.5f) * 1.6f, Offset(cx, h * 0.5f + 78 * u)) { translate(cx - 18 * u, h * 0.5f - 27 * u) { playingCard(s, r, 36 * u, pens) } } }
+}
+
+/** Üst üste yedilerin altında çekilen kartlar. */
+private fun DrawScope.pisArt(pens: Pens, clock: LongState) {
+    val w = size.width; val h = size.height; val u = minOf(h / 100f, w / 128f); val ms = clock.longValue; val cx = w / 2; val cy = h * 0.5f
+    drawRect(Brush.linearGradient(listOf(Color(0xFF8E2B5E), Color(0xFF2B1040)), Offset.Zero, Offset(w, h))); drawCircle(Color(0x18FFFFFF), 58 * u, Offset(cx, cy))
+    listOf(Triple(2, -30f, -20f), Triple(3, -10f, -7f), Triple(1, 10f, 7f), Triple(0, 30f, 20f)).forEachIndexed { i, (s, x, a) -> val y = cy + sin(ms / 600f + i * 0.9f) * 1.8f * u; rotate(a, Offset(cx + x * u, y)) { translate(cx + x * u - 19 * u, y - 28 * u) { playingCard(s, 7, 38 * u, pens) } } }
+    val r = 13 * u + sin(ms / 260f) * 0.6f * u; val c = Offset(cx + 47 * u, cy - 27 * u); drawCircle(Color.White, r * 1.12f, c); drawCircle(Color(0xFFE3303C), r, c); pens.bold.draw(this, "+3", c.x, c.y, 13 * u, Color.White)
 }
 
 /** Konuşma balonu, yasak işaretli kart ve düdük. */

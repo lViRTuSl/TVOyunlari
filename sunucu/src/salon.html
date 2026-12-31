@@ -26,7 +26,7 @@ dialog { border: 0; border-radius: 22px; background: #251B5C; color: #fff; paddi
 <dialog id="d"><form method="dialog" id="f"><h2 id="t"></h2><div class="dim" id="n"></div><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Parola"><p id="x"></p><button type="button" id="v">Vazgeç</button> <button class="p">Gir</button></form></dialog>
 <script>
 // Aynı sayfa sitede de durabilir; orada API adresi aktarma sunucusudur
-const API = document.documentElement.dataset.api || '', AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English' }
+const API = document.documentElement.dataset.api || '', AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English', batak: 'Batak', pis: 'Pis Yedili' }
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); let rooms = [], sel = null
 async function load() {
   if (document.hidden) return

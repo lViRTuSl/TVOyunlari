@@ -64,6 +64,20 @@
             android:theme="@style/PolyTheme"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".kart.BatakActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/PolyTheme"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".kart.PisActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/PolyTheme"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".tabu.TabuActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode"
             android:exported="false"

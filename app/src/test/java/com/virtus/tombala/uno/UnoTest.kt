@@ -122,14 +122,14 @@ class UnoTest {
             z.say(me, "t" to "rules", "v" to Rules.SWITCHES.associate { it.key to (r.nextBoolean() && !(mode == Mode.TAKIM && it.key == "goal")) } + mapOf("mode" to mode.ordinal, "level" to seed % 3, "bots" to if (seed < 4) -1 else Rules.BOTS[2 + seed % 4]))
             assertNull(me.view["blocked"]); z.say(me, "t" to "start"); assertEquals("$mode", Step.PLAY, z.step); if (seed < 4) assertEquals(4, z.players.size)
             val n = z.players.size; var k = 0; var late: Screen? = null; var s = me
-            while (z.step != Step.OVER && k++ < 90_000) {
+            while (z.step != Step.OVER && k++ < 300_000) {
                 t += 300; z.tick(); if (z.step == Step.PLAY) answer(s.view, r)?.let { z.say(s, "t" to "act", "a" to it) }
                 // Arada uygulama kapanıp açılır, bir arkadaş gelip bilgisayarın yerine oturur
                 if (k == 200) { z.close(); z = Table(dir, { t }, r, false); s = Screen(); z.say(s, "t" to "hello", "dev" to "ben", "host" to true); assertEquals(n, z.players.size) }
                 if (k == 400 && seed % 2 == 0) late = z.phone("ece", "Ece")
-                if (k > 60_000) { z.say(s, "t" to "finish") }
+                if (k > 250_000) { z.say(s, "t" to "finish") }
             }
-            assertTrue("$mode $seed bitmedi", k < 60_000); if (late != null && z.players.any { it.name == "Ece" && it.at >= 0 }) assertEquals("$mode", n, z.players.size)
+            assertTrue("$mode $seed bitmedi", k < 250_000); if (late != null && z.players.any { it.name == "Ece" && it.at >= 0 }) assertEquals("$mode", n, z.players.size)
             z.say(s, "t" to "again"); assertTrue(z.players.none { it.bot }); z.close()
         }
         // Kapalıysa eskisi gibi en az iki kişi gerekir

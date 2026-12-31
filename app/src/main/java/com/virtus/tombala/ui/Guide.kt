@@ -1,5 +1,7 @@
 package com.virtus.tombala.ui
 
+import com.virtus.tombala.kart.BatakKind
+import com.virtus.tombala.kart.PisKind
 import com.virtus.tombala.uno.Mode
 
 /** Bir adım ya da bilgi. [card] doluysa simge yerine TVuno kartı, okey ya da scrubTV taşı çizilir. */
@@ -92,8 +94,8 @@ object Guides {
             Tip(Icon.PEOPLE, "Tek başına", "\"Bilgisayara karşı başla\"ya bas. Üç rakip oturur, süre işlemez, internet gerekmez."),
             Tip(Icon.CARDS, "Rakip sayısı ve gücü", "Bekleme ekranında artı ve eksiyle rakip sayısı, altında kolay, orta, zor seçilir."),
             Tip(Icon.BELL, "Onlar da unutur", "Bilgisayar TVUNO demeyi unutursa yakala. Sen unutursan o da seni yakalayabilir."),
-            Tip(Icon.QR, "Arkadaşlarınla", "QR kodu okutan katılır. Oyun sürerken gelen, sıradaki elde bir bilgisayarın yerine oturur."),
-            Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, kaydet ya da bitir."),
+            Tip(Icon.QR, "Arkadaşlarınla", "QR kodu okutan katılır. Oyun sürerken gelen, bir bilgisayarın yerine hemen oturur."),
+            Tip(Icon.BACK, "Menü", "Oyun sürerken adının yanındaki resme bas: arkadaş çağır, masadan kalk, kaydet ya da bitir."),
         )),
         GuidePage("Özel kartlar", "Son üçü yalnız bazı türlerde çıkar", listOf(
             Tip(Icon.CARDS, "Pas", "Sıradaki oyuncu bu turu kaçırır.", UnoCard("s", 0)),
@@ -283,12 +285,64 @@ object Guides {
         )),
     ))
 
+    private fun k(s: Int, r: Int) = UnoCard("kagit", s, r)
+    val BATAK = Guide("Batak", listOf(
+        GuidePage("Nasıl oynanır?", "Televizyonla ya da yalnız telefonla, eksik yerlere robot oturur", steps = true, tips = listOf(
+            Tip(Icon.QR, "Kur ve katıl", "Türü seç, QR kodu okut. Tek kişiysen \"Robotlara karşı başla\"ya bas."),
+            Tip(Icon.MONEY, "İhale", "Alacağın el sayısını söyle ya da pas de. En çok söyleyen ihaleyi alır."),
+            Tip(Icon.CARDS, "Koz", "İhaleyi alan kozu seçer ve eli açar. Koz öteki renkleri yener.", k(0, 14)),
+            Tip(Icon.CUP, "Eli al", "Yerdeki renge uy. En büyük kart, koz atıldıysa en büyük koz eli alır. İhalesini tutamayan batar."),
+        )),
+        GuidePage("Kurallar", "Hepsi kurulumdan açılıp kapanır", listOf(
+            Tip(Icon.CARDS, "Büyütme", "Yerdeki kartı geçebiliyorsan geçmek zorundasın.", k(1, 13)),
+            Tip(Icon.CARDS, "Koz atma", "İstenen renk elinde yoksa koz atarsın.", k(2, 12)),
+            Tip(Icon.CARDS, "Koz açma", "Yere koz düşmeden kozla el başlatılmaz. Elinde yalnız koz kaldıysa serbest.", k(0, 11)),
+            Tip(Icon.PEOPLE, "Eşli oyun", "Eli ortağın alıyorsa büyütmek ya da koz atmak zorunda değilsin."),
+            Tip(Icon.QUESTION, "Herkes pas derse", "Dağıtan en az ihalenin bir eksiğine alır. İstersen yeniden dağıtılır."),
+            Tip(Icon.MONEY, "Puan", "Her el 10 puan. İhaleyi tutamayan ihale × 10 eksi yazar, tek oyunda hiç el alamayan da batar."),
+        )),
+        GuidePage("Oyun türleri", "Eksik kişi yerine robot oturur, fazla gelen bekler", BatakKind.modes.mapIndexed { i, m -> Tip(Icon.CARDS, m.title, m.info, k(listOf(0, 1, 0, 3, 2, 1, 3)[i], listOf(14, 13, 12, 3, 4, 11, 8)[i])) }),
+        GuidePage("Telefonda", "", listOf(
+            Tip(Icon.PHONE, "Kart atmak", "Karta dokun, kalksın. Bir daha dokun ya da yukarı it, atılsın. Menüden tek dokunuşu açabilirsin."),
+            Tip(Icon.QUESTION, "Öner", "İhalede, koz seçerken ve oynarken iyi hamleyi yeşil çerçeveyle gösterir."),
+            Tip(Icon.EYE, "Son el", "Menüdeki \"Son eli göster\" az önce toplanan kartları açar."),
+            Tip(Icon.CLOCK, "Süre", "Hamle 20, 45, 90 saniye ya da sınırsız. Oyun 1, 3, 5, 7, 11 ya da 21 el sürer."),
+        )),
+    ))
+    val PIS = Guide("Pis Yedili", listOf(
+        GuidePage("Nasıl oynanır?", "2-8 kişi, televizyonla ya da yalnız telefonla", steps = true, tips = listOf(
+            Tip(Icon.QR, "Kur ve katıl", "Türü seç, QR kodu okut. Tek kişiysen üç robot karşına oturur."),
+            Tip(Icon.CARDS, "Kart at", "Yerdeki kartla aynı renkten ya da aynı sayıdan bir kart at. Yoksa bir kart çek.", k(2, 9)),
+            Tip(Icon.BELL, "Tek kart!", "Tek kartın kalırken düğmeye bas. Unutup yakalanan 2 kart çeker."),
+            Tip(Icon.CUP, "Kazan", "Kartını bitiren eli kazanır, ötekiler elindekiler kadar ceza alır. En az cezalı olan birincidir."),
+        )),
+        GuidePage("Özel kartlar", "Klasik türde. Kurulumdan değiştirilebilir", listOf(
+            Tip(Icon.CARDS, "Yedili", "Sıradaki 3 kart çeker. Onda da 7 varsa üstüne atar, ceza büyür.", k(0, 7)),
+            Tip(Icon.CARDS, "Vale", "Her kartın üstüne gider, rengi sen seçersin. Vale üstüne vale atılmaz.", k(1, 11)),
+            Tip(Icon.CARDS, "As", "Atan bir daha oynar.", k(3, 14)),
+            Tip(Icon.CARDS, "Sekizli", "Sıradaki oyuncu atlanır.", k(2, 8)),
+            Tip(Icon.CARDS, "Onlu", "Oyunun yönü değişir.", k(1, 10)),
+            Tip(Icon.CARDS, "Sinek", "\"Sinekle başla\" açıksa yere ilk atılan kart sinek olmalıdır.", k(2, 5)),
+        )),
+        GuidePage("Türler ve ceza puanı", "", PisKind.modes.mapIndexed { i, m -> Tip(Icon.CARDS, m.title, m.info, k(listOf(0, 1, 3)[i], 7)) } + listOf(
+            Tip(Icon.MONEY, "Elde kalanlar", "Vale 25, yedili 20, as 15, papaz, kız ve onlu 10, ötekiler sayısı kadar. Joker 50."),
+            Tip(Icon.BALL, "Katlama", "El valeyle biterse cezalar iki, yediliyle biterse üç katı yazılır."),
+            Tip(Icon.CLOCK, "Ne zaman biter?", "Tek el, 3, 5, 7 el ya da biri 250 puana ulaşınca. En düşük puan kazanır."),
+        )),
+        GuidePage("Telefonda", "", listOf(
+            Tip(Icon.PHONE, "Kart atmak", "Karta dokun, kalksın. Bir daha dokun ya da yukarı it, atılsın. Menüden tek dokunuşu açabilirsin."),
+            Tip(Icon.CARDS, "Renk seçmek", "Vale ya da joker atınca dört renk düğmesi çıkar, elinde kaç tane olduğu yazar."),
+            Tip(Icon.QUESTION, "Öner", "İyi hamleyi yeşil çerçeveyle gösterir. Kurulumdan kapatılabilir."),
+            Tip(Icon.PEOPLE, "5 kişi ve fazlası", "İki deste kullanılır. En çok 8 kişi oynar, sonra gelen bekler."),
+        )),
+    ))
+
     val APP = Guide("TV Oyunları", listOf(
         GuidePage("Uygulama kılavuzu", tips = listOf(
             Tip(Icon.REMOTE, "Kumanda", "Oklarla gez, OK ile seç, Geri ile dön. Telefonda dokunman yeter."),
             Tip(Icon.WIFI, "Telefonla katıl", "Oyundaki QR kodu kamerayla okut, uygulama gerekmez. Adını ve avatarını bir kez seçersin."),
             Tip(Icon.QR, "Uygulamayı indir", "Android telefonla ana ekrandaki kodu okut, inen dosyayı aç. iPhone'a gerekmez."),
-            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey, scrubTV ve takımlarla TabuTV."),
+            Tip(Icon.CUP, "Hangi oyun?", "Telefonsuz tombala. Telefonlarla MultiPoly, Çok Bilmiş, TVuno, Okey, Batak, Pis Yedili, scrubTV ve takımlarla TabuTV."),
             Tip(Icon.PHONE, "Televizyon yoksa", "Tombala ve TabuTV dışındakiler yalnız telefonla, tek başına da oynanır."),
             Tip(Icon.BACK, "Oyundan çıkmak", "Geri tuşuna bas. Uygulama önce sorar, oyunun saklanır."),
             Tip(Icon.RESUME, "Kaldığın yerden", "Yarım kalan oyun durur. Aynı oyunu yeniden aç, kaldığın yerden sürdür."),
@@ -302,10 +356,18 @@ object Guides {
             Tip(Icon.WIFI, "Bağlantı değişirse", "Wi-Fi'yi kapatsan da açsan da aynı yerden sürer. İnternet yoksa evdekiler oynamaya devam eder."),
             Tip(Icon.PHONE, "Sohbet", "Telefonda mor balona ya da Sohbet sekmesine dokun. Tombalada uzaktakiler yalnız izler."),
         )),
+        GuidePage("Masa yönetimi", "MultiPoly, Çok Bilmiş, TVuno, Okey, Batak, Pis Yedili, TabuTV ve scrubTV'de", tips = listOf(
+            Tip(Icon.BACK, "Masadan kalk", "Oyun sürerken menüden \"Masadan kalk\"a bas. İki kez sorulur, sonra elin ve puanın robota geçer."),
+            Tip(Icon.PEOPLE, "Masadakiler", "Aynı menüde kimin oynadığı, kimin robot olduğu, kimin beklediği görünür."),
+            Tip(Icon.REMOTE, "Oyuncu kaldırma", "Oyunu kuran \"Kaldır\"a basar. Oyun durmaz, o kişinin yerine robot oturur."),
+            Tip(Icon.BELL, "Bekleyeni oturtma", "Kapıdakini \"Al\" deyince boş robotun yerine geçer. Yer yoksa bekler, sen \"Oturt\"la alırsın."),
+            Tip(Icon.RESUME, "Geri dönmek", "Kalkan ya da kaldırılan \"Yeniden katıl\"a basar, kuran onaylarsa robotun yerini alır."),
+            Tip(Icon.QUESTION, "TabuTV", "Robot anlatamaz: kalkanın sırası takım arkadaşına geçer, takım boşalırsa oyun biter."),
+        )),
     ))
 
     /** Oyun seçimindeki sırayla; en sonda uygulamanın kendisi. */
-    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, OKEY, TABU, SCRUB, SCRUB_EN, APP)
+    val ALL = listOf(TOMBALA, MULTIPOLY, BILGI, TVUNO, OKEY, BATAK, PIS, TABU, SCRUB, SCRUB_EN, APP)
 }
 
 /** Kurulum ekranındaki tür simgeleri (uno.js MICON). */

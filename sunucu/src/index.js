@@ -10,7 +10,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import salon from './salon.html'
 
-const AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English', tabu: 'TabuTV' }, GAMES = Object.keys(AD)
+const AD = { tombala: 'Tombala', poly: 'MultiPoly', bilgi: 'Çok Bilmiş', uno: 'TVuno', okey: 'Okey', scrub: 'scrubTV', 'scrub-en': 'scrubTV English', batak: 'Batak', pis: 'Pis Yedili', tabu: 'TabuTV' }, GAMES = Object.keys(AD)
 const DAY = 86400e3, MIN = 60e3, MAX_ROOMS = 300, MAX_PER_IP = 12, MAX_GUESTS = 24
 /** Sayfanın nabzı: sunucuyu uyandırmadan cevaplanır, bu yüzden boş duran oyun ücretsiz süreyi harcamaz. */
 const BEAT = '{"t":"p"}'
@@ -68,7 +68,7 @@ async function page(req, env, path) {
   const [game, ...rest] = path.split('/'), dir = game == 'scrub-en' ? 'scrub' : game, name = rest.join('/') || 'index.html'
   if (!GAMES.includes(game) || game == 'tombala' || /\.\.|\.(bin|tsv|txt|tam|kok|ekli|kart|bilinen)$/.test(name)) return new Response('Bulunamadı', { status: 404 })
   if (!rest.length) return Response.redirect(new URL('/oyun/' + game + '/' + new URL(req.url).search, req.url), 302)
-  for (const d of [...new Set([dir, 'bilgi', 'poly', 'uno', 'okey', 'tabu'])]) {
+  for (const d of [...new Set([dir, 'iskambil', 'bilgi', 'poly', 'uno', 'okey', 'tabu'])]) {
     const r = await env.SAYFA.fetch(new Request(new URL('/' + d + '/' + name, req.url), { method: req.method, headers: req.headers }))
     if (r.status == 404) continue
     const h = new Headers(r.headers); h.set('Cache-Control', /\.(ttf|mp3)$/.test(name) ? 'public, max-age=86400' : 'no-cache'); h.set('Referrer-Policy', 'no-referrer')
