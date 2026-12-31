@@ -1,5 +1,5 @@
 name: masa
-# Batak, Pis Yedili ve masa yönetimi: tarayıcı denemesi, birim testler ve APK; [web] yalnız tarayıcı, [uyg] yalnız uygulama, [tv] sanal televizyon da.
+# Batak, Pis Yedili ve masa yönetimi: tarayıcı denemesi, birim testler ve APK; [web] yalnız tarayıcı, [oteki] yalnız öteki oyunlarda masadan kalkma, [uyg] yalnız uygulama.
 on:
   push:
     branches: [masa]
@@ -16,15 +16,14 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: |
           P=app/src/main/java/com/virtus/tombala; B="$P/poly/Json.kt $P/poly/Board.kt $P/poly/Market.kt $P/poly/Rules.kt $P/poly/Engine.kt $P/poly/Brain.kt $P/poly/Http.kt $P/poly/Room.kt $P/poly/Node.kt $P/poly/Party.kt $P/poly/Relay.kt $P/poly/Door.kt"
-          sed '/Ekran denemesi için yarısı/,$d' tools/poly/Masa.kt > /tmp/Tahta.kt
           kotlinc $B $P/kart/{Kart,Batak,Pis,Table}.kt tools/kart/Masa.kt -include-runtime -d /tmp/ka.jar 2>&1 | grep -v warning | head -30 &
-          kotlinc $B $P/quiz/{Bank,Quiz}.kt $P/uno/{Deck,Engine,Brain,Table}.kt tools/bilgi/Ekran.kt tools/uno/Masa.kt /tmp/Tahta.kt -include-runtime -d /tmp/cb.jar 2>&1 | grep -v warning | head -30 &
+          kotlinc $B $P/quiz/{Bank,Quiz}.kt $P/uno/{Deck,Engine,Brain,Table}.kt $P/okey/{Tiles,Engine,Brain,Table}.kt $P/scrub/{Words,Suffix,Engine,Brain,Table}.kt $P/tabu/{Deck,Tabu}.kt tools/online/Masa.kt -include-runtime -d /tmp/on.jar 2>&1 | grep -v warning | head -30 &
           mkdir -p /tmp/pw /tmp/o && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright@1.63.0 >/dev/null 2>&1; wait
       - run: |
           set +e; ln -s /tmp/pw/node_modules node_modules; mkdir -p /tmp/o/tek
-          timeout -k 5 340 node tools/kart/ekran.mjs /tmp/o java -cp /tmp/ka.jar > /tmp/o/ekran.txt 2>&1; A=$?; C=0
-          # Öteki oyunlar bozulmadı mı: [hepsi] ile bir kez
-          if [ "${{ contains(github.event.head_commit.message, '[hepsi]') }}" = true ]; then timeout -k 5 340 node tools/tek/ekran.mjs /tmp/o/tek java -cp /tmp/cb.jar > /tmp/o/tek/ekran.txt 2>&1; C=$?; fi
+          timeout -k 5 160 node tools/kart/oteki.mjs /tmp/o/tek java -cp /tmp/on.jar > /tmp/o/tek/ekran.txt 2>&1; C=$?; A=0
+          # [oteki]: yalnız öteki oyunlarda masadan kalkma
+          if [ "${{ contains(github.event.head_commit.message, '[oteki]') }}" != true ]; then timeout -k 5 340 node tools/kart/ekran.mjs /tmp/o java -cp /tmp/ka.jar > /tmp/o/ekran.txt 2>&1; A=$?; fi
           grep -hv ^TAMAM /tmp/o/ekran.txt /tmp/o/tek/ekran.txt || true; exit $((A + C))
       - if: always()
         run: |

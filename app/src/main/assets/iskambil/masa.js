@@ -221,10 +221,10 @@ function play(p, g) {
   put('hd', face(p) + '<div class="nme" id="nme"><b class="cut">' + esc(p.name) + '</b><small>' + O.mine(p, g) + ' · <span class="gold">' + dots(p.score) + ' puan</span></small></div><div class="grow"></div><small class="rt">' + O.hud(g) + '<br>' + (V.goal == 1 ? modeName() : V.round + (V.goal == 250 ? '. el' : '. el / ' + V.goal)) + '</small>')
   drawFeed()
   if (!y.turn) { pick = []; suitFor = -1 } if (suitFor >= 0 && V.hand.indexOf(suitFor) < 0) suitFor = -1
-  t = V.paused ? (V.held ? 'Oyun duraklatıldı' : 'Masayı açan cihaz bekleniyor') : tip ? tip.x : O.text(y, g)
+  t = V.paused ? (V.held ? 'Oyun duraklatıldı' : 'Masayı açan cihaz bekleniyor') : suitFor >= 0 ? 'Hangi renk olsun?' : tip ? tip.x : O.text(y, g)
   put('tu', '<div class="tu' + (V.paused ? '' : y.wait ? ' me' : nx ? ' nx' : '') + (t.length > 26 ? ' lg1' : '') + '"><h2>' + t + '</h2>' + (nx && !V.paused ? '<b class="nx2">Sonra sen, hazırlan</b>' : '') + '<span id="tm"></span></div>')
   s = V.paused ? '' : suitFor >= 0 ? suits('Rengi seç', 'color') + btn('nocolor', 'Vazgeç', 's') : O.acts(y, g); if (y.wait && V.rules.hint && !V.paused && suitFor < 0) { t = btn('help', 'Öner', 's tipb'); s = /^<div class="bidr/.test(s) ? s.slice(0, -6) + t + '</div>' : s + t }
-  put('ac', s); document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
+  $('inf').className = /class="(bidr|s4)"/.test(s) ? 'few' : ''; put('ac', s); document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
   render(); table()
   if (y.wait && !wasTurn) myTurn(); wasTurn = y.wait
 }

@@ -357,12 +357,12 @@ object Guides {
             Tip(Icon.PHONE, "Sohbet", "Telefonda mor balona ya da Sohbet sekmesine dokun. Tombalada uzaktakiler yalnız izler."),
         )),
         GuidePage("Masa yönetimi", "MultiPoly, Çok Bilmiş, TVuno, Okey, Batak, Pis Yedili, TabuTV ve scrubTV'de", tips = listOf(
-            Tip(Icon.BACK, "Masadan kalk", "Oyun sürerken menüden \"Masadan kalk\"a bas. İki kez sorulur, sonra elin ve puanın robota geçer."),
+            Tip(Icon.BACK, "Masadan kalk", "Menüden kalkarsın, iki kez sorulur. Elin ve puanın robota geçer."),
             Tip(Icon.PEOPLE, "Masadakiler", "Aynı menüde kimin oynadığı, kimin robot olduğu, kimin beklediği görünür."),
             Tip(Icon.REMOTE, "Oyuncu kaldırma", "Oyunu kuran \"Kaldır\"a basar. Oyun durmaz, o kişinin yerine robot oturur."),
-            Tip(Icon.BELL, "Bekleyeni oturtma", "Kapıdakini \"Al\" deyince boş robotun yerine geçer. Yer yoksa bekler, sen \"Oturt\"la alırsın."),
-            Tip(Icon.RESUME, "Geri dönmek", "Kalkan ya da kaldırılan \"Yeniden katıl\"a basar, kuran onaylarsa robotun yerini alır."),
-            Tip(Icon.QUESTION, "TabuTV", "Robot anlatamaz: kalkanın sırası takım arkadaşına geçer, takım boşalırsa oyun biter."),
+            Tip(Icon.BELL, "Bekleyeni oturtma", "Aldığın kişi robotun yerine geçer. Yer yoksa bekler, \"Oturt\"a basarsın."),
+            Tip(Icon.RESUME, "Geri dönmek", "\"Yeniden katıl\"a bas. Kuran onaylarsa robotun yerini alırsın."),
+            Tip(Icon.QUESTION, "TabuTV", "Robot anlatamaz, sıra takım arkadaşına geçer. Takım boşalırsa oyun biter."),
         )),
     ))
 

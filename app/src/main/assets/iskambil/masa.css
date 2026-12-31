@@ -21,3 +21,4 @@
 .lt { display: flex; justify-content: center; margin: .8em 0 } .lt div { width: 4.4em; margin: 0 .25em; font-size: .95em } .lt small { display: block; margin-top: .3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .deckn { position: absolute; left: 0; right: 0; bottom: -1.7em; text-align: center; font-weight: 700; color: #EBD6E8 }
 .wide .s4 b { display: none } .wide #ac .s4 .btn { min-height: 2.3em } .wide .s4 small { font-size: 1em } .wide .hp1 #inf { max-height: 100% } .wide #ac .bidr .btn.pas { min-width: 3em } .wide.dik #fd { display: none }
+.wide .few #fd { display: none } #ac .bidr .tipb { min-width: 4.2em }

@@ -55,7 +55,7 @@ Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).
 - `kart/Kart`: kartlar, tür ve ayar tanımı (`Kind`, `Opt`, `Rules`), `Engine` arayüzü. `kart/Batak`: ihale, gömme, koz, el alma, puan ve bilgisayar oyuncusu (kapı 8850). `kart/Pis`: özel kartlar, ceza, tek kart uyarısı ve bilgisayar oyuncusu (kapı 8860). `kart/Table`: ortak masa, kayıt, robotlar, masa yönetimi. `kart/KartActivity`: iki ekran.
 - `assets/iskambil/kagit.js`: kart çizimleri, `masa.js` ve `masa.css`: kurulum, masa, el ve canlandırmalar. `assets/batak/batak.js` ve `assets/pis/pis.js`: oyuna özgü orta alan, düğmeler ve olaylar. Ortak biçimlerin bir bölümü `uno/uno.css`'ten, sesler `uno/ses`'ten gelir.
 - Yeni bir ayar `Kind` listesine eklenir; kurulum ekranı kendiliğinden gösterir. Kural değişince `ui/Guide.kt` da güncellenir.
-- `masa` dalına her gönderimde `masa.yml` dener: `[web]` yalnız tarayıcı, `[uyg]` yalnız uygulama, `[hepsi]` öteki oyunların telefon denemesi de.
+- `masa` dalına her gönderimde `masa.yml` dener: `[web]` yalnız tarayıcı, `[uyg]` yalnız uygulama, `[oteki]` yalnız öteki oyunlarda masadan kalkma.
 
 ## Masa yönetimi
 

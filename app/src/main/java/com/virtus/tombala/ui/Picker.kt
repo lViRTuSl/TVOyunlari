@@ -110,14 +110,14 @@ internal class GameEntry(val title: String, val info: String, val screen: Class<
 internal val GAMES = listOf(
     GameEntry("Tombala", "20 kişiye kadar, tek ekranda", null, "tombala") { p, c -> tombalaArt(p, c) },
     GameEntry("MultiPoly", "İstanbul'da al, sat, kirala", PolyActivity::class.java, "poly") { p, c -> polyArt(p, c) },
-    GameEntry("Çok Bilmiş", "14 bin soruluk bilgi yarışması", QuizActivity::class.java, "bilgi") { p, c -> quizArt(p, c) },
-    GameEntry("TVuno", "Renk ve sayı eşle, kartını bitir", UnoActivity::class.java, "uno") { p, c -> unoArt(p, c) },
-    GameEntry("Okey", "Okey ve 101, tek başına da oynanır", OkeyActivity::class.java, "okey") { p, c -> okeyArt(p, c) },
-    GameEntry("Batak", "İhale, koz ve 7 tür, tek başına da", BatakActivity::class.java, "batak") { p, c -> batakArt(p, c) },
-    GameEntry("Pis Yedili", "Yediyi yapıştır, kartını bitir", PisActivity::class.java, "pis") { p, c -> pisArt(p, c) },
-    GameEntry("TabuTV", "Yasak kelimeyi söylemeden anlat", TabuActivity::class.java, "tabu") { p, c -> tabuArt(p, c) },
-    GameEntry("scrubTV", "Harflerle kelime kur, puan topla", ScrubActivity::class.java, "scrub") { p, c -> scrubArt(p, c, false) },
-    GameEntry("scrubTV English", "Oynarken İngilizce öğren, A1-C2", ScrubEnglishActivity::class.java, "scrub-en") { p, c -> scrubArt(p, c, true) },
+    GameEntry("Çok Bilmiş", "14 bin soruluk yarışma", QuizActivity::class.java, "bilgi") { p, c -> quizArt(p, c) },
+    GameEntry("TVuno", "Renk ve sayı eşle, bitir", UnoActivity::class.java, "uno") { p, c -> unoArt(p, c) },
+    GameEntry("Okey", "Okey ve 101, tek başına da", OkeyActivity::class.java, "okey") { p, c -> okeyArt(p, c) },
+    GameEntry("Batak", "İhale, koz ve 7 tür", BatakActivity::class.java, "batak") { p, c -> batakArt(p, c) },
+    GameEntry("Pis Yedili", "Yediyi yapıştır, bitir", PisActivity::class.java, "pis") { p, c -> pisArt(p, c) },
+    GameEntry("TabuTV", "Yasak kelimesiz anlat", TabuActivity::class.java, "tabu") { p, c -> tabuArt(p, c) },
+    GameEntry("scrubTV", "Harflerle kelime kur", ScrubActivity::class.java, "scrub") { p, c -> scrubArt(p, c, false) },
+    GameEntry("scrubTV English", "Oyunla İngilizce, A1-C2", ScrubEnglishActivity::class.java, "scrub-en") { p, c -> scrubArt(p, c, true) },
 )
 
 /** Kılavuzların ardından gelen sıra: uygulamayı indirme ekranı. */
@@ -147,7 +147,7 @@ fun PickerView(w: Float, h: Float, clock: LongState, resume: Boolean, active: Bo
             if (r > 0) Spacer(Modifier.height(gap.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
                 for ((i, g) in line) Column {
-                    GameCard(cw, ch, g.title, if (i == 0 && resume) "Yarım kalan oyunun duruyor" else g.info, active, if (i == 0) focus else null, clock, { onGame(i) }) { g.art(this, it, clock) }
+                    GameCard(cw, ch, g.title, if (i == 0 && resume) "Yarım oyunun duruyor" else g.info, active, if (i == 0) focus else null, clock, { onGame(i) }) { g.art(this, it, clock) }
                     Spacer(Modifier.height(14.dp))
                     TvButton("Nasıl oynanır", { onGuide(i) }, Modifier.width(cw.dp), active = active, height = 66.dp, size = 32f, requester = if (i == last) back else null)
                 }
@@ -172,7 +172,7 @@ private fun GameCard(w: Float, h: Float, title: String, info: String, active: Bo
                     clipPath(p) { art(pens) }
                 })
                 Spacer(Modifier.height((if (slim) 12 else 30).dp))
-                Label(title, if (slim) 50f else 70f, t.text)
+                Label(title, if (!slim) 70f else if (w < 400f && title.length > 12) 42f else 50f, t.text)
                 Label(info, if (slim) 26f else 34f, t.textDim, Modifier.width((w - (if (slim) 24f else 60f)).dp).padding(top = 4.dp), bold = false, align = TextAlign.Center, lines = if (slim) 1 else 2)
             }
         }
