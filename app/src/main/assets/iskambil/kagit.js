@@ -37,7 +37,7 @@ var Kagit = (function () {
     }
     var t = letter(r), f = ink(s), cor = text(t == '10' ? 14 : 15, 27, 27, t, f) + sym(s, 15, 41, .95)
     h += cor + '<g transform="rotate(180 50 75)">' + cor + '</g>'
-    if (r == 14) h += '<circle cx="50" cy="75" r="30" fill="none" stroke="' + f + '" stroke-width="1" opacity=".25"/><circle cx="50" cy="75" r="26" fill="' + TON[s] + '" opacity=".12"/>' + sym(s, 50, 75, 2.350) + '<path d="M50 41v-8M50 109v8M23 57l-6-4M77 57l6-4M23 93l-6 4M77 93l6 4" stroke="' + TON[s] + '" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>'
+    if (r == 14) h += '<circle cx="50" cy="75" r="30" fill="none" stroke="' + f + '" stroke-width="1" opacity=".25"/><circle cx="50" cy="75" r="26" fill="' + TON[s] + '" opacity=".12"/>' + sym(s, 50, 75, 2.350) + ''
     else if (r > 10) h += '<rect x="26" y="13" width="48" height="124" rx="5" fill="' + TON[s] + '" opacity=".10"/><g>' + half(s, r) + '</g><g transform="rotate(180 50 75)">' + half(s, r) + '</g><path d="M24 75H76" stroke="#fff" stroke-width="1.500"/>'
     else for (l = PIP[r], i = 0; i < l.length; i++) h += sym(s, 50 + l[i][0] * 16.500, 28 + l[i][1] * 94, .95, null, l[i][1] > .5)
     return memo1[c] = h + '</svg>'

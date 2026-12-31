@@ -1,12 +1,12 @@
 # TV Oyunları: devir teslim belgesi
 
-Son güncelleme: 2026-12-30 · Yayıncı: ViRTuS · Yapay zekâ talimatları: `AGENTS.md` · Her iş, §11 **İş günlüğü** bölümüne aynı iş içinde yazılır.
+Son güncelleme: 2027-01-01 · Yayıncı: ViRTuS · Yapay zekâ talimatları: `AGENTS.md` · Her iş, §11 **İş günlüğü** bölümüne aynı iş içinde yazılır.
 
 Bu belge, projeyi hiç bilmeyen birinin ya da başka bir yapay zekânın kaldığı yerden sürdürebilmesi için yazıldı. Oyun oyun dosya anlatımı `README.md` içindedir; burada durum, mimari, yayın, kararlar, açık işler ve geçmiş vardır.
 
 ## 1. Amaç ve kapsam
 
-Android TV, büyük ekran ve telefon için tek uygulamada sekiz oyun. Asıl fikir: gerçek kart ve taş olmayan ortamda televizyonu açıp kalabalık bir grubun keyifli vakit geçirmesi. Tasarım canlı, renkli, animasyonlu; her şey televizyon kumandasıyla yapılabilir.
+Android TV, büyük ekran ve telefon için tek uygulamada on oyun. Asıl fikir: gerçek kart ve taş olmayan ortamda televizyonu açıp kalabalık bir grubun keyifli vakit geçirmesi. Tasarım canlı, renkli, animasyonlu; her şey televizyon kumandasıyla yapılabilir.
 
 | Oyun | Kısaca |
 | --- | --- |
@@ -15,6 +15,8 @@ Android TV, büyük ekran ve telefon için tek uygulamada sekiz oyun. Asıl fiki
 | **Çok Bilmiş** | Bilgi yarışması, 1-20 oyuncu; soru televizyonda, cevap telefonda |
 | **TVuno** | Renk ve sayı eşlemeli kart oyunu, 2-10 oyuncu, sekiz tür |
 | **Okey** | Düz okey ve 101; ıstaka telefonda |
+| **Batak** | İhaleli, eşli, koz maça, gömmeli ve 3-5-8; 3 ya da 4 kişi, eksik yere robot |
+| **Pis Yedili** | 2-8 oyuncu, üç tür ve ev kuralları |
 | **TabuTV** | Takımlarla yasak kelime; kart telefonda, aynı oda ister |
 | **scrubTV** / **scrubTV English** | Harf taşlarıyla kelime oyunu, Türkçe ve İngilizce öğreten iki ayrı oyun, 1-8 kişi |
 
@@ -25,6 +27,7 @@ Adlar, çizimler, kartlar ve tahtalar projeye özgüdür; başka markaların ad�
 | | |
 | --- | --- |
 | Yayındaki sürüm | **2.0.0** (versionCode 38, 2026-12-29), GitHub Releases |
+| Hazırlanan sürüm | **2.1.0** (versionCode 39), `masa` dalında: Batak, Pis Yedili, masa yönetimi. **Yayınlanmadı, sahibinin onayı bekleniyor**; `main`'e alınmadı |
 | Paket | `com.virtus.tombala` (ilk adı TombalaTV'den kalma, değişmez), minSdk 21, targetSdk 35 |
 | Online sunucu | Cloudflare Workers, `main`'den kendiliğinden kurulur; son kurulum 2026-12-29'daki 2.0.0 commit'iyle başarılı |
 | `online` dalı | `main`'den 1 commit ileride (`d6d640e`): yalnız "canlı sunucudaki sayfalar güncel mi" denetimi, uygulamayı etkilemez |
@@ -39,9 +42,11 @@ app/src/main/java/com/virtus/tombala/
   poly/                  MultiPoly + ortak altyapı: Node, Http (yerel sunucu), Party (ortak oyun sunucusu), Door (giriş kapısı),
                          Relay, Online (uzaktan oyun), Room, Engine, Rules, Board, Market, Brain
   quiz/ uno/ okey/ tabu/ scrub/   Öteki oyunlar: kurallar (Engine), masa (Table), bilgisayar oyuncusu (Brain), ekran (Activity)
+  kart/                  Batak ve Pis Yedili: ortak kart, ayar ve masa (Kart, Table), iki oyunun kuralları ve robotları (Batak, Pis)
   Update.kt Fetch.kt Roots.kt      Kendini güncelleme, dosya alma, eski Android için sertifika kökleri
   Quality.kt Sharp.kt    Cihaza göre çizim kalitesi, 4K katmanı
-app/src/main/assets/     Telefon ve televizyon sayfaları (ES5, eski WebView): poly, bilgi (ortak.js, davet.js), uno, okey, tabu, scrub, ses
+app/src/main/assets/     Telefon ve televizyon sayfaları (ES5, eski WebView): poly, bilgi (ortak.js, davet.js), uno, okey, tabu, scrub, ses;
+                         iskambil (Batak ve Pis Yedili'nin ortak masası ve kart çizimleri), batak, pis
 app/imza/parmakizi.txt   Yayın APK'sında beklenen iki sertifikanın parmak izi (gizli değil)
 kartlar/                 tabu.txt, scrub-tr.txt, scrub-en.txt: uygulamalar bunları `main`'den canlı okur
 sunucu/, wrangler.jsonc  Online oyun aktarma sunucusu (Cloudflare Workers + Durable Objects)
@@ -58,6 +63,7 @@ licenses/                Yazı tipi, ses, sözlük ve soru paketi lisansları
 - **Giriş (2.0.0):** her oyun açılır açılmaz ekranda QR, 6 haneli kod ve "Davet gönder" (Android paylaşım menüsü: SMS, WhatsApp vb.) durur. Aynı kod evde ve uzakta çalışır; uygulama önce Wi-Fi'yi, sonra interneti dener. Girmek isteyeni kuran onaylar; bir kez alınan kopup dönünce yeniden sorulmaz. Şifre isteğe bağlıdır, kapalı gelir. İsim ve avatar bir kez sorulur.
 - **Uzaktan oyun:** `sunucu/` yalnız açık oyun listesini, kodları ve mesaj aktarımını yapar; oyun mesajlarını saklamaz. İnternet yoksa evdekiler QR ile oynamayı sürdürür. TabuTV listede çıkmaz; tombala uzaktan yalnız izlenir.
 - **Bilgisayar oyuncuları:** boş yerlere eklenir, sayısı + ve − ile seçilir, avatarı robottur; yalnız o koltuğun görebildiğini kullanır.
+- **Masa yönetimi (2.1.0):** oyun sürerken oyuncu iki onayla kalkar, kuran birini kaldırır ya da bekleyeni oturtur; boşalan yere eli ve puanıyla robot geçer (`quit`, `kick`, `sit`; her oyunun `Table`'ındaki `rise` ve `sit`). Tombalada yoktur: tek ekrandan oynanır, telefonla katılan olmaz. TabuTV'de robot yoktur, sıra takım arkadaşına geçer. Eski uygulama yeni sayfayla çalışsın diye düğmeler yalnız durumda `mt` varsa görünür.
 - **Dayanıklılık:** kopan oyuncu aynı yere döner; oyunlar kaydedilir ve uygulama kapansa da sürer; zayıf cihazda kalite kendiliğinden iner (1-1,5 GB bellek, Android 5'ten başlayarak).
 - **Canlı içerik:** `kartlar/` dosyaları `main`'de değişince uygulamalar yeni sürüm olmadan alır. Bu yüzden orası da canlı yayındır.
 
@@ -65,7 +71,7 @@ licenses/                Yazı tipi, ses, sözlük ve soru paketi lisansları
 
 - `./gradlew testDebugUnitTest assembleDebug` (JDK 21). Ekran görüntüsü testleri Robolectric ile çalışır ve `app/build/shots`'a yazar.
 - Oyun başına Android'siz deneme: `tools/<oyun>/Masa.kt` ve `.mjs` tarayıcı senaryoları.
-- GitHub akışları dala göre çalışır: `bilgi`, `tvuno`, `okey`, `tabutv`, `scrubtv`, `multipoly`, `tekbasina`, `online`, `dayan` dallarına gönderim kendi denemesini başlatır; commit mesajındaki `[web]`, `[tel]`, `[apk]`, `[tv]`, `[hepsi]` kapsamı seçer, `[skip ci]` hiç başlatmaz. `tv.yml` ve `ses.yml` elle çalışır.
+- GitHub akışları dala göre çalışır: `bilgi`, `tvuno`, `okey`, `tabutv`, `scrubtv`, `multipoly`, `tekbasina`, `online`, `dayan`, `masa` dallarına gönderim kendi denemesini başlatır; commit mesajındaki `[web]`, `[tel]`, `[apk]`, `[tv]`, `[hepsi]` kapsamı seçer, `[skip ci]` hiç başlatmaz. `tv.yml` ve `ses.yml` elle çalışır.
 - `main`'e `app/**`, Gradle dosyaları ya da `build.yml` değişikliği gidince test + derleme koşar, **yayın çıkmaz**.
 - Çıktı dalları (`*-out`, `*-apk`, `*-a30`, `tv-out*`, `ses-*`, `voice-out`) akışların bıraktığı görüntü, ses ve APK'lardır; kaynak değildir. Buralardaki APK'lar geçici imzalıdır ve yayındaki uygulamanın üstüne kurulmaz.
 
@@ -95,6 +101,8 @@ Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı es
 - Depo herkese açık kalır (uygulama güncellemeyi buradan alır).
 - Seslendirme ve görüntüler GitHub derleme süresi harcar; gereksiz üretme.
 
+**Batak ve Pis Yedili (varsayılanlar bu işte seçildi, sahibi değiştirebilir):** Batak ihaleli başlar, en az ihale 5 (eşli ve 3 kişi gömmelide 7), büyütme ve koz atma zorunlu, koz çıkmadan kozla açılmaz, herkes pas derse dağıtan bir eksiğine alır, her el 10 puan, batan ihale × 10 eksi yazar, oyun 5 el. Pis Yedili'de 7 üç çektirir ve üst üste biner, vale renk seçer, as bir daha oynatır, 8 atlatır, 10 yönü çevirir, ilk kart sinek, tek kart uyarısı açık, oyun 5 el. Bahis, çanak ve kozsuz ihale eklenmedi.
+
 ## 9. Bilinen sorunlar ve sınırlar
 
 - Tarayıcıdan giren oyuncu, güvenlik kuralı yüzünden ev ağını deneyemez, hep internetten bağlanır.
@@ -106,9 +114,10 @@ Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı es
 
 ## 10. Açık işler
 
-1. 2.0.0'ın gerçek televizyon, telefon ve iki ayrı evde denenmesi; çıkan sorunlar.
-2. Tombalanın uzaktan oynanması (şimdilik yalnız izlenir).
-3. Birleşmiş eski çalışma dallarının ve çıktı dallarının temizliği (sahibinin onayıyla).
+1. 2.1.0'ın yayını: sahibinin onayı gelince `masa` dalı `main`'e alınır, §6'daki gibi yayınlanır. Batak ve Pis Yedili'nin kendi konuşma kayıtları yok, TVuno'nun genel sesleri kullanılıyor.
+2. 2.0.0'ın gerçek televizyon, telefon ve iki ayrı evde denenmesi; çıkan sorunlar.
+3. Tombalanın uzaktan oynanması (şimdilik yalnız izlenir).
+4. Birleşmiş eski çalışma dallarının ve çıktı dallarının temizliği (sahibinin onayıyla).
 
 ## 11. İş günlüğü
 

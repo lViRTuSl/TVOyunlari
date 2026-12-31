@@ -15,7 +15,7 @@ return {
   center: function (g) {
     var U = K.U(), i, a, dg, h = '', col = Kagit.TON[g.color], w = P.cw, d = deck(), q = pile(), f = $('felt'), fw = (board ? 38 : Math.min(vw() / U - 1, w / U * 3.300)) * U, fh = (board ? 21.500 : Math.min(17, w / U * 1.900 + 3)) * U
     f.style.cssText = K.at(P.cx - fw / 2, P.cy - fh / 2) + 'width:' + fw + 'px;height:' + fh + 'px'; if (K.tall()) f.style.cssText = K.at(P.cx - 17 * U, P.cy - 9 * U) + 'width:' + 34 * U + 'px;height:' + 18 * U + 'px'
-    $('glow').style.background = 'radial-gradient(ellipse at ' + P.cx.toFixed(0) + 'px ' + P.cy.toFixed(0) + 'px, ' + col + ' 0%, rgba(0,0,0,0) ' + (board ? 58 : 46) + '%)'
+    $('glow').style.background = 'radial-gradient(' + (board ? 'ellipse' : 'circle') + ' at ' + P.cx.toFixed(0) + 'px ' + P.cy.toFixed(0) + 'px, ' + col + ' 0%, rgba(0,0,0,0) ' + (board ? 58 : 46) + '%)'
     for (i = 0; i < 14; i++) { a = i * 2 * Math.PI / 14; dg = Math.atan2(Math.cos(a) * P.ry, -Math.sin(a) * P.rx) * 180 / Math.PI + (g.dir < 0 ? 180 : 0); var dl = ((g.dir > 0 ? i : 14 - i) * .11).toFixed(2); h += '<i style="' + K.at(P.cx + Math.cos(a) * P.rx * U, P.cy + Math.sin(a) * P.ry * U) + 'color:#F2C450;transform:rotate(' + dg.toFixed(0) + 'deg)"><b style="animation-delay:' + dl + 's;-webkit-animation-delay:' + dl + 's"></b></i>' }
     put('ring', h)
     h = '<div class="dk" style="' + K.at(d[0], d[1]) + 'width:' + w + 'px;margin:' + -w * .75 + 'px 0 0 ' + -w / 2 + 'px">' + (g.deck > 20 ? '<div class="u2">' + Kagit.back + '</div>' : '') + (g.deck > 1 ? '<div class="u1">' + Kagit.back + '</div>' : '') + (g.deck ? Kagit.back : '<div class="mt"></div>') + '<span>' + g.deck + '</span></div>'
@@ -25,7 +25,7 @@ return {
     if (g.pen) h += '<div class="pn' + (g.pen > 5 ? ' hot' : '') + '" style="' + K.at(P.cx, board ? P.cy - (K.tall() ? 7.400 : 8.800) * U : P.cy - w * .700) + '">+' + g.pen + '</div>'
     put('mid', h)
   },
-  hud: function (g) { return '<span class="tz">' + Kagit.icon(g.color) + Kagit.NAMES[g.color] + '</span>' + (g.pen ? ' <span class="dim">Ceza +' + g.pen + '</span>' : '') },
+  hud: function (g) { return '<span class="tz">' + Kagit.icon(g.color) + Kagit.NAMES[g.color] + '</span>' + (g.pen && !board ? ' <span class="dim">Ceza +' + g.pen + '</span>' : '') },
   badge: function (p) { return p.cards }, sub: function (p) { return dots(p.score) + ' puan' },
   scls: function (p) { return p.cards == 1 ? ' one' : '' }, mark: function (p) { return p.said && p.cards == 1 ? '<strong>TEK KART!</strong>' : '' },
   mine: function (p) { return p.cards + ' kart' },

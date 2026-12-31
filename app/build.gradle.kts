@@ -11,8 +11,8 @@ android {
         applicationId = "com.virtus.tombala"
         minSdk = 21
         targetSdk = 35
-        versionCode = 38
-        versionName = "2.0.0"
+        versionCode = 39
+        versionName = "2.1.0"
         // Uygulamanın yeni sürüme baktığı adres; kaynak değişirse yalnız burası değişir
         buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repositories/1509914598/releases/latest\"")
         // Ana ekrandaki "Uygulamayı indir" kodu: hep son sürümün sabit adlı dosyası (build.yml her yayına koyar)

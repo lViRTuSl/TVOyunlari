@@ -16,7 +16,7 @@ return {
   sync: function (g) { trk = g.trick.slice(); hold = -1 },
   center: function (g) {
     var w = P.cw * 2.900, h = P.cw * 2.720, f = $('felt'), U = K.U(); if (board && !K.tall()) { w = 40 * U; h = 23.500 * U } f.style.cssText = K.at(P.cx - w / 2, P.cy - h / 2) + 'width:' + w + 'px;height:' + h + 'px'
-    $('glow').style.background = g.trump < 0 ? 'none' : 'radial-gradient(ellipse at ' + P.cx.toFixed(0) + 'px ' + P.cy.toFixed(0) + 'px, ' + Kagit.TON[g.trump] + ' 0%, rgba(0,0,0,0) 45%)'; mid()
+    $('glow').style.background = g.trump < 0 ? 'none' : 'radial-gradient(' + (board ? 'ellipse' : 'circle') + ' at ' + P.cx.toFixed(0) + 'px ' + P.cy.toFixed(0) + 'px, ' + Kagit.TON[g.trump] + ' 0%, rgba(0,0,0,0) 45%)'; mid()
   },
   hud: function (g) { return (g.trump >= 0 ? tz(g.trump, 'Koz') : '') + (g.bidder >= 0 && !solo() && g.phase != 'BID' ? ' <span class="dim">İhale ' + g.high + (board ? ', ' + K.nm(g.bidder) : '') + '</span>' : '') || 'İhale' },
   badge: function (p, g) { return g.phase == 'PLAY' ? V.teams ? p.sum : p.took : p.cards },

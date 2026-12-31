@@ -223,7 +223,7 @@ function play(p, g) {
   if (!y.turn) { pick = []; suitFor = -1 } if (suitFor >= 0 && V.hand.indexOf(suitFor) < 0) suitFor = -1
   t = V.paused ? (V.held ? 'Oyun duraklatıldı' : 'Masayı açan cihaz bekleniyor') : tip ? tip.x : O.text(y, g)
   put('tu', '<div class="tu' + (V.paused ? '' : y.wait ? ' me' : nx ? ' nx' : '') + (t.length > 26 ? ' lg1' : '') + '"><h2>' + t + '</h2>' + (nx && !V.paused ? '<b class="nx2">Sonra sen, hazırlan</b>' : '') + '<span id="tm"></span></div>')
-  s = V.paused ? '' : suitFor >= 0 ? suits('Rengi seç', 'color') + btn('nocolor', 'Vazgeç', 's') : O.acts(y, g); if (y.wait && V.rules.hint && !V.paused && suitFor < 0) s += btn('help', 'Öner', 's tipb')
+  s = V.paused ? '' : suitFor >= 0 ? suits('Rengi seç', 'color') + btn('nocolor', 'Vazgeç', 's') : O.acts(y, g); if (y.wait && V.rules.hint && !V.paused && suitFor < 0) { t = btn('help', 'Öner', 's tipb'); s = /^<div class="bidr/.test(s) ? s.slice(0, -6) + t + '</div>' : s + t }
   put('ac', s); document.body.classList[y.turn && !V.paused ? 'add' : 'remove']('mine')
   render(); table()
   if (y.wait && !wasTurn) myTurn(); wasTurn = y.wait
@@ -246,7 +246,7 @@ function render() {
     var x = l[i], d = els[x]; delete seen[x]
     if (!d) { d = els[x] = document.createElement('div'); d.className = 'hc'; d.innerHTML = Kagit.face(x) + '<s></s>'; d.style.width = c + 'px'; d.style.height = ch + 'px'; go(d, O.from(), 0); box.appendChild(d); d.offsetWidth; if (prevHand) { d.classList.add('new'); PS.draw(); (function (d) { setTimeout(function () { d.classList.remove('new') }, 2600) })(d) } }
     if (d.style.width != c + 'px') { d.style.width = c + 'px'; d.style.height = ch + 'px' }
-    var ok = legal(x) || bury; d.classList[ok ? 'add' : 'remove']('ok'); d.classList[V.my.turn && !ok && V.ok.length ? 'add' : 'remove']('dim1'); d.classList[tip && (tip.c === x || tip.l && tip.l.indexOf(x) >= 0) ? 'add' : 'remove']('tp'); d.classList[pick.indexOf(x) >= 0 ? 'add' : 'remove']('pk')
+    var ok = legal(x) || bury; d.classList[ok && V.ok.length < l.length ? 'add' : 'remove']('ok'); d.classList[V.my.turn && !ok && V.ok.length ? 'add' : 'remove']('dim1'); d.classList[tip && (tip.c === x || tip.l && tip.l.indexOf(x) >= 0) ? 'add' : 'remove']('tp'); d.classList[pick.indexOf(x) >= 0 ? 'add' : 'remove']('pk')
   }
   for (k in seen) (function (d, k) { delete els[k]; d.classList.add('gone'); d.style.zIndex = 300; go(d, O.to(), 6); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d) }, 420) })(els[k], k)
   prevHand = order; if (order.indexOf(focus) < 0) focus = -1; place()
@@ -294,7 +294,7 @@ function feel(ev, fresh) { var p = me(), i; if (!p || !V.g || fresh) return; for
 App.msg = function (m) { if (m.t != 'tip' || !V || !V.g) return; tip = m.v; tip.rev = V.g.rev; if (tip.c != null) focus = tip.c; if (tip.l) pick = tip.l.slice(); draw() }
 
 // Süre
-function time() { var t = $('tm'); if (!t || !V) return; var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000); if (V.left < 0) { t.textContent = ''; return } var s = V.step == 'PLAY' && V.g && V.g.wait.some(function (a) { return seat(a).bot }) ? '' : board && V.step == 'PLAY' ? (l <= 15 ? l : '') : l + ' sn'; if (t.textContent != s) t.textContent = s }
+function time() { var t = $('tm'); if (!t || !V) return; if (V.paused) { t.textContent = ''; return } var l = Math.ceil(Math.max(0, frozen >= 0 ? frozen : endAt - Date.now()) / 1000); if (V.left < 0) { t.textContent = ''; return } var s = V.step == 'PLAY' && V.g && V.g.wait.some(function (a) { return seat(a).bot }) ? '' : board && V.step == 'PLAY' ? (l <= 15 ? l : '') : l + ' sn'; if (t.textContent != s) t.textContent = s }
 setInterval(time, 250)
 
 // Düğmeler

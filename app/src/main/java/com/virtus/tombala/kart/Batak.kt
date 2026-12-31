@@ -5,25 +5,25 @@ import kotlin.random.Random
 
 /** Batak ve türleri. */
 object BatakKind : Kind("batak", listOf(
-    Mode("İhaleli", "4 kişi, herkes tek. En çok el söyleyen kozu seçer", 4, 4),
-    Mode("Eşli", "Karşılıklı ortaklar, ihale takımca tutulur", 4, 4, teams = true),
-    Mode("Koz Maça", "İhale yok, herkes alacağı eli söyler", 4, 4),
+    Mode("İhaleli", "Herkes tek, en çok söyleyen kozu seçer", 4, 4),
+    Mode("Eşli", "Ortaklar karşılıklı, ihale takımca", 4, 4, teams = true),
+    Mode("Koz Maça", "İhalesiz, herkes alacağı eli söyler", 4, 4),
     Mode("Gömmeli 3 kişi", "16'şar kart, 4 kart gömülür", 3, 3),
     Mode("Gömmeli 4 kişi", "12'şer kart, 4 kart gömülür", 4, 4),
     Mode("Eşli gömmeli", "Ortaklı, 4 kart gömülür", 4, 4, teams = true),
-    Mode("3-5-8", "3 kişi. Dağıtan 8, sonraki 5, öteki 3 el almalı", 3, 3),
+    Mode("3-5-8", "3 kişi: dağıtan 8, sonraki 5, öteki 3 el", 3, 3),
 ), listOf(
     Opt("hands", "Oyun kaç el sürsün?", "", 5, listOf(1, 3, 5, 7, 11, 21), listOf("Tek", "3", "5", "7", "11", "21")),
-    Opt("min", "En az ihale", "", 0, listOf(0, 4, 5, 6, 7, 8), listOf("Türe göre", "4", "5", "6", "7", "8"), setOf(0, 1, 3, 4, 5)),
+    Opt("min", "En az ihale", "", 0, listOf(0, 4, 5, 6, 7, 8), listOf("Oto", "4", "5", "6", "7", "8"), setOf(0, 1, 3, 4, 5)),
     Opt("pass", "Herkes pas derse", "", 0, listOf(0, 1), listOf("Dağıtan alır", "Yeniden dağıt"), setOf(0, 1, 3, 4, 5)),
     Opt("score", "Tutan ihale", "", 0, listOf(0, 1), listOf("Her el 10", "İhale × 10, fazlası 1"), setOf(0, 1, 3, 4, 5)),
-    Opt("raise", "Büyütme zorunlu", "Yerdeki kartı geçebiliyorsan geçmek zorundasın.", 1),
+    Opt("raise", "Büyütme zorunlu", "Yerdekini geçebiliyorsan geçmek zorundasın.", 1),
     Opt("ruff", "Koz atma zorunlu", "İstenen renk elinde yoksa koz atarsın.", 1),
     Opt("open", "Koz çıkmadan açılmaz", "Yere koz düşmeden kozla el başlatılmaz.", 1),
-    Opt("mate", "Ortak alırken serbest", "Eli ortağın alıyorsa büyütmek ya da koz atmak zorunda değilsin.", 1, only = setOf(1, 5)),
-    Opt("zero", "Hiç el alamayan batar", "İhaleyi almayan da sıfır çekerse ihale kadar eksi yazar.", 1, only = setOf(0, 3, 4)),
-    Opt("hint", "Yardımcı", "Öner düğmesi hangi kartın iyi olduğunu söyler.", 1),
-    Opt("joke", "Şakacı mod", "Önemli anlarda ekrana kısa espriler yazılır.", 1),
+    Opt("mate", "Ortak alırken serbest", "Büyütmek ya da koz atmak zorunda değilsin.", 1, only = setOf(1, 5)),
+    Opt("zero", "Hiç el alamayan batar", "Sıfır çeken, ihale kadar eksi yazar.", 1, only = setOf(0, 3, 4)),
+    Opt("hint", "Yardımcı", "Öner düğmesi iyi hamleyi gösterir.", 1),
+    Opt("joke", "Şakacı mod", "Önemli anlarda kısa espriler yazılır.", 1),
 )) {
     override fun deal(r: Rules, n: Int, rnd: Random, dealer: Int) = Batak(r, n, rnd, null, dealer)
     override fun load(r: Rules, m: Obj, rnd: Random) = Batak(r, m.i("n"), rnd, m)

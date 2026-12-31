@@ -5,9 +5,9 @@ import kotlin.random.Random
 
 /** Pis Yedili ve ev kuralları. */
 object PisKind : Kind("pis", listOf(
-    Mode("Klasik", "7 üç çektirir, as bir daha oynatır, vale renk seçer", 2, 8),
-    Mode("Ev usulü", "7 iki çektirir, as sıradakini atlatır, 8 yönü çevirir", 2, 8, mapOf("seven" to 2, "ace" to 1, "eight" to 1, "ten" to 1)),
-    Mode("Jokerli", "İki joker eklenir: sıradaki 5 çeker, rengi sen seçersin", 2, 8, mapOf("joker" to 5)),
+    Mode("Klasik", "7 üç çektirir, as bir daha oynatır", 2, 8),
+    Mode("Ev usulü", "7 iki çektirir, as atlatır, 8 yön çevirir", 2, 8, mapOf("seven" to 2, "ace" to 1, "eight" to 1, "ten" to 1)),
+    Mode("Jokerli", "İki joker: sıradaki 5 çeker, renk seçilir", 2, 8, mapOf("joker" to 5)),
 ), listOf(
     Opt("hands", "Oyun ne zaman bitsin?", "", 5, listOf(1, 3, 5, 7, 250), listOf("Tek el", "3 el", "5 el", "7 el", "250 puanda")),
     Opt("seven", "7 kaç kart çektirsin?", "", 3, listOf(2, 3), listOf("2 kart", "3 kart")),
@@ -16,15 +16,15 @@ object PisKind : Kind("pis", listOf(
     Opt("ten", "10 ne yapsın?", "", 0, listOf(0, 1), listOf("Yön değişir", "Etkisiz")),
     Opt("size", "Dağıtılan kart", "", 7, listOf(5, 7, 9), listOf("5", "7", "9")),
     Opt("joker", "Joker cezası", "", 5, listOf(5, 10), listOf("5 kart", "10 kart"), setOf(2)),
-    Opt("stack", "Üst üste 7", "7 yiyen de 7 atarsa ceza büyüyüp sıradakine geçer.", 1),
+    Opt("stack", "Üst üste 7", "7 yiyen 7 atarsa ceza büyüyüp geçer.", 1),
     Opt("club", "Sinekle başla", "Yere ilk atılan kart sinek olmalı.", 1),
-    Opt("jack", "Vale üstüne vale", "Yerde vale varken üstüne vale atılabilir.", 0),
-    Opt("until", "Oynayana kadar çek", "Atacak kart gelene kadar çekersin. Kapalıyken bir kart çekilir.", 0),
-    Opt("call", "Tek kart uyarısı", "Tek karta düşen haber verir. Unutup yakalanan 2 kart çeker.", 1),
-    Opt("plain", "Özel kartla bitmez", "Son kart 7, 8, 10, vale, as ya da joker olamaz.", 0),
-    Opt("multi", "Valeyle iki, 7 ile üç kat", "El valeyle biterse cezalar iki, 7 ile biterse üç katı yazılır.", 1),
-    Opt("hint", "Yardımcı", "Öner düğmesi hangi kartın iyi olduğunu söyler.", 1),
-    Opt("joke", "Şakacı mod", "Önemli anlarda ekrana kısa espriler yazılır.", 1),
+    Opt("jack", "Vale üstüne vale", "Yerdeki valenin üstüne vale atılabilir.", 0),
+    Opt("until", "Oynayana kadar çek", "Atacak kart gelene kadar çekersin.", 0),
+    Opt("call", "Tek kart uyarısı", "Unutup yakalanan 2 kart çeker.", 1),
+    Opt("plain", "Özel kartla bitmez", "7, 8, 10, vale, as ve joker sona kalmaz.", 0),
+    Opt("multi", "Valeyle iki, 7 ile üç kat", "Bu kartlarla bitince cezalar katlanır.", 1),
+    Opt("hint", "Yardımcı", "Öner düğmesi iyi hamleyi gösterir.", 1),
+    Opt("joke", "Şakacı mod", "Önemli anlarda kısa espriler yazılır.", 1),
 )) {
     override val low = true
     override fun deal(r: Rules, n: Int, rnd: Random, dealer: Int) = Pis(r, n, rnd, null, dealer)

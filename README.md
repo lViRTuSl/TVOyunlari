@@ -1,6 +1,6 @@
 # TV Oyunları
 
-Android TV, büyük ekran ve telefon için sekiz oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve Okey (düz okey ve 101; ıstaka telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda) ve scrubTV (harf taşlarıyla kelime oyunu; Türkçe ve İngilizce öğreten iki ayrı oyun, taşlar telefonda, tahta televizyonda).
+Android TV, büyük ekran ve telefon için on oyun: Tombala (90 sayılı tombala, 75 sayılı bingo; tek ekran, 2-20 oyuncu) ve MultiPoly (İstanbul temalı emlak oyunu; oyuncular telefondan katılır) ve Çok Bilmiş (bilgi yarışması; sorular televizyonda, cevaplar telefonda) ve TVuno (renk ve sayı eşlemeli kart oyunu; eller telefonda, masa televizyonda) ve Okey (düz okey ve 101; ıstaka telefonda, masa televizyonda) ve Batak (ihale ve koz, yedi tür) ve Pis Yedili (iki iskambil oyunu; eller telefonda, masa televizyonda) ve TabuTV (takımlarla yasak kelime oyunu; kart telefonda, süre ve puan televizyonda) ve scrubTV (harf taşlarıyla kelime oyunu; Türkçe ve İngilizce öğreten iki ayrı oyun, taşlar telefonda, tahta televizyonda).
 
 **TabuTV kelime kartları** `kartlar/tabu.txt` dosyasındadır. Main dalında bu dosya değişince uygulamalar kartları kendiliğinden alır, yeni sürüm gerekmez. scrubTV'ye kelime eklemek ya da çıkarmak için aynı yolla `kartlar/scrub-tr.txt` ve `kartlar/scrub-en.txt` kullanılır.
 
@@ -47,6 +47,19 @@ Paketteki 424 soru gokcank/TriviaQuiz'dendir (MIT, `licenses/`).
 - `okey/Tiles`: taşlar, en iyi dizilişi bulan arama, seçenekler. `okey/Engine`: düz okey ve 101 kuralları (saf Kotlin). `okey/Brain`: öneri ve bilgisayar oyuncusu, yalnız o koltuğun görebildiğini kullanır. `okey/Table`: masa, kopma ve geri dönüş, kayıtlı oyunlar.
 - `assets/okey/tas.js`: taş çizimleri, `okey.js`: ekranlar. Kural metni üç yerde durur, birlikte güncellenir: `okey.js` (HOW, ALLR) ve `ui/Guide.kt`.
 - `okey` dalına her gönderimde `okey.yml` Okey ve TabuTV'yi dener; commit mesajında `[tv]` varsa sanal televizyonda da oynanır.
+
+## Batak ve Pis Yedili
+
+İki oyun aynı masayı kullanır; fark yalnız kurallarda ve masanın ortasındadır. Kartlar bu projede çizilir.
+
+- `kart/Kart`: kartlar, tür ve ayar tanımı (`Kind`, `Opt`, `Rules`), `Engine` arayüzü. `kart/Batak`: ihale, gömme, koz, el alma, puan ve bilgisayar oyuncusu (kapı 8850). `kart/Pis`: özel kartlar, ceza, tek kart uyarısı ve bilgisayar oyuncusu (kapı 8860). `kart/Table`: ortak masa, kayıt, robotlar, masa yönetimi. `kart/KartActivity`: iki ekran.
+- `assets/iskambil/kagit.js`: kart çizimleri, `masa.js` ve `masa.css`: kurulum, masa, el ve canlandırmalar. `assets/batak/batak.js` ve `assets/pis/pis.js`: oyuna özgü orta alan, düğmeler ve olaylar. Ortak biçimlerin bir bölümü `uno/uno.css`'ten, sesler `uno/ses`'ten gelir.
+- Yeni bir ayar `Kind` listesine eklenir; kurulum ekranı kendiliğinden gösterir. Kural değişince `ui/Guide.kt` da güncellenir.
+- `masa` dalına her gönderimde `masa.yml` dener: `[web]` yalnız tarayıcı, `[uyg]` yalnız uygulama, `[hepsi]` öteki oyunların telefon denemesi de.
+
+## Masa yönetimi
+
+Tombala dışındaki oyunlarda oyun sürerken: oyuncu iki onayla masadan kalkar (`quit`), kuran birini kaldırır (`kick`) ya da bekleyeni oturtur (`sit`). Yerine oturan robot eli, puanı, rengi ve sırayı aynen alır; gelen de robotun yerini öyle alır. Kapı (`poly/Door`) kalkanı unutur, dönmek için kuranın onayı gerekir. Pencereler `bilgi/davet.js` içindedir (`Davet.table`, `Davet.rise`); durumdaki `mt` alanı yoksa (eski uygulama) düğmeler görünmez. TabuTV'de robot anlatamayacağı için kalkanın sırası takım arkadaşına geçer.
 
 ## scrubTV
 
