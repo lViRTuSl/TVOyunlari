@@ -12,7 +12,7 @@ const until = async (p, f, ms, ad) => { try { await p.waitForFunction(f, null, {
 const name = async (p, ad) => { const i = p.locator('#nm, #pname').first(); await i.waitFor({ timeout: 9000 }); await i.fill(ad); await p.click('[data-a=dav][data-v="2"]'); await p.click('[data-a=join]') }
 const al = async h => { await h.waitForSelector('#kap.on', { timeout: 6000 }); await sleep(700); await h.click('#kap button[data-i="1"]') }
 async function game(g) {
-  const tv = g == 'tabu', h = await page(`http://127.0.0.1:${PORT[g]}/`, tv ? T : D, tv ? 'tv' : 'phone'); if (!tv) await name(h, 'Kuran'); await h.waitForFunction(() => V, null, { timeout: 12000 })
+  const tv = g == 'tabu', h = await page(`http://127.0.0.1:${PORT[g]}/`, tv ? T : D, tv ? 'tv' : 'phone'); if (g == 'poly') { await h.waitForSelector('[data-a=new], #pname', { timeout: 12000 }); if (await h.$('[data-a=new]')) await h.click('[data-a=new]') } if (!tv) await name(h, 'Kuran'); await h.waitForFunction(() => V, null, { timeout: 12000 })
   const l = []; for (const n of tv ? ['Zeynep', 'Can', 'Ece', 'Ali'] : ['Zeynep']) { const z = await page(`http://${LAN}:${PORT[g]}/`, D); await name(z, n); await al(h); await z.waitForFunction(() => V && V.me != null, null, { timeout: 6000 }); l.push(z) } const z = l[0]
   await sleep(400); await h.evaluate(() => send({ t: 'start' })); if (!await until(h, () => V.mt, 8000, g + ' başladı, masa yönetimi açık')) return; await sleep(1500)
   await z.click('[data-a=menu]'); await sleep(400); await z.screenshot({ path: `${out}/${g}-1-menu.png` }); await z.click(g == 'poly' ? '[data-a=kalk]' : '[data-a=rise]'); await z.click('[data-a=drise2]'); await z.click('[data-a=drise3]'); await sleep(900); await z.screenshot({ path: `${out}/${g}-2-kalkti.png` })

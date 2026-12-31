@@ -179,7 +179,7 @@ function phone() {
   if (st == 'OVER') cap = 'Oyun bitti'; if (st == 'SUM') cap = 'Tur bitti'
   frame('ph', '<div class="ph" id="pp"><div class="hd row" id="hd"></div><div class="bar tb" id="pb"><i id="fill"></i><b id="ps"></b></div><div id="bd"></div></div>'); $('pp').className = cls
   var s = ''; if (v.sides && st != 'LOBBY') for (i = 0; i < v.sides.length; i++) s += '<span class="sk' + (v.sides[i].id == p.side ? ' mine' : '') + '" style="background:' + sc(v.sides[i])[0] + '">' + pts0(v.sides[i].score) + '</span>'
-  put('hd', av(p) + '<span class="grow cut"><b class="cut" style="display:block;font-size:1.150em;line-height:1.100">' + esc(p.name) + '</b><small class="' + (r == 'tell' && st != 'OVER' ? 'gold' : 'dim') + '">' + cap + '</small></span>' + s)
+  put('hd', face(p) + '<span class="grow cut"><b class="cut" style="display:block;font-size:1.150em;line-height:1.100">' + esc(p.name) + '</b><small class="' + (r == 'tell' && st != 'OVER' ? 'gold' : 'dim') + '">' + cap + '</small></span>' + s)
   $('pb').style.display = st == 'PLAY' && r != 'guess' && r != 'watch' ? 'block' : 'none'
   var L = v.log || [], lt = null; for (i = L.length - 1; i >= 0 && !lt; i--) if (L[i].r == 't') lt = L[i]
   if (st == 'LOBBY') b = plobby(p, boss)
