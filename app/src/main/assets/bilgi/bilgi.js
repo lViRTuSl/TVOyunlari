@@ -125,7 +125,7 @@ window.appBack = function () {
   if (sheet) { ACT.shut(); return true }
   if ((board || own) && (!V || V.step == 'LOBBY')) { if (N) return false; home(); return true }
   var tab = board || own, on = tab && V.step != 'OVER'
-  openSheet('Çıkmak istiyor musunuz?', tab ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (!TV && V && V.step != 'OVER' ? btn('invite', 'Arkadaşını çağır', '') : '') + (on ? btn('finish', own && solo() ? 'Oyunu bitir, sonucu göster' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  openSheet('Çıkmak istiyor musunuz?', tab ? (V.step == 'OVER' ? 'Sonuçlar kapanır.' : 'Oyun kaldığı yerde durur, geri dönünce aynı sorudan sürer.') : 'Puanın durur, istediğin zaman aynı yerine dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (!TV && V && V.step != 'OVER' ? btn('invite', 'Arkadaşını çağır', '') : '') + masaBtn() + (on ? btn('finish', own && solo() ? 'Oyunu bitir, sonucu göster' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 Sohbet.chat = false; Sohbet.start()
 size(); draw(); connect()

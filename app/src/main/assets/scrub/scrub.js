@@ -526,7 +526,7 @@ window.appBack = function () {
   if (App.tab) { A.hand1(); return true } if (swp) { swp = null; redraw(); return true } if (sel >= 0 || cur) { sel = -1; cur = null; redraw(); return true }
   if ((board || own) && (!V || V.step == 'LOBBY')) { if (N) return false; home(); return true }
   var tab = board || own, on = tab && (V.step == 'PLAY' || V.step == 'QUIZ')
-  openSheet('Çıkmak istiyor musunuz?', tab ? on ? 'Oyun kaldığı yerde durur, geri dönünce aynı yerden sürer.' : 'Sonuçlar kapanır.' : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (!TV && V && V.step != 'OVER' ? btn('invite', 'Arkadaşını çağır', '') : '') + (board && roles() && bots() ? btn('own', 'Ben de oynayayım', '') : '') + (tab ? btn('themes', 'Temayı değiştir', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', V.step == 'QUIZ' ? 'Testi bitir' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  openSheet('Çıkmak istiyor musunuz?', tab ? on ? 'Oyun kaldığı yerde durur, geri dönünce aynı yerden sürer.' : 'Sonuçlar kapanır.' : 'Taşların durur. Yokken sıran gelirse yerine bilgisayar oynar.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (!TV && V && V.step != 'OVER' ? btn('invite', 'Arkadaşını çağır', '') : '') + masaBtn() + (tab ? btn('themes', 'Temayı değiştir', '') : '') + (on ? btn('park', 'Kaydet, başka oyun kur', '') + btn('finish', V.step == 'QUIZ' ? 'Testi bitir' : 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 Sohbet.turn = function () { return V && V.step == 'PLAY' && V.turn && !V.paused }
 Sohbet.start()

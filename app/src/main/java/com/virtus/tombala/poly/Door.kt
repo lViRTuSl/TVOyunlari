@@ -38,6 +38,7 @@ class Door(private val now: () -> Long = { System.nanoTime() / 1_000_000 }, priv
     /** Oyundan çıkarılan yeniden girmek isterse yine sorulur. */
     fun forget(key: String) { ok -= key }
     val waiting get() = waits.isNotEmpty()
+    fun holds(who: Any) = who in waits
 
     /** Şifre doğru mu? Değilse sorusunu gönderir. Art arda yanlış denenirse kapı bir dakika şifre almaz. */
     fun open(pin: String, out: (String) -> Unit): Boolean {

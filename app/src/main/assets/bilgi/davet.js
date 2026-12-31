@@ -71,13 +71,29 @@ var Davet = (function () {
   // Kendi penceresi: oyunun penceresinden bağımsızdır, kumandayla da gezilir
   var focusBack = null
   function box(h) { var e = el('dvb'); if (!e.className) focusBack = document.activeElement; e.innerHTML = '<div>' + h + '</div>'; e.className = 'on'; focus(e) }
-  D.close = function () { var e = ID('dvb'); if (!e || !e.className) return false; e.className = ''; e.innerHTML = ''; back(); return true }
+  D.close = function () { var e = ID('dvb'); onTable = ''; if (!e || !e.className) return false; e.className = ''; e.innerHTML = ''; back(); return true }
   function back() { if (TV && focusBack && focusBack.focus && document.body.contains(focusBack)) focusBack.focus(); focusBack = null }
   function focus(e) { if (TV) setTimeout(function () { var b = e.querySelector('.p.f') || e.querySelector('.f'); if (b) b.focus() }, 30) }
   /** Kumandanın gezeceği en üstteki parça. */
   D.top = function () { var e = ID('dvb'), k = ID('kap'); return e && e.className ? e : TV && k && k.className ? k : null }
   D.invite = function () { D.host.send({ t: 'invite' }); box('<h2>Arkadaşını çağır</h2><p class="dvs">' + state() + '. İçeri almadan önce sana sorulur.</p>' + qr() + codeRow() + (TV ? '' : btn('dshare', 'Davet gönder', 'p w')) + btn('dclose', 'Tamam', TV ? 'p' : 'w')) }
   D.profile = function () { box('<h2>Adın ve avatarın</h2><input class="inp f" id="dnm" data-k="dnm" maxlength="14" autocomplete="off" placeholder="Adını yaz" value="' + E(D.prof.name) + '">' + D.grid() + btn('dsave', 'Kaydet', 'p w') + btn('dclose', 'Vazgeç', 'w')) }
+
+  // Masa: kim oturuyor, kim bekliyor. Kuran kaldırır ve bekleyeni oturtur, herkes kendi yerinden kalkar. Oyun sayfası host.folk() ile listeyi verir
+  var onTable = ''
+  function rows() {
+    var f = D.host.folk && D.host.folk(), h = '', w = '', i; if (!f) return ''
+    for (i = 0; i < f.l.length; i++) { var p = f.l[i], r = '<div class="dmr' + (p.bot ? ' rb' : '') + '"><span>' + (p.bot ? D.robot : D.pic(p) || '<u>' + E(p.name.charAt(0)) + '</u>') + '</span><b>' + E(p.name) + (p.id === f.me ? ' (sen)' : '') + '</b>' + (p.bot ? '<small>Robot</small>' : p.wait ? '<small>Bekliyor</small>' : p.on ? '' : '<small>Bağlı değil</small>') + (!f.boss || p.bot || p.id === f.me ? '' : p.wait ? btn('dsit', 'Oturt', 's p', p.id) : btn('dkick', 'Kaldır', 's', p.id)) + '</div>'; if (p.wait) w += r; else h += r }
+    return '<h2>Masadakiler</h2>' + h + (w ? '<h3 class="dmh">Bekleyenler</h3>' + w : '') + '<p class="dvs">' + (f.boss ? w && !f.free ? 'Boş yer yok. Birini kaldırınca bekleyeni oturtabilirsin.' : f.robot ? 'Kaldırdığın kişinin yerine, eli ve puanıyla robot oturur. Yeni gelen robotun yerini alır.' : 'Kaldırdığın kişinin sırasını takım arkadaşı alır.' : 'Oyuncuları yalnız kuran kaldırabilir.') + '</p>' + (f.up ? btn('drise', 'Masadan kalk', 'w bad') : '') + btn('dclose', 'Tamam', 'p w')
+  }
+  D.table = function () { var h = rows(); if (h) { box(h); onTable = h } }
+  /** Liste açıkken masa değişirse yenilenir, kumandanın durduğu düğme yerinde kalır. */
+  D.fresh = function () { if (!onTable) return; var h = rows(), e = ID('dvb'), f = document.activeElement, k = f && e.contains(f) && f.getAttribute('data-k'); if (h === onTable) return; if (!h) return D.close(); onTable = h; e.firstChild.innerHTML = h; if (TV) { var b = k && e.querySelector('[data-k="' + k + '"]'); if (b) b.focus(); else focus(e) } }
+  function nameOf(id) { var f = D.host.folk(), i; for (i = 0; i < f.l.length; i++) if (f.l[i].id == id) return f.l[i].name; return '' }
+  function kick(v) { onTable = ''; box('<h2>' + E(nameOf(v)) + ' masadan kaldırılsın mı?</h2><p class="dvs">' + (D.host.folk().robot ? 'Oyun sürer, yerine robot oturur.' : 'Oyundan çıkar, takımı boşalırsa oyun biter.') + ' Geri gelmek isterse sana yeniden sorulur.</p>' + btn('dfolk', 'Vazgeç', 'p w') + btn('dkickok', 'Evet, kaldır', 'w bad', v)) }
+  /** Kalkmadan önce iki kez sorulur. */
+  D.rise = function () { onTable = ''; box('<h2>Masadan kalkmak istiyor musun?</h2><p class="dvs">' + (D.host.folk().robot ? 'Oyun sensiz sürer, yerine robot oturur.' : 'Oyun sensiz sürer. Takımında kimse kalmazsa oyun biter.') + ' Yalnız ara vereceksen kalkma, yerin zaten durur.</p>' + btn('dclose', 'Hayır, kal', 'p w') + btn('drise2', 'Evet, kalkacağım', 'w')) }
+  function rise2() { box('<h2>Emin misin?</h2><p class="dvs">' + (D.host.folk().robot ? 'Elin ve puanın robota geçer.' : 'Yerin boşalır.') + ' Dönmek istersen kuranın seni yeniden alması gerekir.</p>' + btn('dclose', 'Vazgeç', 'p w') + btn('drise3', 'Masadan kalk', 'w bad')) }
 
   // Şifre: isteyen koyar. Rakamlar düğmeyle girilir, televizyonda klavye gerekmez
   var typed = ''
@@ -140,6 +156,7 @@ var Davet = (function () {
     dav: choose, dshare: share, dclose: function () { typed = ''; D.close() }, dprof: D.profile, dinvite: function () { D.invite() }, dkey: key, dexit: D.exit,
     dlock: function () { typed = ''; lockBox() }, dnolock: function () { D.host.send({ t: 'lock', v: '' }); D.close() }, dbot: function (v) { D.host.send({ t: 'bots', n: +v }) },
     dsave: function () { var n = ID('dnm').value.replace(/^\s+|\s+$/g, ''); if (!n) { ID('dnm').focus(); return say('Adını yaz') } D.save(n, D.prof.av); D.host.send({ t: D.host.edit || 'me', name: n, av: D.prof.av }); D.close() },
+    dfolk: function () { D.table() }, dkick: kick, dkickok: function (v) { D.host.send({ t: 'kick', id: +v, seat: +v }); D.table() }, dsit: function (v) { D.host.send({ t: 'sit', id: +v }) }, drise: function () { D.rise() }, drise2: rise2, drise3: function () { D.close(); D.host.send({ t: 'quit' }) },
     dcancel: function () { D.last = null; D.W = null; D.host.connect() }, dagain: function () { D.W = null; D.host.connect() }
   }
   // Pencerenin düğmeleri oyunun dinleyicisine düşer; geri tuşu önce onu kapatır

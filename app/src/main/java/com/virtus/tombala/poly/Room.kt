@@ -110,7 +110,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
         touch(false)
     }
 
-    private fun who(c: Conn, err: String? = null) = c.out(Json.write(mapOf("t" to "who", "name" to name, "err" to err, "started" to (game != null), "room" to room(), "full" to (seats.count { !it.bot } >= MAX_SEATS),
+    private fun who(c: Conn, err: String? = null, left: Boolean = false) = c.out(Json.write(mapOf("t" to "who", "name" to name, "err" to err, "left" to left, "started" to (game != null), "room" to room(), "full" to (seats.count { !it.bot } >= MAX_SEATS),
         "bots" to seats.count { it.bot }, "seats" to seats.filter { !it.bot }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "piece" to it.piece, "av" to it.av, "on" to online(it)) })))
 
     private fun cleanName(s: String) = s.filter { it >= ' ' && it != '<' }.trim().replace(Regex("\\s+"), " ").take(14)
@@ -164,7 +164,9 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
             "bots" -> if (g == null && boss) { setBots(m.i("n")); touch(true) }
             "start" -> if (g == null && boss) { if (m["bots"] != null) setBots(m.i("bots")); if (seats.none { !it.bot }) no("Önce bir oyuncu katılmalı") else if (seats.size < 2) no("En az 2 oyuncu gerekiyor") else { begin(); touch(true) } }
             "leave" -> if (seat != null && g == null) { seats -= seat; conns -= c; who(c); touch(true) }
-            "kick" -> if (g == null && boss) { val s = seats.firstOrNull { it.id == m.i("seat") }; if (s != null && s !== seat) { seats -= s
+            // Masadan kalkma: oyun sürer, parası ve tapularıyla yerine robot oturur
+            "quit" -> if (seat != null && g != null && !g.over) { if (seats.none { it !== seat && !it.bot && !g.p(it.id).out }) no(ALONE) else rise(seat, "Masadan kalktın") }
+            "kick" -> if (g != null && !g.over && boss) { seats.firstOrNull { it.id == m.i("seat") }?.let { if (!it.bot && it !== seat) rise(it, "Masadan kaldırıldın") } } else if (g == null && boss) { val s = seats.firstOrNull { it.id == m.i("seat") }; if (s != null && s !== seat) { seats -= s
                 door.forget(s.dev); conns.filter { it.dev == s.dev && it.role == "play" }.forEach { it.seen = false; it.gate = !it.local; who(it, "Oturumdan çıkarıldın") }; touch(true) } }
             "go" -> if (gathering) { gathering = false; resetWait(); note("go", "Oyun devam ediyor"); touch(true) }
             "nudge" -> if (seat != null && g != null && !gathering) { val w = g.waiting(); if (w != null && w != seat.id && now() - waitAt > NUDGE_MS) { note("auto", "${g.p(w).name} yerine oyun oynadı"); g.auto(w); touch(true) } }
@@ -172,6 +174,15 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
             "rename" -> if (boss) { cleanName(m.s("name")).ifEmpty { null }?.let { name = it }; m.s("pin").filter { it in '0'..'9' }.takeIf { it.length == 4 }?.let { pin = it }; touch(true) }
             "close" -> if (c.dev == owner) close() else no("Oturumu yalnız kuran kapatabilir")
         }
+    }
+
+    private fun rise(s: Seat, err: String) {
+        val g = game ?: return; val name = BOTS.firstOrNull { n -> seats.none { it.name == n } } ?: freeName("Robot", s)
+        seats[seats.indexOf(s)] = Seat(s.id, name, s.color, s.piece, "bot-${s.id}", true); g.p(s.id).name = name; door.forget(s.dev); resetWait(); botKey = ""
+        conns.filter { it.dev == s.dev && it.role == "play" }.forEach { it.seen = false; it.gate = !it.local; who(it, err, true) }
+        // Yer açıldı: girişte bekleyenler ad yazabilir
+        conns.filter { it.role == "play" && it.dev != s.dev && seatOf(it.dev) == null && !door.holds(it) }.forEach { who(it) }
+        note("gone", "${s.name} masadan kalktı, yerine $name oturdu"); touch(true)
     }
 
     /** Kadrodaki bilgisayar sayısını ayarlar; yer kalmazsa eklenmez. */
@@ -326,7 +337,7 @@ class Room(val id: String, var name: String, var pin: String, var owner: String,
     fun view(c: Conn): String {
         val g = game; val me = seatOf(c.dev)?.takeIf { c.role == "play" }; val t = now()
         val m = LinkedHashMap<String, Any?>()
-        m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering; m["gatherLeft"] = if (gathering && gatherAt > 0) (GATHER_MS - (now() - gatherAt)).coerceAtLeast(0) else null
+        m["t"] = "view"; m["id"] = id; m["name"] = name; m["pin"] = pin; m["me"] = me?.id; m["boss"] = manager(c.dev); m["own"] = c.dev == owner; m["gather"] = gathering; m["mt"] = playing; m["gatherLeft"] = if (gathering && gatherAt > 0) (GATHER_MS - (now() - gatherAt)).coerceAtLeast(0) else null
         market().let { if (c.market != it.key) { c.market = it.key; m["market"] = it.toMap() } }
         m["rules"] = rules.toMap(); m["notes"] = notes; m["hosts"] = conns.filter { it.role == "replica" && it.url.isNotEmpty() }.map { it.url }; m["ms"] = playedMs
         m["seats"] = seats.map { s ->

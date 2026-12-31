@@ -34,7 +34,7 @@ function connect() {
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close() } catch (e) { } }
   var w = ws = new WebSocket(window.Sohbet ? Sohbet.ws : 'ws://' + location.host + '/ws'); wsOk = false; heard = Date.now()
   w.onopen = function () { send({ t: 'hello', board: board, host: own, dev: dev, pin: Davet.pin }) }
-  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'wait' || m.t == 'pin' || m.t == 'no') { V = null; W = W || { gone: [] } } if (Davet.msg(m)) return; if (m.t == 'view') { var was = V && V.step; if (guest && !/^https/.test(m.url || '')) m.url = Sohbet.link(); App.view(m); if (window.Sohbet) Sohbet.draw(); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { W = m; V = null; if (m.err) toast(m.err); if (auto && !board && !m.err && !m.gone.length && form.name && Davet.prof.av >= 0) { auto = false; return App.act.join() } auto = false; draw() } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (window.Sohbet && m.t == 'chat') Sohbet.msg(m); else if (guest && m.t == 'closed') { ws.onclose = null; ws = null; wsOk = false; Sohbet.ended() } else if (App.msg) App.msg(m) }
+  w.onmessage = function (e) { heard = Date.now(); if (!wsOk) { wsOk = true; tries = 0; net() } var m = JSON.parse(e.data); if (m.t == 'wait' || m.t == 'pin' || m.t == 'no') { V = null; W = W || { gone: [] } } if (Davet.msg(m)) return; if (m.t == 'view') { var was = V && V.step; if (guest && !/^https/.test(m.url || '')) m.url = Sohbet.link(); App.view(m); Davet.fresh(); if (window.Sohbet) Sohbet.draw(); if (own && was != m.step && (was == 'LOBBY' || m.step == 'LOBBY')) { size(); draw() } } else if (m.t == 'who') { if (m.left) { auto = false; Davet.close(); if (own) { toast(m.err); return role(false) } } W = m; V = null; if (m.err) toast(m.err); if (auto && !board && !m.err && !m.gone.length && form.name && Davet.prof.av >= 0) { auto = false; return App.act.join() } auto = false; draw() } else if (m.t == 'err' || m.t == 'note') toast(m.x); else if (window.Sohbet && m.t == 'chat') Sohbet.msg(m); else if (guest && m.t == 'closed') { ws.onclose = null; ws = null; wsOk = false; Sohbet.ended() } else if (App.msg) App.msg(m) }
   w.onclose = function () { if (w === ws) lost() }
 }
 function lost() { if (window.Sohbet && Sohbet.over) return; wsOk = false; tries++; clearTimeout(retry); if (tries > 1) net(); if (!LOCAL) Davet.lost(tries); retry = setTimeout(connect, Math.min(400 * tries, 2000)) }
@@ -79,8 +79,8 @@ window.addEventListener('resize', function () { size(); if (window.draw) draw() 
 function confetti() { if (N && N.weak && N.weak()) return; var h = ''; for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + hue(i) + ';-webkit-animation-delay:' + -Math.random() * 4 + 's;animation-delay:' + -Math.random() * 4 + 's"></i>'; $('fx').innerHTML = h; setTimeout(function () { if (V && V.step == 'OVER') $('fx').innerHTML = '' }, 14000) }
 function me() { for (var i = 0; V && i < V.players.length; i++) if (V.players[i].id == V.me) return V.players[i]; return null }
 
-/** Oyunu yürüten telefonda adın yuvarlağı menüyü de açar. */
-function face(p) { return own ? '<button class="mnb" data-a="menu" aria-label="Menü">' + av(p) + '<i></i></button>' : av(p) }
+/** Adın yuvarlağı menüyü de açar: davet, masadakiler, masadan kalkma. */
+function face(p) { return own || V && V.mt ? '<button class="mnb" data-a="menu" aria-label="Menü">' + av(p) + '<i></i></button>' : av(p) }
 /** Oyunu yürüten telefon masa mı olacak, oyuncu mu? */
 function roles() { return LOCAL && !TV && !App.nohost && (board || own) }
 function role(p) { if (p == own) return; if (own && V && V.step == 'LOBBY') send({ t: 'leave' }); auto = p; own = p; board = !p; App.tab = false; V = W = null; if (sheet) closeSheet(); size(); connect(); draw() }
@@ -93,10 +93,19 @@ function ready(p) { return '<div>' + Davet.meRow(p) + '</div>' + btn('invite', '
 function drawWho(extra) {
   frame('page', '<div class="page"><div class="in" id="pg"></div></div>'); if (Davet.W) return put('pg', Davet.gate(App.logo))
   var i, h = '<div class="mid" style="margin:1.200em 0">' + App.logo + '</div><div class="card" style="padding:1.200em"><h2 style="margin-bottom:.6em">Adın ne?</h2><input class="inp f" id="nm" data-k="nm" maxlength="14" autocomplete="off" value="' + esc(form.name) + '" placeholder="Adını yaz">' + Davet.grid() + (typeof extra == 'string' ? extra : '') + btn('join', own ? 'Masaya otur' : 'Oyuna katıl', 'p w') + '</div>'
+  if (W.left) return put('pg', '<div class="mid dvg">' + App.logo + '</div><div class="card dvc"><h2>' + esc(W.err) + '</h2><p class="dvs">' + (App.norobot ? 'Oyun sensiz sürüyor.' : 'Yerine robot oynuyor.') + ' Dönmek istersen kuran seni yeniden alır.</p>' + btn('join', 'Yeniden katıl', 'p w') + '</div>' + (N || guest ? btn('dexit', 'Çık', 's w') : ''))
   if (W.gone.length) { h += '<h3 class="dim" style="margin:1.300em 0 .2em">Bağlantın koptuysa adını seç</h3>'; for (i = 0; i < W.gone.length; i++) h += '<button class="btn w f" style="text-align:left" data-a="claim" data-v="' + W.gone[i].id + '">' + av(W.gone[i]) + ' &nbsp;' + esc(W.gone[i].name) + '</button>' }
   put('pg', h + (own ? btn('host', 'Oynamayacağım, yalnız masa olsun', 's w') : Davet.app()))
 }
-Davet.host = { title: App.title, dev: dev, send: send, connect: connect, me: me, draw: function () { if (window.draw && (V || W)) draw() }, lan: function () { return V && V.url }, board: function () { return board }, tone: function () { tune([784, 1047], .12, .25, .2) } }
+/** Masadakiler penceresinin bilgisi. */
+function folk() {
+  if (!V || !V.mt) return null; var l = [], i, p = me(), n = 0, free = false
+  for (i = 0; i < V.players.length; i++) { var x = V.players[i], w = x.at != null && x.at < 0; if (!x.bot && !w) n++; if (x.bot) free = true; l.push({ id: x.id, name: x.name, av: x.av, bot: x.bot, on: x.on, wait: w }) }
+  return { l: l, me: V.me, boss: !guest && (board || V.boss === V.me && V.me != null), up: !!p && !(p.at != null && p.at < 0) && n > 1, free: free, robot: !App.norobot }
+}
+/** Oyun sürerken menüye eklenen düğmeler. */
+function masaBtn() { var f = folk(); return f ? btn('folk', 'Masadakiler', '') + (f.up ? btn('rise', 'Masadan kalk', '') : '') + (board && roles() && f.free ? btn('own', 'Ben de oynayayım', '') : '') : '' }
+Davet.host = { title: App.title, folk: folk, dev: dev, send: send, connect: connect, me: me, draw: function () { if (window.draw && (V || W)) draw() }, lan: function () { return V && V.url }, board: function () { return board }, tone: function () { tune([784, 1047], .12, .25, .2) } }
 App.hi = App.hi || function (m) { return m }
 
 // Düğmeler
@@ -104,10 +113,10 @@ App.hi = App.hi || function (m) { return m }
 var heldBy = false
 function openSheet(t, x, l) { sheet = l; if (V && !V.held) { heldBy = true; send({ t: 'hold', on: true }) } $('sheet').innerHTML = '<div class="bx"><h2>' + t + '</h2><p class="dim" style="margin-top:.5em">' + x + '</p>' + l + '</div>'; $('sheet').className = 'on'; focusMain() }
 function closeSheet() { sheet = null; $('sheet').className = ''; $('sheet').innerHTML = ''; focusMain() }
-function home() { if (guest) Sohbet.exit(); else if (N) N.exit(); else location.href = '/' }
+function home() { if (guest) Sohbet.exit(); else if (N) N.exit(); else if (!board && !own) toast('Sekmeyi kapatabilirsin, yerin durur'); else location.href = '/' }
 App.act = {
   own: function () { role(true) }, host: function () { role(false) }, menu: function () { window.appBack() },
-  invite: function () { if (sheet) App.act.shut(); Davet.invite() }, exit: function () { if (guest) Sohbet.exit(); else if (N) N.exit() },
+  invite: function () { if (sheet) App.act.shut(); Davet.invite() }, folk: function () { if (sheet) App.act.shut(); Davet.table() }, rise: function () { if (sheet) App.act.shut(); Davet.rise() }, exit: function () { if (guest) Sohbet.exit(); else if (N) N.exit() },
   join: function () { if ($('nm')) form.name = $('nm').value.trim(); if (!form.name) { $('nm').focus(); return toast('Adını yaz') } Davet.save(form.name, Davet.avNow()); ctx(); Davet.join(App.hi({ t: 'join', name: form.name, av: Davet.prof.av })) }, claim: function (v) { Davet.join({ t: 'claim', id: +v }) },
   start: function () { send({ t: 'start' }) }, next: function () { send({ t: 'next' }) }, again: function () { send({ t: 'again' }) }, leave: function () { send({ t: 'leave' }) }, hold: function () { send({ t: 'hold', on: !V.held }) },
   shut: function () { if (heldBy) send({ t: 'hold', on: false }); heldBy = false; closeSheet() },

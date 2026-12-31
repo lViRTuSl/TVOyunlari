@@ -5,6 +5,9 @@ import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
+/** Son oyuncu kalkamaz: masa robotlara kalmaz. */
+const val ALONE = "Masada senden başka oyuncu yok. Oyunu bitirebilir ya da kaydedip çıkabilirsin."
+
 /** Oyuna bağlı bir ekran: televizyon ([board]) ya da oyuncu telefonu. */
 class PartyLink(val ws: Ws?, /** İnternet üzerinden bağlı: izler ve oynar ama masayı yönetemez. */ val guest: Boolean = false, /** Oyunu yürüten cihazın kendi ekranı. */ val local: Boolean = false, val out: (String) -> Unit) {
     var board = false; var dev = ""; var seen = false
@@ -106,7 +109,7 @@ open class PartyServer(private val game: PartyGame, private val asset: (String) 
             "lock" -> synchronized(gate) { if (judge(l) && !door.setLock(m.s("v"))) l.out(Json.write(mapOf("t" to "err", "x" to "Şifre 4 ile 8 rakam arasında olmalı"))) }
             "invite" -> if (judge(l)) { invited = true; tellList() }
             else -> if (l.gate) { if (t == "join" || t == "claim") synchronized(gate) { ask(l, m) } }
-                else { val was = if (t == "kick") game.devOf(m.i("id")) else null; game.handle(l, m); if (was != null && !game.knows(was)) synchronized(gate) { door.forget(was); links.forEach { if (it.dev == was && !it.board && !it.local) it.gate = true } }; if (t == "join" || t == "leave" || t == "kick" || t == "claim") { runCatching { tellList() }; tellOnline(l) } }
+                else { val was = if (t == "kick") game.devOf(m.i("id")) else if (t == "quit" && !l.board) l.dev else null; game.handle(l, m); if (was != null && !game.knows(was)) synchronized(gate) { door.forget(was); links.forEach { if (it.dev == was && !it.board && !it.local) it.gate = true } }; if (t == "join" || t == "leave" || t == "kick" || t == "claim" || t == "quit" || t == "sit") { runCatching { tellList() }; tellOnline(l) } }
         }
     }.onFailure { it.printStackTrace() }
 

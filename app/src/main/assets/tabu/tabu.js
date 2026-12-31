@@ -243,7 +243,7 @@ window.appBack = function () {
   if (sheet) { A.shut(); return true }
   if (board && (!V || V.step == 'LOBBY')) { if (N) return false; home(); return true }
   var on = board && V.step != 'OVER'
-  openSheet('Çıkmak istiyor musunuz?', board ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı turdan sürer.' : 'Sonuçlar kapanır.') : 'Yerin ve puanın durur, istediğin zaman dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + (on ? btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
+  openSheet('Çıkmak istiyor musunuz?', board ? (on ? 'Oyun kaldığı yerde durur, geri dönünce aynı turdan sürer.' : 'Sonuçlar kapanır.') : 'Yerin ve puanın durur, istediğin zaman dönebilirsin.', btn('shut', 'Hayır, kal', 'p') + btn('quit', 'Evet, çık', '') + masaBtn() + (on ? btn('finish', 'Oyunu bitir, kürsüyü göster', '') : '')); return true
 }
 Sohbet.chat = false; Sohbet.start()
 size(); draw(); connect()

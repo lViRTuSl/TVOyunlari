@@ -94,8 +94,16 @@ class Table(private val dir: File, private val cards: Cards, private val now: ()
     private fun free(n: String): String { var k = n; var i = 2; while (players.any { it.name.equals(k, true) }) k = "${n.take(11)} ${i++}"; return k }
     private fun say(l: PartyLink, x: String) = l.out(Json.write(mapOf("t" to "err", "x" to x)))
     private fun note(x: String) { val t = Json.write(mapOf("t" to "note", "x" to x)); links.forEach { it.out(t) } }
-    private fun who(l: PartyLink, err: String? = null) = l.out(Json.write(mapOf("t" to "who", "err" to err, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "av" to it.av) })))
+    private fun who(l: PartyLink, err: String? = null, left: Boolean = false) = l.out(Json.write(mapOf("t" to "who", "err" to err, "left" to left, "gone" to players.filter { !online(it) }.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "av" to it.av) })))
     private fun remove(p: Player, err: String?) { players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, err) }; save(); tell() }
+    /** Robot kelime anlatamaz: kalkanın sırasını takım arkadaşı alır. Takım boşalırsa ya da oyun takımsızsa oyun biter. */
+    private fun rise(p: Player, err: String) {
+        val told = p.id == teller && step != Step.SUM; players -= p; links.filter { it.dev == p.dev && !it.board }.forEach { it.seen = false; who(it, err, true) }
+        if (p.side >= 0 && (rules.teams == 0 || order.any { s -> players.none { it.side == s } })) { note("${p.name} ayrıldı, oyun bitti"); return over() }
+        note("${p.name} oyundan ayrıldı"); val n = if (told) choose() else null
+        if (n != null) { keep = step == Step.PLAY || keep; teller = n.id; card = null; step = Step.READY; why = ""; away = AWAY; event("ready") }
+        save(); tell()
+    }
     private fun smallest() = (0 until rules.teams.coerceAtLeast(2)).minByOrNull { t -> players.count { it.team == t } } ?: 0
     private val running get() = step == Step.READY || step == Step.PLAY || step == Step.SUM
 
@@ -135,6 +143,7 @@ class Table(private val dir: File, private val cards: Cards, private val now: ()
             }
             "me" -> if (p != null) { val n = Deck.clean(m.s("name"), 14); if (n.isNotEmpty() && !n.equals(p.name, true)) p.name = free(n); if (m["av"] != null) p.av = Door.av(m); save(); tell() }
             "leave" -> if (p != null && !running) remove(p, null)
+            "quit" -> if (p != null && running) rise(p, "Oyundan ayrıldın")
             "team" -> { val x = if (m["id"] == null || !(l.board || boss() === p)) p else by(m.i("id")); val k = m.i("to", -1); if (x != null && step == Step.LOBBY && k in 0 until rules.teams) { x.team = k; save(); tell() } }
             "tname" -> { val k = m.i("k", p?.team ?: -1); val s = Deck.clean(m.s("x"), 14); if (step == Step.LOBBY && k in names.indices && s.isNotEmpty() && (l.board || p != null && (p.team == k || boss() === p))) { names[k] = s; keepRules(); tell() } }
             "word" -> if (l.board || p != null) { val e = cards.add(m.s("w"), m.s("ban")); if (e != null) say(l, e) else { l.out(Json.write(mapOf("t" to "note", "x" to "Kelime eklendi"))); tell() } }
@@ -166,7 +175,7 @@ class Table(private val dir: File, private val cards: Cards, private val now: ()
             "hold" -> if (running) { held = m.b("on"); tick(); tell() }
             "finish" -> if (running) over()
             "again" -> if (step == Step.OVER) { step = Step.LOBBY; players.removeAll { !online(it) }; players.forEach { it.reset() }; sides.clear(); log.clear(); events.clear(); order = emptyList(); teller = -1; save(); tell() }
-            "kick" -> by(m.i("id"))?.let { if (it.id != teller || !running) remove(it, "Oyundan çıkarıldın") }
+            "kick" -> by(m.i("id"))?.let { if (running) rise(it, "Oyundan çıkarıldın") else remove(it, "Oyundan çıkarıldın") }
         }
     }
 
@@ -280,7 +289,7 @@ class Table(private val dir: File, private val cards: Cards, private val now: ()
 
     private fun tell(): Unit = synchronized(lock) {
         val boss = boss()?.id; val all = cards.topics
-        val base = linkedMapOf<String, Any?>("t" to "view", "step" to step.name, "rules" to rules.toMap(), "mode" to rules.mode, "boss" to boss, "url" to url, "topics" to all.map { t -> mapOf("n" to t, "on" to (t !in off)) },
+        val base = linkedMapOf<String, Any?>("t" to "view", "step" to step.name, "rules" to rules.toMap(), "mode" to rules.mode, "boss" to boss, "mt" to running, "url" to url, "topics" to all.map { t -> mapOf("n" to t, "on" to (t !in off)) },
             "players" to players.map { p -> linkedMapOf("id" to p.id, "name" to p.name, "color" to p.color, "av" to p.av, "on" to online(p), "team" to p.team, "side" to p.side, "role" to role(p), "tells" to p.tells, "right" to p.right, "buzz" to p.buzz, "best" to p.best) }, "names" to names, "rec" to record, "recBy" to holder, "ev" to events.toList())
         if (step == Step.LOBBY) { base["cards"] = cards.all.size; base["own"] = cards.own.map { it.word }; base["blocked"] = blocked(); base["hint"] = hint() }
         else { base += mapOf("sides" to sides.map { mapOf("id" to it.id, "name" to it.name, "color" to it.color, "score" to it.score) }, "cur" to cur(), "teller" to teller, "mate" to mate, "left" to left.coerceAtLeast(0), "dur" to dur, "why" to why, "paused" to why.isNotEmpty(), "held" to held,
